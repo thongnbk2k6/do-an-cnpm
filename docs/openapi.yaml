@@ -1,0 +1,2109 @@
+openapi: 3.0.3
+info:
+  title: Smart PC Builder API — scaffold design draft
+  version: 0.1.0-draft
+  description: 82 planned backend operations. This inventory is NOT a complete or
+    implemented API contract. Request bodies, success status codes/schemas, examples
+    and operation-specific errors must be reviewed before each feature is implemented.
+    Runtime denies all business routes until explicit security and controllers are
+    added.
+servers:
+- url: http://localhost:8080/api/v1
+  description: Local backend; planned routes are not implemented.
+security:
+- BearerAuth: []
+tags:
+- name: auth
+  description: Xác thực
+- name: account
+  description: Hồ sơ và địa chỉ
+- name: products
+  description: Tra cứu sản phẩm
+- name: builds
+  description: PC Builder
+- name: recommendations
+  description: Gợi ý AI
+- name: cart
+  description: Giỏ hàng
+- name: checkout
+  description: Checkout và thanh toán
+- name: orders
+  description: Đơn hàng khách hàng
+- name: catalog-admin
+  description: Quản trị sản phẩm và tồn kho
+- name: rules
+  description: Quản lý rule tương thích
+- name: promotions
+  description: Khuyến mãi
+- name: fulfillment
+  description: Xử lý đơn và giao hàng
+- name: users
+  description: Quản trị người dùng
+- name: reports
+  description: Báo cáo
+- name: audit
+  description: Audit log
+- name: integrations
+  description: Callback tích hợp
+paths:
+  /auth/register:
+    post:
+      tags:
+      - auth
+      operationId: api_01
+      summary: Đăng ký tài khoản
+      description: API-01. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-01
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.4.6 AuthService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Người dùng; thao tác phiên cần token hợp lệ.
+      security: []
+  /auth/login:
+    post:
+      tags:
+      - auth
+      operationId: api_02
+      summary: Đăng nhập
+      description: API-02. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-02
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.4.6 AuthService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Người dùng; thao tác phiên cần token hợp lệ.
+      security: []
+  /auth/refresh:
+    post:
+      tags:
+      - auth
+      operationId: api_03
+      summary: Làm mới access token
+      description: API-03. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-03
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.4.6 AuthService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Người dùng; thao tác phiên cần token hợp lệ.
+  /auth/logout:
+    post:
+      tags:
+      - auth
+      operationId: api_04
+      summary: Đăng xuất và thu hồi phiên
+      description: API-04. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-04
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.4.6 AuthService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Người dùng; thao tác phiên cần token hợp lệ.
+  /auth/password-reset-requests:
+    post:
+      tags:
+      - auth
+      operationId: api_05
+      summary: Yêu cầu đặt lại mật khẩu
+      description: API-05. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-05
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.4.6 AuthService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Người dùng; thao tác phiên cần token hợp lệ.
+      security: []
+  /auth/password-resets:
+    post:
+      tags:
+      - auth
+      operationId: api_06
+      summary: Đặt lại mật khẩu bằng token
+      description: API-06. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-06
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.4.6 AuthService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Người dùng; thao tác phiên cần token hợp lệ.
+      security: []
+  /me:
+    get:
+      tags:
+      - account
+      operationId: api_07
+      summary: Xem hồ sơ cá nhân
+      description: API-07. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-07
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.1.7; 2.4.6 AccountService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách đã đăng nhập; chỉ dữ liệu của mình.
+    patch:
+      tags:
+      - account
+      operationId: api_08
+      summary: Cập nhật hồ sơ
+      description: API-08. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-08
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.1.7; 2.4.6 AccountService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách đã đăng nhập; chỉ dữ liệu của mình.
+  /me/password:
+    put:
+      tags:
+      - account
+      operationId: api_09
+      summary: Đổi mật khẩu
+      description: API-09. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-09
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.1.7; 2.4.6 AccountService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách đã đăng nhập; chỉ dữ liệu của mình.
+  /me/addresses:
+    get:
+      tags:
+      - account
+      operationId: api_10
+      summary: Danh sách địa chỉ
+      description: API-10. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-10
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.1.7; 2.4.6 AccountService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách đã đăng nhập; chỉ dữ liệu của mình.
+    post:
+      tags:
+      - account
+      operationId: api_11
+      summary: Thêm địa chỉ
+      description: API-11. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-11
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.1.7; 2.4.6 AccountService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách đã đăng nhập; chỉ dữ liệu của mình.
+  /me/addresses/{addressId}:
+    patch:
+      tags:
+      - account
+      operationId: api_12
+      summary: Cập nhật địa chỉ
+      description: API-12. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-12
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.1.7; 2.4.6 AccountService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: addressId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Khách đã đăng nhập; chỉ dữ liệu của mình.
+    delete:
+      tags:
+      - account
+      operationId: api_13
+      summary: Xóa địa chỉ
+      description: API-13. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-13
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.1.7; 2.4.6 AccountService
+      responses:
+        '204':
+          description: Operation completed without body.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: addressId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Khách đã đăng nhập; chỉ dữ liệu của mình.
+  /me/default-address:
+    put:
+      tags:
+      - account
+      operationId: api_14
+      summary: Chọn địa chỉ mặc định
+      description: API-14. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-14
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.1.7; 2.4.6 AccountService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách đã đăng nhập; chỉ dữ liệu của mình.
+  /products:
+    get:
+      tags:
+      - products
+      operationId: api_15
+      summary: Tìm kiếm, lọc, sắp xếp và phân trang sản phẩm
+      description: API-15. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-15
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: catalog
+      x-source: 2.1.2; 2.4.6 CatalogService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: category
+        in: query
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      x-access-requirement: Công khai.
+      security: []
+  /products/{productId}:
+    get:
+      tags:
+      - products
+      operationId: api_16
+      summary: Chi tiết sản phẩm
+      description: API-16. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-16
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: catalog
+      x-source: 2.1.2; 2.4.6 CatalogService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Công khai.
+      security: []
+  /product-comparisons:
+    get:
+      tags:
+      - products
+      operationId: api_17
+      summary: So sánh sản phẩm cùng loại
+      description: API-17. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-17
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: catalog
+      x-source: 2.1.2; 2.4.6 CatalogService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: ids
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+          minItems: 2
+          maxItems: 4
+        style: form
+        explode: false
+      x-access-requirement: Công khai.
+      security: []
+  /builds:
+    post:
+      tags:
+      - builds
+      operationId: api_18
+      summary: Tạo cấu hình nháp
+      description: API-18. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-18
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.1.3; 2.1.7; 2.4.3 BuildService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Chủ cấu hình theo tài khoản hoặc guest session; cần chốt
+        cơ chế phiên.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+    get:
+      tags:
+      - builds
+      operationId: api_19
+      summary: Danh sách cấu hình của mình
+      description: API-19. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-19
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.1.3; 2.1.7; 2.4.3 BuildService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Chủ cấu hình theo tài khoản hoặc guest session; cần chốt
+        cơ chế phiên.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /builds/{buildId}:
+    get:
+      tags:
+      - builds
+      operationId: api_20
+      summary: Xem cấu hình
+      description: API-20. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-20
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.1.3; 2.1.7; 2.4.3 BuildService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: buildId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ cấu hình theo tài khoản hoặc guest session; cần chốt
+        cơ chế phiên.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+    patch:
+      tags:
+      - builds
+      operationId: api_21
+      summary: Cập nhật tên, yêu cầu hoặc trạng thái lưu
+      description: API-21. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-21
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.1.3; 2.1.7; 2.4.3 BuildService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: buildId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ cấu hình theo tài khoản hoặc guest session; cần chốt
+        cơ chế phiên.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+    delete:
+      tags:
+      - builds
+      operationId: api_22
+      summary: Xóa cấu hình
+      description: API-22. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-22
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.1.3; 2.1.7; 2.4.3 BuildService
+      responses:
+        '204':
+          description: Operation completed without body.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: buildId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ cấu hình theo tài khoản hoặc guest session; cần chốt
+        cơ chế phiên.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /builds/{buildId}/copies:
+    post:
+      tags:
+      - builds
+      operationId: api_23
+      summary: Sao chép cấu hình
+      description: API-23. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-23
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.1.3; 2.1.7; 2.4.3 BuildService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: buildId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ cấu hình theo tài khoản hoặc guest session; cần chốt
+        cơ chế phiên.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /builds/{buildId}/items:
+    post:
+      tags:
+      - builds
+      operationId: api_24
+      summary: Thêm linh kiện
+      description: API-24. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-24
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.1.3; 2.1.7; 2.4.3 BuildService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: buildId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ cấu hình theo tài khoản hoặc guest session; cần chốt
+        cơ chế phiên.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /builds/{buildId}/items/{itemId}:
+    patch:
+      tags:
+      - builds
+      operationId: api_25
+      summary: Thay linh kiện hoặc số lượng
+      description: API-25. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-25
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.1.3; 2.1.7; 2.4.3 BuildService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: buildId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ cấu hình theo tài khoản hoặc guest session; cần chốt
+        cơ chế phiên.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+    delete:
+      tags:
+      - builds
+      operationId: api_26
+      summary: Xóa linh kiện
+      description: API-26. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-26
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.1.3; 2.1.7; 2.4.3 BuildService
+      responses:
+        '204':
+          description: Operation completed without body.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: buildId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ cấu hình theo tài khoản hoặc guest session; cần chốt
+        cơ chế phiên.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /builds/{buildId}/items/{itemId}/alternatives:
+    get:
+      tags:
+      - builds
+      operationId: api_27
+      summary: Tìm linh kiện thay thế
+      description: API-27. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-27
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.1.3; 2.1.7; 2.4.3 BuildService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: buildId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ cấu hình theo tài khoản hoặc guest session; cần chốt
+        cơ chế phiên.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /builds/{buildId}/validations:
+    post:
+      tags:
+      - builds
+      operationId: api_28
+      summary: Kiểm tra cấu hình
+      description: API-28. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-28
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.1.3; 2.1.7; 2.4.3 BuildService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: buildId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ cấu hình theo tài khoản hoặc guest session; cần chốt
+        cơ chế phiên.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /cart/builds:
+    post:
+      tags:
+      - builds
+      operationId: api_29
+      summary: Đưa các linh kiện cần mua của build vào giỏ
+      description: API-29. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-29
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.3; 2.1.7; 2.4.3 BuildService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Chủ cấu hình theo tài khoản hoặc guest session; cần chốt
+        cơ chế phiên.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /recommendation-requests:
+    post:
+      tags:
+      - recommendations
+      operationId: api_30
+      summary: Tạo yêu cầu từ prompt hoặc form
+      description: API-30. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-30
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: recommendation
+      x-source: 2.1.4; 2.4.3 RecommendationService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Chủ yêu cầu theo tài khoản hoặc guest session.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /recommendation-requests/{requestId}:
+    get:
+      tags:
+      - recommendations
+      operationId: api_31
+      summary: Xem trạng thái và kết quả
+      description: API-31. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-31
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: recommendation
+      x-source: 2.1.4; 2.4.3 RecommendationService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ yêu cầu theo tài khoản hoặc guest session.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /recommendation-requests/{requestId}/confirmations:
+    post:
+      tags:
+      - recommendations
+      operationId: api_32
+      summary: Xác nhận ràng buộc đã trích xuất
+      description: API-32. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-32
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: recommendation
+      x-source: 2.1.4; 2.4.3 RecommendationService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ yêu cầu theo tài khoản hoặc guest session.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /recommendation-requests/{requestId}/refinements:
+    post:
+      tags:
+      - recommendations
+      operationId: api_33
+      summary: Tinh chỉnh yêu cầu
+      description: API-33. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-33
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: recommendation
+      x-source: 2.1.4; 2.4.3 RecommendationService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ yêu cầu theo tài khoản hoặc guest session.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /recommendation-requests/{requestId}/guided-fallback:
+    post:
+      tags:
+      - recommendations
+      operationId: api_34
+      summary: Chuyển sang hướng dẫn thủ công
+      description: API-34. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-34
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: recommendation
+      x-source: 2.1.4; 2.4.3 RecommendationService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ yêu cầu theo tài khoản hoặc guest session.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /cart:
+    get:
+      tags:
+      - cart
+      operationId: api_35
+      summary: Xem và tái kiểm tra giỏ
+      description: API-35. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-35
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.5; 2.4.4 CartService, ShoppingCart
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Chủ giỏ theo phiên hoặc tài khoản.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /cart/items:
+    post:
+      tags:
+      - cart
+      operationId: api_36
+      summary: Thêm sản phẩm
+      description: API-36. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-36
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.5; 2.4.4 CartService, ShoppingCart
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Chủ giỏ theo phiên hoặc tài khoản.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+    delete:
+      tags:
+      - cart
+      operationId: api_39
+      summary: Xóa toàn bộ giỏ
+      description: API-39. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-39
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.5; 2.4.4 CartService, ShoppingCart
+      responses:
+        '204':
+          description: Operation completed without body.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Chủ giỏ theo phiên hoặc tài khoản.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /cart/items/{itemId}:
+    patch:
+      tags:
+      - cart
+      operationId: api_37
+      summary: Đổi số lượng
+      description: API-37. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-37
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.5; 2.4.4 CartService, ShoppingCart
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ giỏ theo phiên hoặc tài khoản.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+    delete:
+      tags:
+      - cart
+      operationId: api_38
+      summary: Xóa một mục
+      description: API-38. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-38
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.5; 2.4.4 CartService, ShoppingCart
+      responses:
+        '204':
+          description: Operation completed without body.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ giỏ theo phiên hoặc tài khoản.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /cart/promotion:
+    put:
+      tags:
+      - cart
+      operationId: api_40
+      summary: Áp dụng hoặc thay mã khuyến mãi
+      description: API-40. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-40
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.5; 2.4.4 CartService, ShoppingCart
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Chủ giỏ theo phiên hoặc tài khoản.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+    delete:
+      tags:
+      - cart
+      operationId: api_41
+      summary: Bỏ mã khuyến mãi
+      description: API-41. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-41
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.5; 2.4.4 CartService, ShoppingCart
+      responses:
+        '204':
+          description: Operation completed without body.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Chủ giỏ theo phiên hoặc tài khoản.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /cart/price-confirmations:
+    post:
+      tags:
+      - cart
+      operationId: api_42
+      summary: Xác nhận thay đổi giá
+      description: API-42. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-42
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.5; 2.4.4 CartService, ShoppingCart
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Chủ giỏ theo phiên hoặc tài khoản.
+      x-open-question: Guest-session mechanism, ownership and transition to authenticated
+        account must be agreed.
+  /checkout/previews:
+    post:
+      tags:
+      - checkout
+      operationId: api_43
+      summary: Xem trước tổng tiền và điều kiện checkout
+      description: API-43. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-43
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.4.4 CheckoutService, PaymentService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách đã đăng nhập; chỉ đơn hàng của mình.
+  /orders:
+    post:
+      tags:
+      - checkout
+      operationId: api_44
+      summary: Đặt hàng
+      description: API-44. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-44
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.4.4 CheckoutService, PaymentService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách đã đăng nhập; chỉ đơn hàng của mình.
+    get:
+      tags:
+      - orders
+      operationId: api_46
+      summary: Danh sách đơn của mình
+      description: API-46. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-46
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.6; 2.4.5 OrderService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Chủ đơn; chi tiết cho phép nhân viên có quyền phù hợp.
+  /orders/{orderId}/payment-attempts:
+    post:
+      tags:
+      - checkout
+      operationId: api_45
+      summary: Tạo lần thanh toán mới hoặc thử lại
+      description: API-45. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-45
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.4.4 CheckoutService, PaymentService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Khách đã đăng nhập; chỉ đơn hàng của mình.
+  /orders/{orderId}:
+    get:
+      tags:
+      - orders
+      operationId: api_47
+      summary: Chi tiết, thanh toán và tracking
+      description: API-47. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-47
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.6; 2.4.5 OrderService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ đơn; chi tiết cho phép nhân viên có quyền phù hợp.
+  /orders/{orderId}/cancellations:
+    post:
+      tags:
+      - orders
+      operationId: api_48
+      summary: Yêu cầu hủy đơn
+      description: API-48. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-48
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.6; 2.4.5 OrderService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ đơn; chi tiết cho phép nhân viên có quyền phù hợp.
+  /admin/products:
+    get:
+      tags:
+      - catalog-admin
+      operationId: api_49
+      summary: Tra cứu catalog quản trị
+      description: API-49. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-49
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: catalog
+      x-source: 2.1.8; 2.4.4; 2.4.6
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền MANAGE_CATALOG.
+    post:
+      tags:
+      - catalog-admin
+      operationId: api_51
+      summary: Tạo sản phẩm
+      description: API-51. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-51
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: catalog
+      x-source: 2.1.8; 2.4.4; 2.4.6
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền MANAGE_CATALOG.
+  /admin/products/{productId}:
+    get:
+      tags:
+      - catalog-admin
+      operationId: api_50
+      summary: Chi tiết sản phẩm quản trị
+      description: API-50. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-50
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: catalog
+      x-source: 2.1.8; 2.4.4; 2.4.6
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_CATALOG.
+    patch:
+      tags:
+      - catalog-admin
+      operationId: api_52
+      summary: Sửa thông tin, thông số và giá
+      description: API-52. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-52
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: catalog
+      x-source: 2.1.8; 2.4.4; 2.4.6
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_CATALOG.
+  /admin/products/{productId}/status:
+    patch:
+      tags:
+      - catalog-admin
+      operationId: api_53
+      summary: Bật hoặc ngừng bán
+      description: API-53. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-53
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: catalog
+      x-source: 2.1.8; 2.4.4; 2.4.6
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_CATALOG.
+  /admin/inventory:
+    get:
+      tags:
+      - catalog-admin
+      operationId: api_54
+      summary: Xem tồn kho
+      description: API-54. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-54
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: catalog
+      x-source: 2.1.8; 2.4.4; 2.4.6
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền MANAGE_CATALOG.
+  /admin/inventory/{productId}/adjustments:
+    post:
+      tags:
+      - catalog-admin
+      operationId: api_55
+      summary: Điều chỉnh tồn kho có lý do
+      description: API-55. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-55
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: catalog
+      x-source: 2.1.8; 2.4.4; 2.4.6
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_CATALOG.
+  /admin/compatibility-rules:
+    get:
+      tags:
+      - rules
+      operationId: api_56
+      summary: Danh sách rule
+      description: API-56. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-56
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.4.6 RuleManagementService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền MANAGE_RULES.
+  /admin/compatibility-rules/{ruleId}:
+    get:
+      tags:
+      - rules
+      operationId: api_57
+      summary: Chi tiết rule
+      description: API-57. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-57
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.4.6 RuleManagementService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: ruleId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_RULES.
+  /admin/compatibility-rules/{ruleId}/parameters:
+    patch:
+      tags:
+      - rules
+      operationId: api_58
+      summary: Sửa tham số
+      description: API-58. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-58
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.4.6 RuleManagementService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: ruleId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_RULES.
+  /admin/compatibility-rules/{ruleId}/test-cases:
+    post:
+      tags:
+      - rules
+      operationId: api_59
+      summary: Thêm test case
+      description: API-59. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-59
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.4.6 RuleManagementService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: ruleId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_RULES.
+  /admin/compatibility-rules/{ruleId}/test-cases/{testCaseId}:
+    delete:
+      tags:
+      - rules
+      operationId: api_60
+      summary: Xóa test case
+      description: API-60. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-60
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.4.6 RuleManagementService
+      responses:
+        '204':
+          description: Operation completed without body.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: ruleId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: testCaseId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_RULES.
+  /admin/compatibility-rules/{ruleId}/test-runs:
+    post:
+      tags:
+      - rules
+      operationId: api_61
+      summary: Chạy bộ kiểm thử
+      description: API-61. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-61
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.4.6 RuleManagementService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: ruleId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_RULES.
+  /admin/compatibility-rules/{ruleId}/status:
+    patch:
+      tags:
+      - rules
+      operationId: api_62
+      summary: Bật hoặc tắt rule
+      description: API-62. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-62
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: pcbuilder
+      x-source: 2.4.6 RuleManagementService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: ruleId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_RULES.
+  /admin/promotions:
+    get:
+      tags:
+      - promotions
+      operationId: api_63
+      summary: Danh sách khuyến mãi
+      description: API-63. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-63
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.8; 2.4.4 PromotionService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền MANAGE_PROMOTIONS.
+    post:
+      tags:
+      - promotions
+      operationId: api_65
+      summary: Tạo khuyến mãi
+      description: API-65. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-65
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.8; 2.4.4 PromotionService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền MANAGE_PROMOTIONS.
+  /admin/promotions/{promotionId}:
+    get:
+      tags:
+      - promotions
+      operationId: api_64
+      summary: Chi tiết khuyến mãi
+      description: API-64. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-64
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.8; 2.4.4 PromotionService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: promotionId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_PROMOTIONS.
+    patch:
+      tags:
+      - promotions
+      operationId: api_66
+      summary: Sửa khuyến mãi
+      description: API-66. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-66
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.8; 2.4.4 PromotionService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: promotionId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_PROMOTIONS.
+  /admin/promotions/{promotionId}/status:
+    patch:
+      tags:
+      - promotions
+      operationId: api_67
+      summary: Bật hoặc tắt
+      description: API-67. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-67
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.1.8; 2.4.4 PromotionService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: promotionId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_PROMOTIONS.
+  /admin/orders:
+    get:
+      tags:
+      - fulfillment
+      operationId: api_68
+      summary: Tra cứu đơn để xử lý
+      description: API-68. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-68
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: fulfillment
+      x-source: 2.4.5 OrderFulfillmentService, PaymentService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền xử lý tương ứng; phân quyền COD/refund
+        phải chốt riêng.
+  /admin/orders/{orderId}/status:
+    patch:
+      tags:
+      - fulfillment
+      operationId: api_69
+      summary: Chuyển trạng thái hợp lệ
+      description: API-69. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-69
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: fulfillment
+      x-source: 2.4.5 OrderFulfillmentService, PaymentService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền xử lý tương ứng; phân quyền COD/refund
+        phải chốt riêng.
+  /admin/orders/{orderId}/shipments:
+    post:
+      tags:
+      - fulfillment
+      operationId: api_70
+      summary: Tạo vận đơn
+      description: API-70. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-70
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: fulfillment
+      x-source: 2.4.5 OrderFulfillmentService, PaymentService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền xử lý tương ứng; phân quyền COD/refund
+        phải chốt riêng.
+  /admin/orders/{orderId}/delivery-syncs:
+    post:
+      tags:
+      - fulfillment
+      operationId: api_71
+      summary: Đồng bộ trạng thái giao hàng
+      description: API-71. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-71
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: fulfillment
+      x-source: 2.4.5 OrderFulfillmentService, PaymentService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền xử lý tương ứng; phân quyền COD/refund
+        phải chốt riêng.
+  /admin/payments/{paymentId}/cod-confirmations:
+    post:
+      tags:
+      - fulfillment
+      operationId: api_72
+      summary: Xác nhận đã thu COD
+      description: API-72. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-72
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: fulfillment
+      x-source: 2.4.5 OrderFulfillmentService, PaymentService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền xử lý tương ứng; phân quyền COD/refund
+        phải chốt riêng.
+  /admin/payments/{paymentId}/refund-confirmations:
+    post:
+      tags:
+      - fulfillment
+      operationId: api_73
+      summary: Ghi nhận xác nhận hoàn tiền
+      description: API-73. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-73
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: fulfillment
+      x-source: 2.4.5 OrderFulfillmentService, PaymentService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền xử lý tương ứng; phân quyền COD/refund
+        phải chốt riêng.
+  /admin/users:
+    get:
+      tags:
+      - users
+      operationId: api_74
+      summary: Danh sách và tìm kiếm tài khoản
+      description: API-74. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-74
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.4.6 UserAdminService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền MANAGE_USERS.
+  /admin/staff:
+    post:
+      tags:
+      - users
+      operationId: api_75
+      summary: Tạo nhân viên
+      description: API-75. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-75
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.4.6 UserAdminService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền MANAGE_USERS.
+  /admin/users/{userId}/status:
+    patch:
+      tags:
+      - users
+      operationId: api_76
+      summary: Khóa hoặc mở tài khoản
+      description: API-76. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-76
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.4.6 UserAdminService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_USERS.
+  /admin/staff/{staffId}/permissions:
+    put:
+      tags:
+      - users
+      operationId: api_77
+      summary: Cập nhật tập quyền
+      description: API-77. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-77
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: identity
+      x-source: 2.4.6 UserAdminService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: staffId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên có quyền MANAGE_USERS.
+  /admin/reports/{reportType}:
+    get:
+      tags:
+      - reports
+      operationId: api_78
+      summary: Xem báo cáo theo loại
+      description: API-78. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-78
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: reporting
+      x-source: 2.4.6 ReportService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: reportType
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - sales
+          - inventory
+          - build-demand
+      x-access-requirement: Người có quyền VIEW_REPORTS.
+  /admin/reports/{reportType}/export:
+    get:
+      tags:
+      - reports
+      operationId: api_79
+      summary: Xuất báo cáo
+      description: API-79. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-79
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: reporting
+      x-source: 2.4.6 ReportService
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: reportType
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - sales
+          - inventory
+          - build-demand
+      x-access-requirement: Người có quyền VIEW_REPORTS.
+  /admin/audit-logs:
+    get:
+      tags:
+      - audit
+      operationId: api_80
+      summary: Tra cứu audit log
+      description: API-80. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-80
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: audit
+      x-source: 2.4.6 AuditService.search
+      responses:
+        '200':
+          description: Intended success response. Schema and examples TODO before
+            implementation.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Người có quyền VIEW_AUDIT_LOG.
+  /integrations/payments/vnpay/ipn:
+    get:
+      tags:
+      - integrations
+      operationId: api_81
+      summary: Nhận kết quả VNPay IPN
+      description: API-81. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-81
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: commerce
+      x-source: 2.3.2; 2.3.3
+      responses:
+        '200':
+          description: Provider-specific acknowledgment. Do not substitute the first-party
+            API error envelope.
+      x-access-requirement: Provider đã được xác minh, không dùng token khách hàng.
+      security: []
+      x-provider-authentication: Required. Provider checksum/signature contract TODO;
+        empty security is not anonymous business authorization.
+  /integrations/delivery/{provider}/webhook:
+    post:
+      tags:
+      - integrations
+      operationId: api_82
+      summary: Nhận sự kiện giao hàng
+      description: API-82. Planned operation. See docs/api-design.md. Request/response
+        DTOs are pending team review.
+      x-api-id: API-82
+      x-implementation-status: planned
+      x-contract-status: draft
+      x-module: fulfillment
+      x-source: 2.3.2; 2.3.3
+      responses:
+        '200':
+          description: Provider-specific acknowledgment. Do not substitute the first-party
+            API error envelope.
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Provider đã được xác minh, không dùng token khách hàng.
+      security: []
+      x-provider-authentication: Required. Provider checksum/signature contract TODO;
+        empty security is not anonymous business authorization.
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Planned access token transport; token encoding/storage/refresh
+        policy still needs review.
+  schemas:
+    ApiError:
+      type: object
+      required:
+      - code
+      - message
+      - details
+      - timestamp
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+        timestamp:
+          type: string
+          format: date-time
+  responses:
+    ApiError:
+      description: Proposed first-party error envelope. Add explicit 400/401/403/404/409/5xx
+        cases per operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
