@@ -1,0 +1,9 @@
+{
+  "ruleCode": "GPU_PRESENCE",
+  "cases": [
+    {"id":"00000000-0000-4000-9000-000000000001","name":"CPU integrated graphics provides display output","tag":"NORMAL","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"CPU","name":"CPU A","quantity":1,"specs":{"integrated_gpu":"true"}}],"expected":[]},
+    {"id":"00000000-0000-4000-9000-000000000002","name":"CPU without integrated graphics needs a dedicated GPU","tag":"FAILURE","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"CPU","name":"CPU B","quantity":1,"specs":{"integrated_gpu":"false"}}],"expected":[{"kind":"RULE_VIOLATION","severity":"SUGGESTION"}]},
+    {"id":"00000000-0000-4000-9000-000000000003","name":"Integrated graphics specification is missing","tag":"MISSING_DATA","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"CPU","name":"CPU C","quantity":1,"specs":{}}],"expected":[{"kind":"MISSING_DATA","severity":"WARNING"}]},
+    {"id":"00000000-0000-4000-9000-000000000004","name":"Dedicated GPU makes integrated graphics unnecessary","tag":"EDGE","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"CPU","name":"CPU B","quantity":1,"specs":{"integrated_gpu":"false"}},{"productId":"00000000-0000-4000-8000-000000000002","category":"GPU","name":"GPU A","quantity":1,"specs":{}}],"expected":[]}
+  ]
+}

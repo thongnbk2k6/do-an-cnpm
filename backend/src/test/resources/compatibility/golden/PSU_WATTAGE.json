@@ -1,0 +1,65 @@
+{
+  "ruleCode": "PSU_WATTAGE",
+  "cases": [
+    {
+      "id": "00000000-0000-4000-9000-000000000001",
+      "name": "850 W PSU covers the 540 W load estimate (702 W required)",
+      "tag": "NORMAL",
+      "parameters": {"safetyMarginPercent": 30},
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000001", "category": "CPU", "name": "CPU A", "quantity": 1, "specs": {"cpu_max_sustained_power_w": "170"}},
+        {"productId": "00000000-0000-4000-8000-000000000004", "category": "GPU", "name": "GPU A", "quantity": 1, "specs": {"gpu_board_power_w": "320"}},
+        {"productId": "00000000-0000-4000-8000-000000000005", "category": "PSU", "name": "PSU A", "quantity": 1, "specs": {"wattage_w": "850"}}
+      ],
+      "expected": []
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000002",
+      "name": "650 W PSU is below the 702 W requirement",
+      "tag": "FAILURE",
+      "parameters": {"safetyMarginPercent": 30},
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000001", "category": "CPU", "name": "CPU A", "quantity": 1, "specs": {"cpu_max_sustained_power_w": "170"}},
+        {"productId": "00000000-0000-4000-8000-000000000004", "category": "GPU", "name": "GPU A", "quantity": 1, "specs": {"gpu_board_power_w": "320"}},
+        {"productId": "00000000-0000-4000-8000-000000000005", "category": "PSU", "name": "PSU B", "quantity": 1, "specs": {"wattage_w": "650"}}
+      ],
+      "expected": [{"kind": "RULE_VIOLATION", "severity": "BLOCKING"}]
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000003",
+      "name": "GPU board power specification is missing",
+      "tag": "MISSING_DATA",
+      "parameters": {"safetyMarginPercent": 30},
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000001", "category": "CPU", "name": "CPU A", "quantity": 1, "specs": {"cpu_max_sustained_power_w": "170"}},
+        {"productId": "00000000-0000-4000-8000-000000000004", "category": "GPU", "name": "GPU C", "quantity": 1, "specs": {}},
+        {"productId": "00000000-0000-4000-8000-000000000005", "category": "PSU", "name": "PSU A", "quantity": 1, "specs": {"wattage_w": "850"}}
+      ],
+      "expected": [{"kind": "MISSING_DATA", "severity": "WARNING"}]
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000004",
+      "name": "PSU meets the threshold after rounding up (491 W to 639 W)",
+      "tag": "EDGE",
+      "parameters": {"safetyMarginPercent": 30},
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000001", "category": "CPU", "name": "CPU B", "quantity": 1, "specs": {"cpu_max_sustained_power_w": "191"}},
+        {"productId": "00000000-0000-4000-8000-000000000004", "category": "GPU", "name": "GPU B", "quantity": 1, "specs": {"gpu_board_power_w": "250"}},
+        {"productId": "00000000-0000-4000-8000-000000000005", "category": "PSU", "name": "PSU C", "quantity": 1, "specs": {"wattage_w": "639"}}
+      ],
+      "expected": []
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000005",
+      "name": "PSU is 1 W below the rounded-up requirement (639 W)",
+      "tag": "FAILURE",
+      "parameters": {"safetyMarginPercent": 30},
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000001", "category": "CPU", "name": "CPU B", "quantity": 1, "specs": {"cpu_max_sustained_power_w": "191"}},
+        {"productId": "00000000-0000-4000-8000-000000000004", "category": "GPU", "name": "GPU B", "quantity": 1, "specs": {"gpu_board_power_w": "250"}},
+        {"productId": "00000000-0000-4000-8000-000000000005", "category": "PSU", "name": "PSU D", "quantity": 1, "specs": {"wattage_w": "638"}}
+      ],
+      "expected": [{"kind": "RULE_VIOLATION", "severity": "BLOCKING"}]
+    }
+  ]
+}

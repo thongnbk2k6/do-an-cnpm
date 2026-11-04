@@ -1,0 +1,9 @@
+{
+  "ruleCode": "PSU_CASE_FIT",
+  "cases": [
+    {"id":"00000000-0000-4000-9000-000000000001","name":"ATX PSU fits case with ATX support","tag":"NORMAL","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"PSU","name":"PSU A","quantity":1,"specs":{"form_factor":"ATX"}},{"productId":"00000000-0000-4000-8000-000000000002","category":"CASE","name":"Case A","quantity":1,"specs":{"psu_form_factor":"ATX"}}],"expected":[]},
+    {"id":"00000000-0000-4000-9000-000000000002","name":"ATX PSU does not fit case limited to SFX","tag":"FAILURE","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"PSU","name":"PSU B","quantity":1,"specs":{"form_factor":"ATX"}},{"productId":"00000000-0000-4000-8000-000000000002","category":"CASE","name":"Case B","quantity":1,"specs":{"psu_form_factor":"SFX"}}],"expected":[{"kind":"RULE_VIOLATION","severity":"BLOCKING"}]},
+    {"id":"00000000-0000-4000-9000-000000000003","name":"PSU form factor specification is missing","tag":"MISSING_DATA","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"PSU","name":"PSU C","quantity":1,"specs":{}},{"productId":"00000000-0000-4000-8000-000000000002","category":"CASE","name":"Case A","quantity":1,"specs":{"psu_form_factor":"ATX_OR_SFX"}}],"expected":[{"kind":"MISSING_DATA","severity":"WARNING"}]},
+    {"id":"00000000-0000-4000-9000-000000000004","name":"Case supports either ATX or SFX PSU","tag":"EDGE","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"PSU","name":"PSU D","quantity":1,"specs":{"form_factor":"SFX"}},{"productId":"00000000-0000-4000-8000-000000000002","category":"CASE","name":"Case C","quantity":1,"specs":{"psu_form_factor":"ATX_OR_SFX"}}],"expected":[]}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "ruleCode": "COOLER_TDP",
+  "cases": [
+    {"id":"00000000-0000-4000-9000-000000000001","name":"Cooler capacity covers CPU TDP","tag":"NORMAL","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"CPU","name":"CPU A","quantity":1,"specs":{"tdp_w":"105"}},{"productId":"00000000-0000-4000-8000-000000000002","category":"COOLER","name":"Cooler A","quantity":1,"specs":{"max_tdp_w":"150"}}],"expected":[]},
+    {"id":"00000000-0000-4000-9000-000000000002","name":"CPU TDP exceeds cooler rating","tag":"FAILURE","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"CPU","name":"CPU B","quantity":1,"specs":{"tdp_w":"170"}},{"productId":"00000000-0000-4000-8000-000000000002","category":"COOLER","name":"Cooler B","quantity":1,"specs":{"max_tdp_w":"150"}}],"expected":[{"kind":"RULE_VIOLATION","severity":"WARNING"}]},
+    {"id":"00000000-0000-4000-9000-000000000003","name":"CPU TDP specification is missing","tag":"MISSING_DATA","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"CPU","name":"CPU C","quantity":1,"specs":{}},{"productId":"00000000-0000-4000-8000-000000000002","category":"COOLER","name":"Cooler A","quantity":1,"specs":{"max_tdp_w":"150"}}],"expected":[{"kind":"MISSING_DATA","severity":"WARNING"}]},
+    {"id":"00000000-0000-4000-9000-000000000004","name":"CPU TDP exactly matches cooler rating","tag":"EDGE","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"CPU","name":"CPU A","quantity":1,"specs":{"tdp_w":"150"}},{"productId":"00000000-0000-4000-8000-000000000002","category":"COOLER","name":"Cooler A","quantity":1,"specs":{"max_tdp_w":"150"}}],"expected":[]}
+  ]
+}

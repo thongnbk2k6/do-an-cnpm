@@ -1,0 +1,45 @@
+{
+  "ruleCode": "MEMORY_TYPE",
+  "cases": [
+    {
+      "id": "00000000-0000-4000-9000-000000000001",
+      "name": "DDR5 memory matches the motherboard",
+      "tag": "NORMAL",
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "MB A", "quantity": 1, "specs": {"memory_type": "DDR5"}},
+        {"productId": "00000000-0000-4000-8000-000000000003", "category": "MEMORY", "name": "RAM A", "quantity": 2, "specs": {"memory_type": "DDR5"}}
+      ],
+      "expected": []
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000002",
+      "name": "DDR4 memory does not match a DDR5 motherboard",
+      "tag": "FAILURE",
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "MB A", "quantity": 1, "specs": {"memory_type": "DDR5"}},
+        {"productId": "00000000-0000-4000-8000-000000000003", "category": "MEMORY", "name": "RAM B", "quantity": 2, "specs": {"memory_type": "DDR4"}}
+      ],
+      "expected": [{"kind": "RULE_VIOLATION", "severity": "BLOCKING"}]
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000003",
+      "name": "Memory type specification is missing",
+      "tag": "MISSING_DATA",
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "MB A", "quantity": 1, "specs": {"memory_type": "DDR5"}},
+        {"productId": "00000000-0000-4000-8000-000000000003", "category": "MEMORY", "name": "RAM C", "quantity": 2, "specs": {}}
+      ],
+      "expected": [{"kind": "MISSING_DATA", "severity": "WARNING"}]
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000004",
+      "name": "Memory type comparison ignores case and whitespace",
+      "tag": "EDGE",
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "MB A", "quantity": 1, "specs": {"memory_type": "ddr5"}},
+        {"productId": "00000000-0000-4000-8000-000000000003", "category": "MEMORY", "name": "RAM D", "quantity": 2, "specs": {"memory_type": " DDR5 "}}
+      ],
+      "expected": []
+    }
+  ]
+}

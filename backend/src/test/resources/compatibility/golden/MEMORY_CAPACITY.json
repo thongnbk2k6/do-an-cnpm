@@ -1,0 +1,55 @@
+{
+  "ruleCode": "MEMORY_CAPACITY",
+  "cases": [
+    {
+      "id": "00000000-0000-4000-9000-000000000001",
+      "name": "Memory fits motherboard slot and capacity limits",
+      "tag": "NORMAL",
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "Motherboard A", "quantity": 1, "specs": {"memory_slots": "4", "max_memory_gb": "128"}},
+        {"productId": "00000000-0000-4000-8000-000000000003", "category": "MEMORY", "name": "Memory kit A", "quantity": 2, "specs": {"modules": "2", "capacity_gb": "16"}}
+      ],
+      "expected": []
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000002",
+      "name": "Total module count exceeds motherboard slots",
+      "tag": "FAILURE",
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "Motherboard B", "quantity": 1, "specs": {"memory_slots": "2", "max_memory_gb": "128"}},
+        {"productId": "00000000-0000-4000-8000-000000000003", "category": "MEMORY", "name": "Memory kit A", "quantity": 2, "specs": {"modules": "2", "capacity_gb": "16"}}
+      ],
+      "expected": [{"kind": "RULE_VIOLATION", "severity": "BLOCKING"}]
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000003",
+      "name": "Total memory capacity exceeds motherboard limit",
+      "tag": "FAILURE",
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "Motherboard C", "quantity": 1, "specs": {"memory_slots": "4", "max_memory_gb": "32"}},
+        {"productId": "00000000-0000-4000-8000-000000000003", "category": "MEMORY", "name": "Memory kit A", "quantity": 2, "specs": {"modules": "2", "capacity_gb": "32"}}
+      ],
+      "expected": [{"kind": "RULE_VIOLATION", "severity": "BLOCKING"}]
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000004",
+      "name": "Memory capacity specification is missing",
+      "tag": "MISSING_DATA",
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "Motherboard A", "quantity": 1, "specs": {"memory_slots": "4", "max_memory_gb": "128"}},
+        {"productId": "00000000-0000-4000-8000-000000000003", "category": "MEMORY", "name": "Memory kit B", "quantity": 2, "specs": {"modules": "2"}}
+      ],
+      "expected": [{"kind": "MISSING_DATA", "severity": "WARNING"}]
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000005",
+      "name": "Memory exactly meets slot and capacity limits",
+      "tag": "EDGE",
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "Motherboard A", "quantity": 1, "specs": {"memory_slots": "4", "max_memory_gb": "64"}},
+        {"productId": "00000000-0000-4000-8000-000000000003", "category": "MEMORY", "name": "Memory kit A", "quantity": 2, "specs": {"modules": "2", "capacity_gb": "32"}}
+      ],
+      "expected": []
+    }
+  ]
+}

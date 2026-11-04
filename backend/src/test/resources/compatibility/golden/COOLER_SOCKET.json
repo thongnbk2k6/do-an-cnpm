@@ -1,0 +1,9 @@
+{
+  "ruleCode": "COOLER_SOCKET",
+  "cases": [
+    {"id":"00000000-0000-4000-9000-000000000001","name":"Cooler supports CPU socket","tag":"NORMAL","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"CPU","name":"CPU A","quantity":1,"specs":{"socket":"AM5"}},{"productId":"00000000-0000-4000-8000-000000000002","category":"COOLER","name":"Cooler A","quantity":1,"specs":{"supported_sockets":"AM4,AM5"}}],"expected":[]},
+    {"id":"00000000-0000-4000-9000-000000000002","name":"Cooler does not support CPU socket","tag":"FAILURE","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"CPU","name":"CPU B","quantity":1,"specs":{"socket":"AM5"}},{"productId":"00000000-0000-4000-8000-000000000002","category":"COOLER","name":"Cooler B","quantity":1,"specs":{"supported_sockets":"LGA1700"}}],"expected":[{"kind":"RULE_VIOLATION","severity":"BLOCKING"}]},
+    {"id":"00000000-0000-4000-9000-000000000003","name":"Cooler socket list is missing","tag":"MISSING_DATA","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"CPU","name":"CPU A","quantity":1,"specs":{"socket":"AM5"}},{"productId":"00000000-0000-4000-8000-000000000002","category":"COOLER","name":"Cooler C","quantity":1,"specs":{}}],"expected":[{"kind":"MISSING_DATA","severity":"WARNING"}]},
+    {"id":"00000000-0000-4000-9000-000000000004","name":"Socket comparison ignores case and whitespace","tag":"EDGE","components":[{"productId":"00000000-0000-4000-8000-000000000001","category":"CPU","name":"CPU A","quantity":1,"specs":{"socket":" am5 "}},{"productId":"00000000-0000-4000-8000-000000000002","category":"COOLER","name":"Cooler A","quantity":1,"specs":{"supported_sockets":" LGA1700, AM5 "}}],"expected":[]}
+  ]
+}

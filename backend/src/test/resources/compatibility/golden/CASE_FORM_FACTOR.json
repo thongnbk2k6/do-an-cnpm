@@ -1,0 +1,45 @@
+{
+  "ruleCode": "CASE_FORM_FACTOR",
+  "cases": [
+    {
+      "id": "00000000-0000-4000-9000-000000000001",
+      "name": "Micro-ATX motherboard fits a case supporting ATX",
+      "tag": "NORMAL",
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "MB A", "quantity": 1, "specs": {"form_factor": "MATX"}},
+        {"productId": "00000000-0000-4000-8000-000000000006", "category": "CASE", "name": "Case A", "quantity": 1, "specs": {"max_motherboard_form_factor": "ATX"}}
+      ],
+      "expected": []
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000002",
+      "name": "E-ATX motherboard does not fit a micro-ATX case",
+      "tag": "FAILURE",
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "MB B", "quantity": 1, "specs": {"form_factor": "EATX"}},
+        {"productId": "00000000-0000-4000-8000-000000000006", "category": "CASE", "name": "Case B", "quantity": 1, "specs": {"max_motherboard_form_factor": "MATX"}}
+      ],
+      "expected": [{"kind": "RULE_VIOLATION", "severity": "BLOCKING"}]
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000003",
+      "name": "Case maximum motherboard form factor is missing",
+      "tag": "MISSING_DATA",
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "MB A", "quantity": 1, "specs": {"form_factor": "ATX"}},
+        {"productId": "00000000-0000-4000-8000-000000000006", "category": "CASE", "name": "Case C", "quantity": 1, "specs": {}}
+      ],
+      "expected": [{"kind": "MISSING_DATA", "severity": "WARNING"}]
+    },
+    {
+      "id": "00000000-0000-4000-9000-000000000004",
+      "name": "Form factor comparison accepts case-insensitive values and whitespace",
+      "tag": "EDGE",
+      "components": [
+        {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "MB A", "quantity": 1, "specs": {"form_factor": " atx "}},
+        {"productId": "00000000-0000-4000-8000-000000000006", "category": "CASE", "name": "Case D", "quantity": 1, "specs": {"max_motherboard_form_factor": "ATX"}}
+      ],
+      "expected": []
+    }
+  ]
+}
