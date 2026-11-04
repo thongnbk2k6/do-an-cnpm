@@ -1,0 +1,16 @@
+.container { padding: 2rem; background: var(--color-bg-page); max-width: 900px; margin: 0 auto; }
+.header { margin-bottom: 2rem; }
+.backLink { color: var(--color-text-secondary); text-decoration: none; display: inline-block; margin-bottom: 1rem; }
+.backLink:hover { color: var(--color-text-primary); text-decoration: underline; }
+.titleRow { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--color-bg-muted); padding-bottom: 1rem; }
+.titleRow h2 { color: var(--color-text-primary); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+.card { background: var(--color-bg-subtle); padding: 1.5rem; border-radius: 8px; border: 1px solid var(--color-bg-muted); }
+.card h3 { margin-bottom: 1rem; color: var(--color-text-primary); font-size: 1.125rem; }
+.card p { margin-bottom: 0.5rem; color: var(--color-text-secondary); line-height: 1.5; }
+.card p strong { color: var(--color-text-primary); }
+.highlight { color: var(--color-action-primary); font-weight: 600; font-size: 1.125rem; }
+.itemsCard { background: var(--color-bg-page); padding: 1.5rem; border-radius: 8px; border: 1px solid var(--color-bg-muted); }
+.itemsCard h3 { margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--color-bg-muted); }
+.itemRow { display: flex; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px dashed var(--color-bg-muted); color: var(--color-text-primary); }
+.itemRow:last-child { border-bottom: none; }

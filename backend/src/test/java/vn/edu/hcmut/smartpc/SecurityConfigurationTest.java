@@ -100,7 +100,7 @@ class SecurityConfigurationTest {
         for (Role role : List.of(Role.STAFF, Role.OWNER)) {
             Staff staff = new Staff(UUID.randomUUID(), role + "@example.com", "Staff", "hash", role, true, Set.of());
             mvc.perform(get("/api/v1/admin/orders").header("Authorization", bearer(tokenIssuer.issue(staff).value())))
-                    .andExpect(status().isNotFound());
+                    .andExpect(status().isOk());
         }
     }
 

@@ -14,8 +14,8 @@ export default function CheckoutLayout() {
             <span className="text-h3">SMART PC</span>
           </Link>
           <span className={styles.secure}>
-            <img src={lockIcon} alt="" width="16" height="16" />
-            Thanh toán an toàn
+            <img src={lockIcon} alt="" width="20" height="20" />
+            Secure Checkout
           </span>
         </div>
       </header>
