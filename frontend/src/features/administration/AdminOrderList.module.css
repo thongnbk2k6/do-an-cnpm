@@ -1,0 +1,60 @@
+.adminOrdersContainer {
+  padding: 2rem;
+  background-color: var(--color-bg-page);
+}
+
+.pageTitle {
+  font-size: 1.5rem;
+  color: var(--color-text-primary);
+  margin-bottom: 1.5rem;
+}
+
+.tableWrapper {
+  border: 1px solid var(--color-bg-muted);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.orderTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.orderTable th {
+  background-color: var(--color-bg-subtle);
+  padding: 1rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-bg-muted);
+}
+
+.orderTable td {
+  padding: 1rem;
+  border-bottom: 1px solid var(--color-bg-muted);
+  vertical-align: middle;
+}
+
+.orderTable tr:last-child td {
+  border-bottom: none;
+}
+
+.monoText {
+  color: var(--color-text-secondary);
+}
+
+.boldText {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.actionCell {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.emptyState {
+  text-align: center;
+  padding: 3rem;
+  color: var(--color-text-tertiary);
+}

@@ -4,6 +4,10 @@ import CheckoutLayout from './layouts/CheckoutLayout.jsx';
 import AccountLayout from './layouts/AccountLayout.jsx';
 import AdminLayout from './layouts/AdminLayout.jsx';
 import PlaceholderPage from '../pages/PlaceholderPage.jsx';
+import CheckoutForm from '../features/checkout/CheckoutForm';
+import AdminOrderList from '../features/administration/AdminOrderList';
+import Cart from '../features/cart/Cart';
+import OrderDetail from '../features/orders/OrderDetail';
 
 const placeholder = (title, screen) => <div className="container"><PlaceholderPage title={title} screen={screen} /></div>;
 
@@ -15,7 +19,7 @@ const router = createBrowserRouter([
       { index: true, element: <Navigate to="/builder" replace /> },
       { path: 'builder', element: placeholder('Build PC thủ công', 'BLD-01') },
       { path: 'builds/:buildId', element: placeholder('Build Review', 'BLD-03') },
-      { path: 'cart', element: placeholder('Giỏ hàng', 'CRT-01') },
+      { path: 'cart', element: <Cart /> },
       {
         path: 'account',
         element: <AccountLayout />,
@@ -31,7 +35,7 @@ const router = createBrowserRouter([
             handle: { crumb: 'Đơn hàng' },
             children: [
               { index: true, element: <PlaceholderPage title="Đơn hàng" screen="ORD-01" /> },
-              { path: ':orderId', element: <PlaceholderPage title="Chi tiết đơn" screen="ORD-02" />, handle: { crumb: ({ orderId }) => `#${orderId}` } },
+              { path: ':orderId', element: <OrderDetail />, handle: { crumb: ({ orderId }) => `#${orderId}` } },
             ],
           },
         ],
@@ -43,7 +47,11 @@ const router = createBrowserRouter([
     path: 'checkout',
     element: <CheckoutLayout />,
     children: [
-      { index: true, element: placeholder('Thanh toán', 'CHK-01') },
+      // ĐÃ LẮP RÁP FORM CHECKOUT VÀO ĐÂY (TRUYỀN TẠM TỔNG TIỀN ĐỂ TEST)
+      { 
+        index: true, 
+        element: <CheckoutForm totalAmount={50000000} onSuccess={(res) => alert("Đặt hàng thành công!\n" + JSON.stringify(res))} /> 
+      },
       { path: 'success/:orderId', element: placeholder('Đặt hàng thành công', 'CHK-02') },
     ],
   },
@@ -57,7 +65,8 @@ const router = createBrowserRouter([
         path: 'orders',
         handle: { crumb: 'Đơn hàng' },
         children: [
-          { index: true, element: <PlaceholderPage title="Đơn hàng" screen="ADM-07" /> },
+          // ĐÃ LẮP RÁP BẢNG ADMIN ORDER VÀO ĐÂY
+          { index: true, element: <AdminOrderList /> },
           { path: ':orderId', element: <PlaceholderPage title="Chi tiết đơn" screen="ADM-08" />, handle: { crumb: ({ orderId }) => `#${orderId}` } },
         ],
       },
