@@ -68,11 +68,11 @@ public final class RuleTestRunner {
                     .map(RuleTestRunner::toView)
                     .toList());
             actual = rule.evaluate(snapshot, merged).stream()
-                    .map(r -> toExpected(r, severity))
+                    .map(r -> toExpected(r, severity, descriptor.mandatory()))
                     .sorted(ORDER)
                     .toList();
         } catch (RuntimeException ex) {
-            actual = List.of(new ExpectedFinding(FindingKind.RULE_FAILURE, Severity.WARNING));
+            actual = List.of(new ExpectedFinding(FindingKind.RULE_FAILURE, Severity.BLOCKING));
         }
         return new CaseOutcome(c.name(), expected.equals(actual), expected, actual);
     }
@@ -93,9 +93,12 @@ public final class RuleTestRunner {
                 SpecValues.of(in.specs()));
     }
 
-    private static ExpectedFinding toExpected(RuleResult result, Severity severity) {
+    private static ExpectedFinding toExpected(RuleResult result, Severity severity, boolean mandatory) {
         if (result instanceof RuleResult.Violation) {
             return new ExpectedFinding(FindingKind.RULE_VIOLATION, severity);
+        }
+        if (mandatory) {
+            return new ExpectedFinding(FindingKind.MISSING_CRITICAL_DATA, Severity.BLOCKING);
         }
         return new ExpectedFinding(FindingKind.MISSING_DATA, Severity.WARNING);
     }

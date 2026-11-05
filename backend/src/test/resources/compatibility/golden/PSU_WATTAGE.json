@@ -35,7 +35,7 @@
         {"productId": "00000000-0000-4000-8000-000000000004", "category": "GPU", "name": "GPU C", "quantity": 1, "specs": {}},
         {"productId": "00000000-0000-4000-8000-000000000005", "category": "PSU", "name": "PSU A", "quantity": 1, "specs": {"wattage_w": "850"}}
       ],
-      "expected": [{"kind": "MISSING_DATA", "severity": "WARNING"}]
+      "expected": [{"kind": "MISSING_CRITICAL_DATA", "severity": "BLOCKING"}]
     },
     {
       "id": "00000000-0000-4000-9000-000000000004",

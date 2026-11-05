@@ -197,11 +197,11 @@ class CompatibilityEngineTest {
     void missingDataIsNotReportedAsVerified() {
         CompatibilityReport report = ENGINE.evaluate(build("", "850"), ALL_RULES);
 
-        assertTrue(report.hasMissingData());
+        assertTrue(report.hasMissingCriticalData());
         assertFalse(report.fullyVerified());
         Finding f = findingFor(report, "CPU_MOTHERBOARD_SOCKET");
-        assertEquals(FindingKind.MISSING_DATA, f.kind());
-        assertEquals(Severity.WARNING, f.severity());
+        assertEquals(FindingKind.MISSING_CRITICAL_DATA, f.kind());
+        assertEquals(Severity.BLOCKING, f.severity());
     }
 
     @Test

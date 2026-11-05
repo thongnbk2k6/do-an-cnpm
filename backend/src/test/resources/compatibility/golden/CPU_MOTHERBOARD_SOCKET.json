@@ -29,7 +29,7 @@
         {"productId": "00000000-0000-4000-8000-000000000001", "category": "CPU", "name": "CPU C", "quantity": 1, "specs": {}},
         {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "MB A", "quantity": 1, "specs": {"socket": "AM5"}}
       ],
-      "expected": [{"kind": "MISSING_DATA", "severity": "WARNING"}]
+      "expected": [{"kind": "MISSING_CRITICAL_DATA", "severity": "BLOCKING"}]
     },
     {
       "id": "00000000-0000-4000-9000-000000000004",

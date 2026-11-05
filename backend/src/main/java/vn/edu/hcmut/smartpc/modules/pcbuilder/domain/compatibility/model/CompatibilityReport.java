@@ -22,12 +22,16 @@ public record CompatibilityReport(
         return findings.stream().anyMatch(finding -> finding.kind().equals(FindingKind.MISSING_DATA));
     }
 
+    public boolean hasMissingCriticalData() {
+        return findings.stream().anyMatch(finding -> finding.kind().equals(FindingKind.MISSING_CRITICAL_DATA));
+    }
+
     public boolean hasRuleFailure() {
         return findings.stream().anyMatch(finding -> finding.kind().equals(FindingKind.RULE_FAILURE));
     }
 
     public boolean fullyVerified() {
-        return !hasMissingData() && !hasRuleFailure();
+        return !hasMissingData() && !hasMissingCriticalData() && !hasRuleFailure();
     }
 
     public List<Finding> findingsFor(UUID productId) {

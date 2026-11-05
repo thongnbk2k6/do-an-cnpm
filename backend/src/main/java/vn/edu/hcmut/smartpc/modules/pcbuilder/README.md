@@ -1,6 +1,15 @@
 # pcbuilder
 
-Status: skeleton only. Business controllers, DTOs, use cases and persistence are not implemented.
+Status: Compatibility Phases 1–2 and stateless Builder Phase 3 are implemented. Saved builds and rule administration remain TODO.
+
+## Implemented guest endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/builds/validations` | Evaluate a stateless build and return completeness, compatibility and price. |
+| POST | `/api/v1/builds/alternatives` | Find available, compatible replacements for one product in a stateless build. |
+
+Catalog product reads use the public `catalog.api` boundary. Availability is derived from the current `product.stock_quantity` column.
 
 ## Assigned endpoints
 
@@ -27,13 +36,13 @@ Status: skeleton only. Business controllers, DTOs, use cases and persistence are
 
 ## Implementation checklist
 
-- [ ] Agree request/response DTOs and state transitions with `docs/openapi.yaml`.
-- [ ] Add domain model and rules without Spring/JPA dependencies.
-- [ ] Define use cases and outbound ports required by the first workflow.
-- [ ] Implement typed HTTP controllers with Bean Validation.
-- [ ] Add permission and resource ownership checks.
+- [ ] Agree remaining request/response DTOs and state transitions with `docs/openapi.yaml`.
+- [x] Add stateless composition, completeness and validity rules without Spring/JPA dependencies.
+- [x] Define the evaluation use case and Catalog outbound port.
+- [x] Implement guest evaluation endpoints with Bean Validation.
+- [x] Permit only the two stateless guest endpoints; saved-build routes still require authentication.
 - [ ] Add persistence adapters after approved migrations.
-- [ ] Test success, invalid input, permissions and relevant business failures.
-- [ ] Update API status and documentation.
+- [ ] Implement saved-build ownership, management and rule administration.
+- [x] Update module API status.
 
 Other modules may call only the explicit `api` boundary. Do not import their repositories, JPA entities or web DTOs. Keep transactions in the application boundary.

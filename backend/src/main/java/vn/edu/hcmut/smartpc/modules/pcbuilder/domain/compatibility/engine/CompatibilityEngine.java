@@ -55,7 +55,7 @@ public final class CompatibilityEngine {
             } catch (RuntimeException ex) {
                 String code = active.rule().ruleCode();
                 LOG.log(Level.SEVERE, "Compatibility rule " + code + " failed", ex);
-                findings.add(new Finding(FindingKind.RULE_FAILURE, Severity.WARNING, code, componentIds,
+                findings.add(new Finding(FindingKind.RULE_FAILURE, Severity.BLOCKING, code, componentIds,
                         MessageCatalog.ruleFailureMessage(code), MessageCatalog.ruleFailureAction()));
                 continue;
             }
@@ -76,6 +76,11 @@ public final class CompatibilityEngine {
                     active.config().suggestedAction());
         }
         RuleResult.MissingData missing = (RuleResult.MissingData) result;
+        if (active.rule().descriptor().mandatory()) {
+            return new Finding(FindingKind.MISSING_CRITICAL_DATA, Severity.BLOCKING, code, missing.productIds(),
+                    MessageCatalog.missingDataMessage(missing.productName(), missing.specKey()),
+                    MessageCatalog.missingDataAction(missing.specKey()));
+        }
         return new Finding(FindingKind.MISSING_DATA, Severity.WARNING, code, missing.productIds(),
                 MessageCatalog.missingDataMessage(missing.productName(), missing.specKey()),
                 MessageCatalog.missingDataAction(missing.specKey()));

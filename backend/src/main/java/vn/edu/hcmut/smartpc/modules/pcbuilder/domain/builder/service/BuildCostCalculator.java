@@ -1,0 +1,36 @@
+package vn.edu.hcmut.smartpc.modules.pcbuilder.domain.builder.service;
+
+import java.util.List;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.BuildErrorCode;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.DomainException;
+
+public final class BuildCostCalculator {
+
+    private BuildCostCalculator() {
+    }
+
+    public static long lineTotal(long unitPriceVnd, int quantity) {
+        try {
+            return Math.multiplyExact(unitPriceVnd, quantity);
+        } catch (ArithmeticException exception) {
+            throw overflow();
+        }
+    }
+
+    public static long total(List<Long> lineTotals) {
+        long total = 0;
+        try {
+            for (long lineTotal : lineTotals) {
+                total = Math.addExact(total, lineTotal);
+            }
+            return total;
+        } catch (ArithmeticException exception) {
+            throw overflow();
+        }
+    }
+
+    private static DomainException overflow() {
+        return new DomainException(BuildErrorCode.BUILD_TOTAL_OVERFLOW,
+                "The build total exceeds the supported price range.");
+    }
+}

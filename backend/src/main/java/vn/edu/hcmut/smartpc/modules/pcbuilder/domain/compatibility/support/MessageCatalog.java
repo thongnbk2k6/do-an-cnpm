@@ -5,7 +5,7 @@ public final class MessageCatalog {
     private MessageCatalog() {
     }
 
-    /** Cảnh báo hiển thị khi rule không chạy được do thiếu hoặc không đọc được thông số. */
+    /** Tạo thông báo khi thiếu hoặc không đọc được thông số. */
     public static String missingDataMessage(String productName, String specKey) {
         return "The specification data " + specKey + " for " + productName
                 + " is missing or unreadable, so compatibility cannot be confirmed yet.";

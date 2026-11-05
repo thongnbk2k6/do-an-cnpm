@@ -29,7 +29,7 @@
         {"productId": "00000000-0000-4000-8000-000000000002", "category": "MOTHERBOARD", "name": "MB A", "quantity": 1, "specs": {"form_factor": "ATX"}},
         {"productId": "00000000-0000-4000-8000-000000000006", "category": "CASE", "name": "Case C", "quantity": 1, "specs": {}}
       ],
-      "expected": [{"kind": "MISSING_DATA", "severity": "WARNING"}]
+      "expected": [{"kind": "MISSING_CRITICAL_DATA", "severity": "BLOCKING"}]
     },
     {
       "id": "00000000-0000-4000-9000-000000000004",

@@ -42,9 +42,9 @@ public class SecurityConfiguration {
     SecurityFilterChain apiSecurity(HttpSecurity http, ObjectMapper mapper,
                                     JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
         AuthenticationEntryPoint unauthenticated = (request, response, error) ->
-                writeError(response, mapper, 401, ApiError.of("UNAUTHENTICATED", "Bạn cần đăng nhập."));
+                writeError(response, mapper, 401, ApiError.of("UNAUTHENTICATED", "Authentication is required."));
         AccessDeniedHandler forbidden = (request, response, error) ->
-                writeError(response, mapper, 403, ApiError.of("FORBIDDEN", "Không có quyền truy cập."));
+                writeError(response, mapper, 403, ApiError.of("FORBIDDEN", "Access is denied."));
         return http
                 // Token đi qua header, không dùng cookie, nên không cần CSRF.
                 .csrf(csrf -> csrf.disable())
@@ -56,6 +56,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh").permitAll()
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/builds/validations", "/api/v1/builds/alternatives").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasAnyRole("STAFF", "OWNER")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())

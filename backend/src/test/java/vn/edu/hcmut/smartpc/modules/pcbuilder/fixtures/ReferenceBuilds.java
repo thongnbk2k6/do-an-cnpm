@@ -48,7 +48,7 @@ public final class ReferenceBuilds {
         return replace(valid(), STO_M2_SATA_UNSUPPORTED);
     }
 
-    /** Kỳ vọng: PSU_WATTAGE có MISSING_DATA ở mức WARNING; cấu hình vẫn hợp lệ nhưng chưa xác minh đầy đủ. */
+    /** Kỳ vọng: thiếu công suất CPU là MISSING_CRITICAL_DATA và chặn cấu hình. */
     public static List<Component> cpuMissingPowerData() {
         return replace(valid(), CPU_AM5_NO_POWER_DATA);
     }

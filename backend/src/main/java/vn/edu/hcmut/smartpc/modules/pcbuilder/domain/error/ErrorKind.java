@@ -5,5 +5,5 @@ package vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error;
  * ở adapter.in.web.
  */
 public enum ErrorKind {
-    INVALID, NOT_FOUND, CONFLICT, RULE_VIOLATION, FORBIDDEN
+    INVALID, NOT_FOUND, CONFLICT, RULE_VIOLATION, UNPROCESSABLE, FORBIDDEN
 }
