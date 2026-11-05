@@ -1,14 +1,15 @@
 package vn.edu.hcmut.smartpc.modules.pcbuilder.api.dto;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
-/** Thông tin cấu hình bất biến đã được chấp nhận để xử lý giỏ hàng. */
-public record ValidatedBuildDto(UUID buildId, boolean valid, List<BuildItemDto> items) {
+// Kết quả thẩm định cấu hình cho module ngoài (Commerce, Recommendation).
+public record ValidatedBuildDto(UUID buildId, boolean complete, boolean valid, boolean fullyVerified,
+                                long totalPriceVnd, Long budgetDifferenceVnd, List<BuildLineItemDto> lines,
+                                List<IssueDto> issues) {
 
     public ValidatedBuildDto {
-        Objects.requireNonNull(buildId, "buildId");
-        items = List.copyOf(Objects.requireNonNull(items, "items"));
+        lines = lines == null ? List.of() : List.copyOf(lines);
+        issues = issues == null ? List.of() : List.copyOf(issues);
     }
 }

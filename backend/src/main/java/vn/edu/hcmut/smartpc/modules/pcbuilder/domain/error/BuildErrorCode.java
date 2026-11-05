@@ -12,7 +12,9 @@ public enum BuildErrorCode implements ErrorCode {
     BUILD_INVALID_UPDATE(ErrorKind.INVALID),
     BUILD_INVALID_PAGE(ErrorKind.INVALID),
     BUILD_INVALID_VERSION(ErrorKind.INVALID),
-    CONCURRENT_UPDATE(ErrorKind.CONFLICT);
+    CONCURRENT_UPDATE(ErrorKind.CONFLICT),
+    BUILD_NOT_PURCHASABLE(ErrorKind.UNPROCESSABLE),
+    VALIDATION_FAILED(ErrorKind.INVALID);
 
     private final ErrorKind kind;
 

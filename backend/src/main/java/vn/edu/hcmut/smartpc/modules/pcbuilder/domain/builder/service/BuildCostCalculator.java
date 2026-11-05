@@ -29,6 +29,11 @@ public final class BuildCostCalculator {
         }
     }
 
+    // Tính chênh lệch giữa ngân sách dự kiến và tổng tiền.
+    public static Long budgetDifference(Long targetBudgetVnd, long totalPriceVnd) {
+        return targetBudgetVnd == null ? null : targetBudgetVnd - totalPriceVnd;
+    }
+
     private static DomainException overflow() {
         return new DomainException(BuildErrorCode.BUILD_TOTAL_OVERFLOW,
                 "The build total exceeds the supported price range.");

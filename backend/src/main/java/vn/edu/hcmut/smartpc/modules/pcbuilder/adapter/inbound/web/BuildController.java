@@ -166,6 +166,19 @@ public class BuildController {
         return BuildWebMapper.toResponse(management.validate(customerId(jwt), buildId));
     }
 
+    /**
+     * API-27: Gợi ý linh kiện thay thế cho cấu hình đã lưu (CUSTOMER).
+     * Tham số itemId trên URL chính là productId của dòng cần thay.
+     */
+    @GetMapping("/{buildId}/items/{itemId}/alternatives")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public BuildAlternativesResponse suggestForSavedItem(@AuthenticationPrincipal Jwt jwt,
+                                                         @PathVariable("buildId") UUID buildId,
+                                                         @PathVariable("itemId") UUID itemId,
+                                                         @RequestParam(name = "limit", defaultValue = "5") int limit) {
+        return BuildWebMapper.toAlternatives(management.alternatives(customerId(jwt), buildId, itemId, limit));
+    }
+
     private static UUID customerId(Jwt jwt) {
         return CurrentUser.from(Objects.requireNonNull(jwt, "authenticated JWT")).id();
     }

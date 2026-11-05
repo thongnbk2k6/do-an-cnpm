@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.AlternativeEvaluationView;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.BuildCommands.AddItem;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.BuildCommands.CreateBuild;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.BuildCommands.UpdateBuild;
@@ -194,6 +195,31 @@ public final class BuildManagementService implements ManageBuildUseCase {
     @Override
     public BuildEvaluationView validate(UUID customerId, UUID buildId) {
         return evaluate(loadOwned(customerId, buildId));
+    }
+
+    @Override
+    public BuildEvaluationView validateForPurchase(UUID customerId, UUID buildId) {
+        BuildEvaluationView view = validate(customerId, buildId);
+        if (!view.valid()) {
+            throw new DomainException(BuildErrorCode.BUILD_NOT_PURCHASABLE,
+                    "The build is not valid for purchase.", Map.of("buildId", buildId));
+        }
+        return view;
+    }
+
+    @Override
+    public List<AlternativeEvaluationView> alternatives(UUID customerId, UUID buildId, UUID productId, int limit) {
+        Objects.requireNonNull(customerId, "customerId cannot be null");
+        Objects.requireNonNull(buildId, "buildId cannot be null");
+        Objects.requireNonNull(productId, "productId cannot be null");
+        PCBuild build = loadOwned(customerId, buildId);
+        if (build.findItem(productId).isEmpty()) {
+            throw new DomainException(BuildErrorCode.BUILD_ITEM_NOT_FOUND,
+                    "Product was not found in the build.", Map.of("productId", productId));
+        }
+        List<BuildLine> lines = build.items().stream()
+                .map(item -> new BuildLine(item.productId(), item.quantity())).toList();
+        return evaluation.alternatives(lines, productId, build.targetBudgetVnd(), limit);
     }
 
     private BuildEvaluationView evaluate(PCBuild build) {

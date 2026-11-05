@@ -3,19 +3,23 @@ package vn.edu.hcmut.smartpc.modules.pcbuilder.api;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-
 import vn.edu.hcmut.smartpc.modules.pcbuilder.api.dto.BuildDemandDto;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.api.dto.BuildLineItemDto;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.api.dto.CartCompatibilityResultDto;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.api.dto.ValidatedBuildDto;
 
-/** Các nghiệp vụ ổn định được cung cấp cho Commerce và Reporting. */
+// Bề mặt công khai của module pcbuilder cho các module khác trong monolith.
 public interface PcBuilderFacade {
 
-    /**
-     * Kiểm tra quyền sở hữu và tính tương thích trước khi thêm cấu hình đã lưu vào giỏ hàng.
-     * Phần triển khai từ chối cấu hình không hợp lệ hoặc thiếu dữ liệu trọng yếu.
-     */
-    ValidatedBuildDto validatedBuildForPurchase(UUID customerId, UUID buildId);
+    // Commerce (API-29): Thẩm định cấu hình đã lưu trước khi đưa vào giỏ hàng.
+    ValidatedBuildDto validateBuildForPurchase(UUID customerId, UUID buildId);
 
-    /** Trả về các linh kiện được chọn nhiều nhất trong khoảng thời gian yêu cầu để phục vụ báo cáo. */
+    // Commerce (API-43/44): Thẩm định lại tính tương thích của các linh kiện trong giỏ hàng trước khi Checkout.
+    CartCompatibilityResultDto validateCartItemsCompatibility(List<BuildLineItemDto> items);
+
+    // Recommendation: Thẩm định nhanh một cấu hình do AI đề xuất.
+    ValidatedBuildDto evaluateCandidateBuild(List<BuildLineItemDto> items, Long targetBudgetVnd);
+
+    // Reporting (FR-33): Thống kê số lượt linh kiện được chọn trong các cấu hình cập nhật trong khoảng [from, to).
     List<BuildDemandDto> getTopSelectedComponents(Instant from, Instant to, int limit);
 }

@@ -12,6 +12,11 @@ public record BuildComposition(List<BuildItem> items) {
         items = List.copyOf(Objects.requireNonNull(items, "items"));
     }
 
+    // Tiện ích tạo BuildComposition từ danh sách items.
+    public static BuildComposition of(List<BuildItem> items) {
+        return new BuildComposition(items);
+    }
+
     public List<BuildItem> itemsOf(ProductCategory category) {
         return items.stream().filter(item -> item.category() == category).toList();
     }

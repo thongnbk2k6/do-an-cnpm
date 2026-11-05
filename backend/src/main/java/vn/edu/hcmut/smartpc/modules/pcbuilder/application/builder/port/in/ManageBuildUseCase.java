@@ -22,4 +22,6 @@ public interface ManageBuildUseCase {
     BuildView updateItem(UUID customerId, UUID buildId, UUID productId, Long expectedVersion, UpdateItem command);
     void removeItem(UUID customerId, UUID buildId, UUID productId, Long expectedVersion);
     BuildEvaluationView validate(UUID customerId, UUID buildId);
+    BuildEvaluationView validateForPurchase(UUID customerId, UUID buildId);
+    java.util.List<AlternativeEvaluationView> alternatives(UUID customerId, UUID buildId, UUID productId, int limit);
 }
