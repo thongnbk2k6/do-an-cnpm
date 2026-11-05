@@ -17,6 +17,7 @@ public final class BuildCompositionPolicy {
 
     public static final int MAX_LINES = 16;
     public static final int MAX_MULTI_SLOT_QUANTITY = 8;
+    public static final int MAX_QUANTITY_PER_LINE = 8;
 
     private BuildCompositionPolicy() {
     }
@@ -28,7 +29,7 @@ public final class BuildCompositionPolicy {
         Set<UUID> productIds = new HashSet<>();
         for (int index = 0; index < lines.size(); index++) {
             LineSpec line = lines.get(index);
-            if (line.quantity() < 1 || line.quantity() > MAX_MULTI_SLOT_QUANTITY) {
+            if (line.quantity() < 1 || line.quantity() > MAX_QUANTITY_PER_LINE) {
                 throw invalid("Quantity must be between 1 and 8.", "lines[" + index + "].quantity");
             }
             if (!productIds.add(line.productId())) {
@@ -40,11 +41,14 @@ public final class BuildCompositionPolicy {
     }
 
     public static void requireValid(List<BuildItem> items) {
+        requireLineCount(items.size());
         Map<ProductCategory, List<Integer>> indexesByCategory = java.util.stream.IntStream.range(0, items.size())
                 .boxed().collect(Collectors.groupingBy(index -> items.get(index).category()));
         for (Map.Entry<ProductCategory, List<Integer>> entry : indexesByCategory.entrySet()) {
             ProductCategory category = entry.getKey();
             List<Integer> indexes = entry.getValue();
+            indexes.forEach(index -> requireQuantityRange(items.get(index).quantity(),
+                    "lines[" + index + "].quantity"));
             if (category != ProductCategory.MEMORY && category != ProductCategory.STORAGE) {
                 if (indexes.size() > 1) {
                     throw invalid("Only one product is allowed for this component category.",
@@ -56,12 +60,40 @@ public final class BuildCompositionPolicy {
                 }
             }
             if (category == ProductCategory.MEMORY || category == ProductCategory.STORAGE) {
-                int total = indexes.stream().mapToInt(index -> items.get(index).quantity()).sum();
+                long total = indexes.stream().mapToLong(index -> items.get(index).quantity()).sum();
                 if (total > MAX_MULTI_SLOT_QUANTITY) {
                     throw invalid("The total quantity for this category cannot exceed 8.",
                             "lines[" + indexes.get(indexes.size() - 1) + "].quantity");
                 }
             }
+        }
+    }
+
+    public static void requireQuantityRange(int quantity) {
+        requireQuantityRange(quantity, "quantity");
+    }
+
+    public static void requireSingleQuantity(ProductCategory category, int quantity) {
+        if (quantity != 1) {
+            throw invalid("Single-slot component quantity must be 1.", "quantity");
+        }
+    }
+
+    public static void requireMultiTotal(ProductCategory category, long total) {
+        if (total < 1 || total > MAX_MULTI_SLOT_QUANTITY) {
+            throw invalid("The total quantity for this category must be between 1 and 8.", "quantity");
+        }
+    }
+
+    public static void requireLineCount(int lines) {
+        if (lines < 0 || lines > MAX_LINES) {
+            throw invalid("A build can contain at most 16 lines.", "items");
+        }
+    }
+
+    private static void requireQuantityRange(int quantity, String field) {
+        if (quantity < 1 || quantity > MAX_QUANTITY_PER_LINE) {
+            throw invalid("Quantity must be between 1 and 8.", field);
         }
     }
 

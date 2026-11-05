@@ -6,6 +6,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.DomainException;
@@ -28,5 +29,12 @@ public class BuilderExceptionHandler {
                 .map(issue -> new ApiError.FieldError(issue.field(), issue.message())).toList();
         return ResponseEntity.status(status).body(new ApiError(exception.code().name(), exception.getMessage(),
                 details, Instant.now()));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> invalidPathParameter(MethodArgumentTypeMismatchException exception) {
+        ApiError body = new ApiError("VALIDATION_FAILED", "A path or query parameter has an invalid format.",
+                List.of(new ApiError.FieldError(exception.getName(), "Value has an invalid format.")), Instant.now());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 }
