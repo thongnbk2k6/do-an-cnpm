@@ -43,6 +43,12 @@ public final class CoolerTdpRule implements CompatibilityRule {
     }
 
     @Override
+    public Map<ProductCategory, Set<String>> usedSpecKeysByCategory() {
+        return Map.of(ProductCategory.CPU, Set.of(TDP_W),
+                ProductCategory.COOLER, Set.of(MAX_TDP_W));
+    }
+
+    @Override
     public List<RuleResult> evaluate(BuildSnapshot snapshot, RuleParameters parameters) {
         Optional<ComponentView> cpu = snapshot.one(ProductCategory.CPU);
         Optional<ComponentView> cooler = snapshot.one(ProductCategory.COOLER);

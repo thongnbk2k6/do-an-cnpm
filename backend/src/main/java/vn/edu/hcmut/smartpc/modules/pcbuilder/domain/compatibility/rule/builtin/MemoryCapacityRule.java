@@ -45,6 +45,12 @@ public final class MemoryCapacityRule implements CompatibilityRule {
         return Set.of(MEMORY_SLOTS, MAX_MEMORY_GB, MODULES, CAPACITY_GB);
     }
 
+    @Override
+    public Map<ProductCategory, Set<String>> usedSpecKeysByCategory() {
+        return Map.of(ProductCategory.MOTHERBOARD, Set.of(MEMORY_SLOTS, MAX_MEMORY_GB),
+                ProductCategory.MEMORY, Set.of(MODULES, CAPACITY_GB));
+    }
+
     @Override 
     public List<RuleResult> evaluate(BuildSnapshot snapshot, RuleParameters parameters) {
         Objects.requireNonNull(snapshot, "snapshot");

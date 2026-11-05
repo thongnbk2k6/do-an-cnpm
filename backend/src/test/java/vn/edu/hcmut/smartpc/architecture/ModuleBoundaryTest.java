@@ -20,4 +20,16 @@ class ModuleBoundaryTest {
                 .allowEmptyShould(true)
                 .check(CLASSES);
     }
+
+    @Test
+    void pc_builder_accesses_catalog_only_through_its_api() {
+        noClasses().that().resideInAPackage(PCBUILDER + "..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "vn.edu.hcmut.smartpc.modules.catalog.application..",
+                        "vn.edu.hcmut.smartpc.modules.catalog.domain..",
+                        "vn.edu.hcmut.smartpc.modules.catalog.adapter..",
+                        "vn.edu.hcmut.smartpc.modules.catalog.configuration..")
+                .allowEmptyShould(true)
+                .check(CLASSES);
+    }
 }

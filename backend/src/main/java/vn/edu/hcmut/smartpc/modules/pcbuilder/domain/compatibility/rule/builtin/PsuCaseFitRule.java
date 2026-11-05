@@ -48,6 +48,12 @@ public final class PsuCaseFitRule implements CompatibilityRule {
     }
 
     @Override
+    public Map<ProductCategory, Set<String>> usedSpecKeysByCategory() {
+        return Map.of(ProductCategory.PSU, Set.of(FORM_FACTOR),
+                ProductCategory.CASE, Set.of(CASE_PSU_FORM_FACTOR));
+    }
+
+    @Override
     public List<RuleResult> evaluate(BuildSnapshot snapshot, RuleParameters parameters) {
         Optional<ComponentView> psu = snapshot.one(ProductCategory.PSU);
         Optional<ComponentView> pcCase = snapshot.one(ProductCategory.CASE);

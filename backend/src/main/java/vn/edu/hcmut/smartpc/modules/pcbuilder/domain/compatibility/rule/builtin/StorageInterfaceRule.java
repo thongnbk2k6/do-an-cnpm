@@ -54,6 +54,12 @@ public final class StorageInterfaceRule implements CompatibilityRule {
     }
 
     @Override
+    public Map<ProductCategory, Set<String>> usedSpecKeysByCategory() {
+        return Map.of(ProductCategory.STORAGE, Set.of(FORM_FACTOR, INTERFACE, PROTOCOL),
+                ProductCategory.MOTHERBOARD, Set.of(NVME_M2_SLOTS, SATA_PORTS));
+    }
+
+    @Override
     public List<RuleResult> evaluate(BuildSnapshot snapshot, RuleParameters parameters) {
         List<ComponentView> storages = snapshot.all(ProductCategory.STORAGE);
         if (storages.isEmpty()) {

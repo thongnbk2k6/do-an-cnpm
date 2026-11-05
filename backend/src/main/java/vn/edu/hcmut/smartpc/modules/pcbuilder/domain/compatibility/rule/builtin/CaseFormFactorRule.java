@@ -43,6 +43,12 @@ public final class CaseFormFactorRule implements CompatibilityRule {
         return Set.of(FORM_FACTOR, MAX_MOTHERBOARD_FORM_FACTOR);
     }
 
+    @Override
+    public Map<ProductCategory, Set<String>> usedSpecKeysByCategory() {
+        return Map.of(ProductCategory.MOTHERBOARD, Set.of(FORM_FACTOR),
+                ProductCategory.CASE, Set.of(MAX_MOTHERBOARD_FORM_FACTOR));
+    }
+
     @Override 
     public List<RuleResult> evaluate(BuildSnapshot snapshot, RuleParameters parameters) {
         Objects.requireNonNull(snapshot, "snapshot");

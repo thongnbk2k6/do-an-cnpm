@@ -42,6 +42,12 @@ public final class CoolerSocketRule implements CompatibilityRule {
     }
 
     @Override
+    public Map<ProductCategory, Set<String>> usedSpecKeysByCategory() {
+        return Map.of(ProductCategory.CPU, Set.of(SOCKET),
+                ProductCategory.COOLER, Set.of(SUPPORTED_SOCKETS));
+    }
+
+    @Override
     public List<RuleResult> evaluate(BuildSnapshot snapshot, RuleParameters parameters) {
         Optional<ComponentView> cpu = snapshot.one(ProductCategory.CPU);
         Optional<ComponentView> cooler = snapshot.one(ProductCategory.COOLER);

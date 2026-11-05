@@ -40,6 +40,11 @@ public final class GpuPresenceRule implements CompatibilityRule {
     }
 
     @Override
+    public Map<ProductCategory, Set<String>> usedSpecKeysByCategory() {
+        return Map.of(ProductCategory.CPU, Set.of(INTEGRATED_GPU));
+    }
+
+    @Override
     public List<RuleResult> evaluate(BuildSnapshot snapshot, RuleParameters parameters) {
         if (snapshot.one(ProductCategory.GPU).isPresent()) {
             return List.of();

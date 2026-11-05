@@ -51,6 +51,12 @@ public final class PsuWattageRule implements CompatibilityRule {
         return Set.of(CPU_MAX_SUSTAINED_POWER_W, GPU_BOARD_POWER_W, WATTAGE_W);
     }
 
+    @Override
+    public Map<ProductCategory, Set<String>> usedSpecKeysByCategory() {
+        return Map.of(ProductCategory.CPU, Set.of(CPU_MAX_SUSTAINED_POWER_W),
+                ProductCategory.GPU, Set.of(GPU_BOARD_POWER_W), ProductCategory.PSU, Set.of(WATTAGE_W));
+    }
+
     @Override 
     public List<RuleResult> evaluate(BuildSnapshot snapshot, RuleParameters parameters) {
         Objects.requireNonNull(snapshot, "snapshot");

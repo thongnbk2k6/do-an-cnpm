@@ -43,6 +43,12 @@ public final class CoolerHeightRule implements CompatibilityRule {
     }
 
     @Override
+    public Map<ProductCategory, Set<String>> usedSpecKeysByCategory() {
+        return Map.of(ProductCategory.COOLER, Set.of(HEIGHT_MM),
+                ProductCategory.CASE, Set.of(MAX_COOLER_HEIGHT_MM));
+    }
+
+    @Override
     public List<RuleResult> evaluate(BuildSnapshot snapshot, RuleParameters parameters) {
         Optional<ComponentView> cooler = snapshot.one(ProductCategory.COOLER);
         Optional<ComponentView> pcCase = snapshot.one(ProductCategory.CASE);

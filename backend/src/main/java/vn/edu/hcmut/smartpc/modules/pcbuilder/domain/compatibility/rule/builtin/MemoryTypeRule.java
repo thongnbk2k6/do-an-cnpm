@@ -41,6 +41,12 @@ public final class MemoryTypeRule implements CompatibilityRule {
         return Set.of(MEMORY_TYPE);
     }
 
+    @Override
+    public Map<ProductCategory, Set<String>> usedSpecKeysByCategory() {
+        return Map.of(ProductCategory.MEMORY, Set.of(MEMORY_TYPE),
+                ProductCategory.MOTHERBOARD, Set.of(MEMORY_TYPE));
+    }
+
     @Override 
     public List<RuleResult> evaluate(BuildSnapshot snapshot, RuleParameters parameters) {
         Objects.requireNonNull(snapshot, "snapshot");

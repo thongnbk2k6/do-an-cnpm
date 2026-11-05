@@ -43,6 +43,12 @@ public final class GpuLengthRule implements CompatibilityRule {
     }
 
     @Override
+    public Map<ProductCategory, Set<String>> usedSpecKeysByCategory() {
+        return Map.of(ProductCategory.GPU, Set.of(LENGTH_MM),
+                ProductCategory.CASE, Set.of(MAX_GPU_LENGTH_MM));
+    }
+
+    @Override
     public List<RuleResult> evaluate(BuildSnapshot snapshot, RuleParameters parameters) {
         Optional<ComponentView> gpu = snapshot.one(ProductCategory.GPU);
         Optional<ComponentView> pcCase = snapshot.one(ProductCategory.CASE);

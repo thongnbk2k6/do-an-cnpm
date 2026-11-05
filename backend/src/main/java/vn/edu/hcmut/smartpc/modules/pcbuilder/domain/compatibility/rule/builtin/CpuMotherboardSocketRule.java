@@ -40,6 +40,11 @@ public final class CpuMotherboardSocketRule implements CompatibilityRule {
         return Set.of(SOCKET);
     }
 
+    @Override
+    public Map<ProductCategory, Set<String>> usedSpecKeysByCategory() {
+        return Map.of(ProductCategory.CPU, Set.of(SOCKET), ProductCategory.MOTHERBOARD, Set.of(SOCKET));
+    }
+
     @Override 
     public List<RuleResult> evaluate(BuildSnapshot snapshot, RuleParameters parameters) {
         Objects.requireNonNull(snapshot, "snapshot");

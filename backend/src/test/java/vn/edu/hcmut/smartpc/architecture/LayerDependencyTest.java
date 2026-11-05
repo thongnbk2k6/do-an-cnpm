@@ -49,14 +49,22 @@ class LayerDependencyTest {
     }
 
     @Test
-    void concrete_outbound_adapters_implement_an_application_outbound_port() {
-        classes().that().resideInAnyPackage(
-                PCBUILDER + ".adapter.out.gateway..",
-                PCBUILDER + ".adapter.out.persistence.adapter..")
-            .and().haveSimpleNameNotEndingWith("package-info")
-            .should().implement(JavaClass.Predicates.resideInAPackage(
-                PCBUILDER + ".application..port.out.."))
-            .allowEmptyShould(true)
-            .check(CLASSES);
+    void module_gateways_implement_an_application_outbound_port() {
+        classes().that().resideInAPackage(PCBUILDER + ".adapter.out.module..")
+                .and().haveSimpleNameEndingWith("Gateway")
+                .should().implement(JavaClass.Predicates.resideInAPackage(
+                        PCBUILDER + ".application..port.out.."))
+                .allowEmptyShould(true)
+                .check(CLASSES);
+    }
+
+    @Test
+    void persistence_adapters_implement_an_application_outbound_port() {
+        classes().that().resideInAPackage(PCBUILDER + ".adapter.out.persistence..")
+                .and().haveSimpleNameEndingWith("RepositoryImpl")
+                .should().implement(JavaClass.Predicates.resideInAPackage(
+                        PCBUILDER + ".application..port.out.."))
+                .allowEmptyShould(true)
+                .check(CLASSES);
     }
 }
