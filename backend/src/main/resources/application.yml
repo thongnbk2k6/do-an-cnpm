@@ -34,3 +34,10 @@ management:
   endpoint:
     health:
       show-details: never
+smartpc:
+  recommendation:
+    ai:
+      base-url: ${AI_BASE_URL:}
+      api-key: ${AI_API_KEY:}
+      connect-timeout: ${AI_CONNECT_TIMEOUT:PT0.5S}
+      total-timeout: ${AI_TOTAL_TIMEOUT:PT1.5S}

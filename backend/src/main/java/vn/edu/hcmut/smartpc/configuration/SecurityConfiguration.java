@@ -58,6 +58,11 @@ public class SecurityConfiguration {
                                 "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh").permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/builds/validations", "/api/v1/builds/alternatives").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/recommendation-requests",
+                                "/api/v1/recommendation-requests/*/confirmations",
+                                "/api/v1/recommendation-requests/*/refinements",
+                                "/api/v1/recommendation-requests/*/guided-fallback").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/recommendation-requests/*").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasAnyRole("STAFF", "OWNER")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())

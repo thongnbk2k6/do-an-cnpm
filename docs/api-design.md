@@ -118,8 +118,10 @@ Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợ
 | API-34 | POST | `/recommendation-requests/{requestId}/guided-fallback` | Chuyển sang hướng dẫn thủ công |
 
 - **Request/response:** Mô tả, ngân sách và ưu tiên → ràng buộc, trạng thái, cấu hình và giải thích.
-- **Xử lý lỗi:** 400 đầu vào sai; 409 sai trạng thái; trạng thái thất bại/timeout khi AI lỗi.
-- **Quy tắc:** Xác nhận constraints; catalog grounding; kiểm tra deterministic; timeout có fallback.
+- **Trạng thái triển khai:** Core backend đã triển khai API-30–34; hợp đồng nằm trong `openapi.yaml` và README module recommendation. AI Service và frontend được triển khai riêng.
+- **Xử lý lỗi:** 400 đầu vào sai; 404 không tồn tại/không đúng chủ; 409 sai trạng thái hoặc xung đột phiên bản; 422 thiếu ngân sách khi xác nhận. AI lỗi mạng, timeout hoặc đầu ra không hợp lệ trả HTTP 200 `FALLBACK`, giữ prompt và constraints.
+- **Quyền sở hữu:** CUSTOMER lấy từ JWT. Guest nhận `X-Guest-Token` khi tạo, gửi lại header này cho các thao tác tiếp theo; DB chỉ lưu SHA-256. UUID không thay thế token sở hữu.
+- **Quy tắc:** Xác nhận constraints; pool tối đa 15 sản phẩm/danh mục còn hàng; kiểm tra số lượng, ngân sách và dữ liệu catalog; thẩm định qua `pcbuilder.api`; tối đa 3 lần thay linh kiện và thẩm định lại. Giá dòng và tổng tiền lấy cùng lần thẩm định. Chỉ trả `COMPLETED` khi cấu hình đủ, tương thích, còn hàng và trong ngân sách.
 - **Căn cứ:** Task 2, 2.1.4; 2.4.3 RecommendationService.
 
 ## 6. Giỏ hàng — 8 endpoint

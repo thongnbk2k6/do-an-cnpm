@@ -7,8 +7,12 @@ import java.util.Objects;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.api.PcBuilderFacade;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.api.CandidateBuildRejectedException;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.DomainException;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.BuildErrorCode;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.api.dto.BuildDemandDto;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.api.dto.BuildLineItemDto;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.api.dto.BuildItemDto;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.api.dto.CartCompatibilityResultDto;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.api.dto.IssueDto;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.api.dto.ValidatedBuildDto;
@@ -56,7 +60,16 @@ public class PcBuilderFacadeAdapter implements PcBuilderFacade {
 
     @Override
     public ValidatedBuildDto evaluateCandidateBuild(List<BuildLineItemDto> items, Long targetBudgetVnd) {
-        return toValidated(null, evaluation.evaluate(toLines(items), targetBudgetVnd));
+        try {
+            return toValidated(null, evaluation.evaluate(toLines(items), targetBudgetVnd));
+        } catch (DomainException ex) {
+            if (ex.code() == BuildErrorCode.BUILD_PRODUCT_UNKNOWN
+                    || ex.code() == BuildErrorCode.BUILD_COMPOSITION_INVALID
+                    || ex.code() == BuildErrorCode.BUILD_TOTAL_OVERFLOW) {
+                throw new CandidateBuildRejectedException(ex.code().name(), ex.getMessage());
+            }
+            throw ex;
+        }
     }
 
     @Override
@@ -84,7 +97,9 @@ public class PcBuilderFacadeAdapter implements PcBuilderFacade {
         view.completenessIssues().forEach(issue -> issues.add(toIssue(issue)));
         view.availabilityIssues().forEach(issue -> issues.add(toIssue(issue)));
         return new ValidatedBuildDto(buildId, view.complete(), view.valid(), view.fullyVerified(),
-                view.totalPriceVnd(), view.budgetDifferenceVnd(), lines, issues);
+                view.totalPriceVnd(), view.budgetDifferenceVnd(), lines, issues,
+                view.lines().stream().map(line -> new BuildItemDto(line.productId(), line.category().name(),
+                        line.name(), line.quantity(), line.unitPriceVnd())).toList());
     }
 
     private static IssueDto toIssue(Finding finding) {

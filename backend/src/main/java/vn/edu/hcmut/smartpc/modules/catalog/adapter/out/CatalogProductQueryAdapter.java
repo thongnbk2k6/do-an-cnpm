@@ -9,10 +9,11 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 import vn.edu.hcmut.smartpc.modules.catalog.api.CatalogProductApi;
+import vn.edu.hcmut.smartpc.modules.catalog.api.CatalogRecommendationApi;
 import vn.edu.hcmut.smartpc.modules.catalog.api.ProductSnapshot;
 
 @Repository
-public class CatalogProductQueryAdapter implements CatalogProductApi {
+public class CatalogProductQueryAdapter implements CatalogProductApi, CatalogRecommendationApi {
 
     private static final String CATEGORY_CODE = """
             CASE upper(trim(c.name))
@@ -32,7 +33,7 @@ public class CatalogProductQueryAdapter implements CatalogProductApi {
             """;
 
     private static final String PRODUCT_QUERY = """
-            SELECT p.id, %s AS category_code, p.name, p.price, p.stock_quantity
+            SELECT p.id, %s AS category_code, p.name, p.brand, p.price, p.stock_quantity
             FROM product p
             JOIN category c ON c.id = p.category_id
             WHERE p.id IN (:productIds)
@@ -55,7 +56,8 @@ public class CatalogProductQueryAdapter implements CatalogProductApi {
         jdbc.query(PRODUCT_QUERY, parameters, result -> {
             UUID id = result.getObject("id", UUID.class);
             products.put(id, new ProductBuilder(id, result.getString("category_code"),
-                    result.getString("name"), result.getLong("price"), result.getInt("stock_quantity")));
+                    result.getString("name"), result.getLong("price"), result.getInt("stock_quantity"),
+                    result.getString("brand")));
         });
         if (products.isEmpty()) {
             return List.of();
@@ -98,24 +100,57 @@ public class CatalogProductQueryAdapter implements CatalogProductApi {
         return findByIds(ids);
     }
 
+    @Override
+    public List<ProductSnapshot> findRecommendationCandidates(Map<String, Long> categoryTargets, long budgetVnd,
+                                                               int limitPerCategory) {
+        if (categoryTargets.isEmpty() || categoryTargets.size() > 8 || budgetVnd < 1
+                || limitPerCategory < 1 || limitPerCategory > 15) {
+            throw new IllegalArgumentException("Invalid recommendation pool bounds.");
+        }
+        MapSqlParameterSource parameters = new MapSqlParameterSource()
+                .addValue("budget", budgetVnd).addValue("limit", limitPerCategory);
+        List<String> rows = new java.util.ArrayList<>();
+        int index = 0;
+        for (Map.Entry<String, Long> target : categoryTargets.entrySet()) {
+            rows.add("(CAST(:category" + index + " AS text), CAST(:target" + index + " AS bigint))");
+            parameters.addValue("category" + index, target.getKey()).addValue("target" + index, target.getValue());
+            index++;
+        }
+        String sql = """
+                WITH targets(category_code, target_price) AS (VALUES %s)
+                SELECT id FROM (
+                    SELECT p.id, row_number() OVER (
+                        PARTITION BY t.category_code ORDER BY abs(p.price - t.target_price), p.id
+                    ) AS position
+                    FROM product p JOIN category c ON c.id = p.category_id
+                    JOIN targets t ON t.category_code = %s
+                    WHERE p.stock_quantity > 0 AND p.price <= :budget
+                ) ranked WHERE position <= :limit ORDER BY id
+                """.formatted(String.join(", ", rows), CATEGORY_CODE);
+        return findByIds(jdbc.query(sql, parameters, (result, row) -> result.getObject("id", UUID.class)));
+    }
+
     private static final class ProductBuilder {
         private final UUID id;
         private final String categoryCode;
         private final String name;
         private final long unitPriceVnd;
         private final int availableQuantity;
+        private final String brand;
         private final Map<String, String> specs = new LinkedHashMap<>();
 
-        private ProductBuilder(UUID id, String categoryCode, String name, long unitPriceVnd, int availableQuantity) {
+        private ProductBuilder(UUID id, String categoryCode, String name, long unitPriceVnd, int availableQuantity,
+                               String brand) {
             this.id = id;
             this.categoryCode = categoryCode;
             this.name = name;
             this.unitPriceVnd = unitPriceVnd;
             this.availableQuantity = availableQuantity;
+            this.brand = brand;
         }
 
         private ProductSnapshot toSnapshot() {
-            return new ProductSnapshot(id, categoryCode, name, unitPriceVnd, availableQuantity, specs);
+            return new ProductSnapshot(id, categoryCode, name, unitPriceVnd, availableQuantity, specs, brand);
         }
     }
 }

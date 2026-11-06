@@ -5,11 +5,11 @@ info:
   description: 82 planned backend operations. This inventory is NOT a complete or
     implemented API contract. Request bodies, success status codes/schemas, examples
     and operation-specific errors must be reviewed before each feature is implemented.
-    Runtime denies all business routes until explicit security and controllers are
-    added.
+    Implemented Core recommendation operations are marked individually. Other routes
+    retain their operation-specific implementation status.
 servers:
 - url: http://localhost:8080/api/v1
-  description: Local backend; planned routes are not implemented.
+  description: Local backend; consult each operation's implementation status.
 security:
 - BearerAuth: []
 tags:
@@ -782,138 +782,229 @@ paths:
         account must be agreed.
   /recommendation-requests:
     post:
-      tags:
-      - recommendations
+      tags: [recommendations]
       operationId: api_30
-      summary: Tạo yêu cầu từ prompt hoặc form
-      description: API-30. Planned operation. See docs/api-design.md. Request/response
-        DTOs are pending team review.
+      summary: Start a recommendation request
+      description: Core validates pool membership, composition, current prices, stock and compatibility. AI failures return FALLBACK with HTTP 200. See the recommendation module README for state transitions.
       x-api-id: API-30
-      x-implementation-status: planned
-      x-contract-status: draft
+      x-implementation-status: implemented
+      x-contract-status: implemented-core
       x-module: recommendation
-      x-source: 2.1.4; 2.4.3 RecommendationService
+      security:
+      - BearerAuth: []
+      - GuestRecommendationToken: []
+      - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecommendationStartInput'
       responses:
         '200':
-          description: Intended success response. Schema and examples TODO before
-            implementation.
+          description: Request result or preserved input for manual fallback.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationStart'
+          headers:
+            X-Guest-Token:
+              description: Issued once for guest ownership. Send it on subsequent operations; retain it securely.
+              schema: {type: string, pattern: '^[0-9a-f]{64}$'}
+        '201':
+          description: Created and awaiting confirmation.
+          headers:
+            Location:
+              schema: {type: string}
+            X-Guest-Token:
+              description: Issued only to guests.
+              schema: {type: string, pattern: '^[0-9a-f]{64}$'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationStart'
+        '400':
+          $ref: '#/components/responses/ApiError'
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '403':
+          $ref: '#/components/responses/ApiError'
+        '404':
+          $ref: '#/components/responses/ApiError'
+        '409':
+          $ref: '#/components/responses/ApiError'
+        '422':
+          $ref: '#/components/responses/ApiError'
         default:
           $ref: '#/components/responses/ApiError'
-      x-access-requirement: Chủ yêu cầu theo tài khoản hoặc guest session.
-      x-open-question: Guest-session mechanism, ownership and transition to authenticated
-        account must be agreed.
   /recommendation-requests/{requestId}:
     get:
-      tags:
-      - recommendations
+      tags: [recommendations]
       operationId: api_31
-      summary: Xem trạng thái và kết quả
-      description: API-31. Planned operation. See docs/api-design.md. Request/response
-        DTOs are pending team review.
+      summary: Read a recommendation request
+      description: Core validates pool membership, composition, current prices, stock and compatibility. AI failures return FALLBACK with HTTP 200. See the recommendation module README for state transitions.
       x-api-id: API-31
-      x-implementation-status: planned
-      x-contract-status: draft
+      x-implementation-status: implemented
+      x-contract-status: implemented-core
       x-module: recommendation
-      x-source: 2.1.4; 2.4.3 RecommendationService
-      responses:
-        '200':
-          description: Intended success response. Schema and examples TODO before
-            implementation.
-        default:
-          $ref: '#/components/responses/ApiError'
+      security:
+      - BearerAuth: []
+      - GuestRecommendationToken: []
       parameters:
       - name: requestId
         in: path
         required: true
-        schema:
-          type: string
-      x-access-requirement: Chủ yêu cầu theo tài khoản hoặc guest session.
-      x-open-question: Guest-session mechanism, ownership and transition to authenticated
-        account must be agreed.
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Request result or preserved input for manual fallback.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationDetail'
+        '400':
+          $ref: '#/components/responses/ApiError'
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '403':
+          $ref: '#/components/responses/ApiError'
+        '404':
+          $ref: '#/components/responses/ApiError'
+        '409':
+          $ref: '#/components/responses/ApiError'
+        '422':
+          $ref: '#/components/responses/ApiError'
+        default:
+          $ref: '#/components/responses/ApiError'
   /recommendation-requests/{requestId}/confirmations:
     post:
-      tags:
-      - recommendations
+      tags: [recommendations]
       operationId: api_32
-      summary: Xác nhận ràng buộc đã trích xuất
-      description: API-32. Planned operation. See docs/api-design.md. Request/response
-        DTOs are pending team review.
+      summary: Confirm constraints and request builds
+      description: Core validates pool membership, composition, current prices, stock and compatibility. AI failures return FALLBACK with HTTP 200. See the recommendation module README for state transitions.
       x-api-id: API-32
-      x-implementation-status: planned
-      x-contract-status: draft
+      x-implementation-status: implemented
+      x-contract-status: implemented-core
       x-module: recommendation
-      x-source: 2.1.4; 2.4.3 RecommendationService
-      responses:
-        '200':
-          description: Intended success response. Schema and examples TODO before
-            implementation.
-        default:
-          $ref: '#/components/responses/ApiError'
+      security:
+      - BearerAuth: []
+      - GuestRecommendationToken: []
       parameters:
       - name: requestId
         in: path
         required: true
-        schema:
-          type: string
-      x-access-requirement: Chủ yêu cầu theo tài khoản hoặc guest session.
-      x-open-question: Guest-session mechanism, ownership and transition to authenticated
-        account must be agreed.
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecommendationConfirmInput'
+      responses:
+        '200':
+          description: Request result or preserved input for manual fallback.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationOutcome'
+        '400':
+          $ref: '#/components/responses/ApiError'
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '403':
+          $ref: '#/components/responses/ApiError'
+        '404':
+          $ref: '#/components/responses/ApiError'
+        '409':
+          $ref: '#/components/responses/ApiError'
+        '422':
+          $ref: '#/components/responses/ApiError'
+        default:
+          $ref: '#/components/responses/ApiError'
   /recommendation-requests/{requestId}/refinements:
     post:
-      tags:
-      - recommendations
+      tags: [recommendations]
       operationId: api_33
-      summary: Tinh chỉnh yêu cầu
-      description: API-33. Planned operation. See docs/api-design.md. Request/response
-        DTOs are pending team review.
+      summary: Replace constraints and refine builds
+      description: Core validates pool membership, composition, current prices, stock and compatibility. AI failures return FALLBACK with HTTP 200. See the recommendation module README for state transitions.
       x-api-id: API-33
-      x-implementation-status: planned
-      x-contract-status: draft
+      x-implementation-status: implemented
+      x-contract-status: implemented-core
       x-module: recommendation
-      x-source: 2.1.4; 2.4.3 RecommendationService
-      responses:
-        '200':
-          description: Intended success response. Schema and examples TODO before
-            implementation.
-        default:
-          $ref: '#/components/responses/ApiError'
+      security:
+      - BearerAuth: []
+      - GuestRecommendationToken: []
       parameters:
       - name: requestId
         in: path
         required: true
-        schema:
-          type: string
-      x-access-requirement: Chủ yêu cầu theo tài khoản hoặc guest session.
-      x-open-question: Guest-session mechanism, ownership and transition to authenticated
-        account must be agreed.
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecommendationConfirmInput'
+      responses:
+        '200':
+          description: Request result or preserved input for manual fallback.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationOutcome'
+        '400':
+          $ref: '#/components/responses/ApiError'
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '403':
+          $ref: '#/components/responses/ApiError'
+        '404':
+          $ref: '#/components/responses/ApiError'
+        '409':
+          $ref: '#/components/responses/ApiError'
+        '422':
+          $ref: '#/components/responses/ApiError'
+        default:
+          $ref: '#/components/responses/ApiError'
   /recommendation-requests/{requestId}/guided-fallback:
     post:
-      tags:
-      - recommendations
+      tags: [recommendations]
       operationId: api_34
-      summary: Chuyển sang hướng dẫn thủ công
-      description: API-34. Planned operation. See docs/api-design.md. Request/response
-        DTOs are pending team review.
+      summary: Switch to manual build entry
+      description: Core validates pool membership, composition, current prices, stock and compatibility. AI failures return FALLBACK with HTTP 200. See the recommendation module README for state transitions.
       x-api-id: API-34
-      x-implementation-status: planned
-      x-contract-status: draft
+      x-implementation-status: implemented
+      x-contract-status: implemented-core
       x-module: recommendation
-      x-source: 2.1.4; 2.4.3 RecommendationService
-      responses:
-        '200':
-          description: Intended success response. Schema and examples TODO before
-            implementation.
-        default:
-          $ref: '#/components/responses/ApiError'
+      security:
+      - BearerAuth: []
+      - GuestRecommendationToken: []
       parameters:
       - name: requestId
         in: path
         required: true
-        schema:
-          type: string
-      x-access-requirement: Chủ yêu cầu theo tài khoản hoặc guest session.
-      x-open-question: Guest-session mechanism, ownership and transition to authenticated
-        account must be agreed.
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Request result or preserved input for manual fallback.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationGuidedFallback'
+        '400':
+          $ref: '#/components/responses/ApiError'
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '403':
+          $ref: '#/components/responses/ApiError'
+        '404':
+          $ref: '#/components/responses/ApiError'
+        '409':
+          $ref: '#/components/responses/ApiError'
+        '422':
+          $ref: '#/components/responses/ApiError'
+        default:
+          $ref: '#/components/responses/ApiError'
   /cart:
     get:
       tags:
@@ -2074,6 +2165,11 @@ components:
       scheme: bearer
       description: Planned access token transport; token encoding/storage/refresh
         policy still needs review.
+    GuestRecommendationToken:
+      type: apiKey
+      in: header
+      name: X-Guest-Token
+      description: Per-request guest ownership token, issued by recommendation creation. The database stores only its hash.
   schemas:
     ApiError:
       type: object
@@ -2099,6 +2195,130 @@ components:
         timestamp:
           type: string
           format: date-time
+    RecommendationConstraints:
+      type: object
+      properties:
+        budgetVnd: {type: integer, format: int64, minimum: 1, maximum: 1000000000, nullable: true}
+        useCase: {type: string, enum: [GAMING, OFFICE, CONTENT, PROGRAMMING, GENERAL], nullable: true}
+        resolution: {type: string, maxLength: 40, nullable: true}
+        preferredBrands:
+          type: array
+          maxItems: 5
+          items: {type: string, minLength: 1, maxLength: 40}
+        priorities:
+          type: array
+          maxItems: 8
+          items: {type: string, enum: [CPU, MOTHERBOARD, MEMORY, STORAGE, PSU, CASE, COOLER, GPU]}
+    RecommendationStartInput:
+      type: object
+      required: [mode]
+      description: PROMPT requires prompt; GUIDED requires guidedValues. Provide only the fields for the selected mode.
+      properties:
+        mode: {type: string, enum: [PROMPT, GUIDED]}
+        prompt: {type: string, minLength: 1, maxLength: 2000}
+        guidedValues:
+          $ref: '#/components/schemas/RecommendationConstraints'
+    RecommendationConfirmInput:
+      type: object
+      required: [constraints]
+      description: Replaces the complete constraints. Budget is required; omission returns 422. Refinement requires a previous result.
+      properties:
+        constraints:
+          $ref: '#/components/schemas/RecommendationConstraints'
+    RecommendationStart:
+      type: object
+      required: [id, status]
+      properties:
+        id: {type: string, format: uuid}
+        status: {type: string, enum: [NEEDS_CONFIRMATION, FALLBACK]}
+        prompt: {type: string, nullable: true}
+        constraints:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RecommendationConstraints'
+        missingCriticalConstraints:
+          type: array
+          items: {type: string}
+    RecommendationOutcome:
+      type: object
+      required: [requestId, status]
+      properties:
+        requestId: {type: string, format: uuid}
+        status: {type: string, enum: [COMPLETED, NO_VALID_BUILD, FALLBACK]}
+        repairIterations: {type: integer, minimum: 0, maximum: 3}
+        constraints:
+          $ref: '#/components/schemas/RecommendationConstraints'
+        builds:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/RecommendedBuild'
+    RecommendationDetail:
+      type: object
+      required: [id, status]
+      properties:
+        id: {type: string, format: uuid}
+        status: {type: string, enum: [NEEDS_CONFIRMATION, COMPLETED, NO_VALID_BUILD, FALLBACK]}
+        prompt: {type: string, nullable: true}
+        constraints:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/RecommendationConstraints'
+        builds:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/RecommendedBuild'
+    RecommendationGuidedFallback:
+      type: object
+      required: [requestId, status, prefill]
+      properties:
+        requestId: {type: string, format: uuid}
+        status: {type: string, enum: [FALLBACK]}
+        prompt: {type: string, nullable: true}
+        prefill:
+          $ref: '#/components/schemas/RecommendationConstraints'
+    RecommendedBuild:
+      type: object
+      required: [totalPriceVnd, explanation, items, validation]
+      properties:
+        totalPriceVnd: {type: integer, format: int64, minimum: 0}
+        budgetDifferenceVnd: {type: integer, format: int64, description: 'Budget minus total; negative means over budget.'}
+        explanation: {type: string}
+        items:
+          type: array
+          maxItems: 16
+          items:
+            type: object
+            required: [category, productId, name, quantity, unitPriceVnd]
+            properties:
+              category: {type: string}
+              productId: {type: string, format: uuid}
+              name: {type: string}
+              quantity: {type: integer, minimum: 1, maximum: 8}
+              unitPriceVnd: {type: integer, format: int64, minimum: 0}
+        validation:
+          type: object
+          required: [complete, valid, fullyVerified, withinBudget, available, issues]
+          properties:
+            complete: {type: boolean}
+            valid: {type: boolean, description: 'PC Builder completeness and compatibility; budget and stock are checked separately.'}
+            fullyVerified: {type: boolean}
+            withinBudget: {type: boolean}
+            available: {type: boolean}
+            issues:
+              type: array
+              items:
+                type: object
+                properties:
+                  kind: {type: string}
+                  severity: {type: string}
+                  code: {type: string}
+                  productIds:
+                    type: array
+                    items: {type: string, format: uuid}
+                  message: {type: string}
+                  suggestedAction: {type: string}
   responses:
     ApiError:
       description: Proposed first-party error envelope. Add explicit 400/401/403/404/409/5xx

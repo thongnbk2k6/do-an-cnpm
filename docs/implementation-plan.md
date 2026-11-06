@@ -7,7 +7,7 @@
 - [x] Module/package responsibilities and feature placeholders.
 - [x] Inventory of 82 planned endpoints and draft OpenAPI.
 - [ ] Agree request/response DTOs, exact success statuses and errors for each operation.
-- [ ] Implement business APIs: **0/82**. Health is infrastructure and is not one of the 82.
+- [ ] Complete all 82 business APIs. Phase 7 now implements the Core recommendation endpoints API-30–34; see the module README and OpenAPI for contracts and verification. Other modules retain their own progress.
 - [ ] Add database, migrations, auth, provider integration and product UI.
 
 ## Work in vertical slices

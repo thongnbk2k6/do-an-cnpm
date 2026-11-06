@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 public record ProductSnapshot(UUID id, String categoryCode, String name, long unitPriceVnd,
-                              int availableQuantity, Map<String, String> specs) {
+                              int availableQuantity, Map<String, String> specs, String brand) {
 
     public ProductSnapshot {
         Objects.requireNonNull(id, "id");
@@ -15,5 +15,11 @@ public record ProductSnapshot(UUID id, String categoryCode, String name, long un
             throw new IllegalArgumentException("Product price and stock must not be negative.");
         }
         specs = Map.copyOf(specs);
+        brand = brand == null ? "" : brand;
+    }
+
+    public ProductSnapshot(UUID id, String categoryCode, String name, long unitPriceVnd,
+                           int availableQuantity, Map<String, String> specs) {
+        this(id, categoryCode, name, unitPriceVnd, availableQuantity, specs, "");
     }
 }
