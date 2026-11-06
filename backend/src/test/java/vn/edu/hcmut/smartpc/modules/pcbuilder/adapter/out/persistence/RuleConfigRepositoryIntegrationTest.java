@@ -48,6 +48,16 @@ class RuleConfigRepositoryIntegrationTest {
 
         assertThat(configs).hasSize(12);
         assertThat(configs).extracting(RuleConfig::ruleCode).isSorted();
+        assertThat(configs).allSatisfy(config -> {
+            assertThat(config.messageTemplate()).isEqualTo(config.type().defaultMessageTemplate());
+            assertThat(config.suggestedAction()).isEqualTo(config.type().defaultSuggestedAction());
+        });
+
+        RuleConfig gpuLength = repository.findByRuleCode("GPU_LENGTH").orElseThrow();
+        assertThat(gpuLength.messageTemplate())
+                .isEqualTo("Card đồ họa dài {gpuLengthMm} mm, vượt giới hạn {caseMaxGpuLengthMm} mm của vỏ máy.");
+        assertThat(gpuLength.suggestedAction())
+                .isEqualTo("Chọn card đồ họa ngắn hơn hoặc vỏ máy có khoảng trống lớn hơn.");
     }
 
     @Test

@@ -28,14 +28,14 @@ public final class PsuCaseFitRule implements CompatibilityRule {
 
     private static final RuleTypeDescriptor DESCRIPTOR = new RuleTypeDescriptor(
             RuleCodes.PSU_CASE_FIT,
-            "PSU and case form factor",
-            "The PSU form factor must be supported by the case.",
+            "Kích cỡ bộ nguồn và vỏ máy",
+            "Kích cỡ bộ nguồn phải được vỏ máy hỗ trợ.",
             Severity.BLOCKING,
             false,
             Set.of("psuFormFactor", "casePsuFormFactor"),
             List.of(),
-            "The {psuFormFactor} PSU is not supported by the case, which supports {casePsuFormFactor}.",
-            "Choose a PSU form factor supported by the case.");
+            "Bộ nguồn chuẩn {psuFormFactor} không phù hợp với vỏ máy hỗ trợ chuẩn {casePsuFormFactor}.",
+            "Chọn bộ nguồn có kích cỡ được vỏ máy hỗ trợ.");
 
     @Override
     public RuleTypeDescriptor descriptor() {

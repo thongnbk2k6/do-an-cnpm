@@ -34,14 +34,14 @@ public final class StorageInterfaceRule implements CompatibilityRule {
 
     private static final RuleTypeDescriptor DESCRIPTOR = new RuleTypeDescriptor(
             RuleCodes.STORAGE_INTERFACE,
-            "Storage interfaces and motherboard capacity",
-            "M.2 PCIe/NVMe and 2.5/3.5-inch SATA drives must fit the motherboard's M.2 slot and SATA port counts.",
+            "Giao tiếp ổ lưu trữ và khả năng hỗ trợ của bo mạch chủ",
+            "Số ổ M.2 PCIe/NVMe và ổ SATA 2,5/3,5 inch không được vượt quá số khe M.2 và cổng SATA của bo mạch chủ.",
             Severity.BLOCKING,
             false,
             Set.of("detail"),
             List.of(),
             "{detail}",
-            "Choose a supported drive configuration or a motherboard with enough M.2 slots and SATA ports.");
+            "Chọn ổ lưu trữ được hỗ trợ hoặc bo mạch chủ có đủ khe M.2 và cổng SATA.");
 
     @Override
     public RuleTypeDescriptor descriptor() {
@@ -121,8 +121,8 @@ public final class StorageInterfaceRule implements CompatibilityRule {
                 results.add(RuleResult.missingData(motherboard.productId(), motherboard.name(), NVME_M2_SLOTS));
             } else if (m2Count > slots.getAsLong()) {
                 results.add(RuleResult.violation(withBoard(m2Ids, motherboard), Map.of("detail",
-                        "The number of M.2 PCIe/NVMe drives (" + m2Count
-                                + ") exceeds the motherboard's M.2 slot count (" + slots.getAsLong() + ").")));
+                        "Số ổ M.2 PCIe/NVMe (" + m2Count
+                                + ") vượt quá số khe M.2 của bo mạch chủ (" + slots.getAsLong() + ").")));
             }
         }
         if (sataCount > 0) {
@@ -131,8 +131,8 @@ public final class StorageInterfaceRule implements CompatibilityRule {
                 results.add(RuleResult.missingData(motherboard.productId(), motherboard.name(), SATA_PORTS));
             } else if (sataCount > ports.getAsLong()) {
                 results.add(RuleResult.violation(withBoard(sataIds, motherboard), Map.of("detail",
-                        "The number of SATA drives (" + sataCount
-                                + ") exceeds the motherboard's SATA port count (" + ports.getAsLong() + ").")));
+                        "Số ổ SATA (" + sataCount
+                                + ") vượt quá số cổng SATA của bo mạch chủ (" + ports.getAsLong() + ").")));
             }
         }
         return results;
@@ -141,7 +141,7 @@ public final class StorageInterfaceRule implements CompatibilityRule {
     private static RuleResult unsupported(ComponentView storage, String form, String iface, String protocol) {
         String combination = protocol == null ? form + "/" + iface : form + "/" + iface + "/" + protocol;
         return RuleResult.violation(List.of(storage.productId()), Map.of("detail",
-                "Storage combination " + combination + " is not supported in the current release."));
+                "Tổ hợp chuẩn ổ lưu trữ " + combination + " chưa được hỗ trợ trong phiên bản hiện tại."));
     }
 
     private static List<UUID> withBoard(List<UUID> ids, ComponentView board) {

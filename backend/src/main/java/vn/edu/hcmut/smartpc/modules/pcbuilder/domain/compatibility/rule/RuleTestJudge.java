@@ -29,7 +29,7 @@ public final class RuleTestJudge {
         boolean crashed = report.findings().stream()
                 .anyMatch(f -> f.kind() == FindingKind.RULE_FAILURE && ruleCode.equals(f.ruleCode()));
         if (crashed) {
-            return new CaseResult(caseKey, name, source, false, "Rule threw exception during evaluation (RULE_FAILURE)");
+            return new CaseResult(caseKey, name, source, false, "Quy tắc gặp lỗi khi kiểm tra (RULE_FAILURE).");
         }
 
         List<String> wanted = expected.stream()
@@ -46,7 +46,7 @@ public final class RuleTestJudge {
         if (wanted.equals(actual)) {
             return new CaseResult(caseKey, name, source, true, "");
         }
-        return new CaseResult(caseKey, name, source, false, "Expected " + wanted + ", actual " + actual);
+        return new CaseResult(caseKey, name, source, false, "Kết quả mong đợi: " + wanted + ", kết quả thực tế: " + actual);
     }
 
     private static String signature(FindingKind kind, Severity severity) {

@@ -45,7 +45,9 @@ class BuildEvaluationRegressionTest {
         assertFalse(view.fullyVerified());
         assertTrue(view.missingCategories().contains(ProductCategory.GPU));
         assertTrue(view.completenessIssues().stream().anyMatch(issue -> issue.code().equals("GPU")
-                && issue.severity() == Severity.BLOCKING));
+                && issue.severity() == Severity.BLOCKING
+                && issue.message().equals("Cấu hình còn thiếu linh kiện bắt buộc: card đồ họa.")
+                && issue.suggestedAction().equals("Bổ sung card đồ họa cho cấu hình.")));
     }
 
     @Test

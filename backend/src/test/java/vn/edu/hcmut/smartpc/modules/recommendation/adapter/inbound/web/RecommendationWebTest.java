@@ -102,7 +102,8 @@ class RecommendationWebTest {
         mvc.perform(post(location + "/confirmations").with(customer(owner)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"constraints\":{}}"))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.code").value("RECOMMENDATION_CONSTRAINT_MISSING"));
+                .andExpect(jsonPath("$.code").value("RECOMMENDATION_CONSTRAINT_MISSING"))
+                .andExpect(jsonPath("$.message").value("Cần cung cấp ngân sách trước khi gợi ý cấu hình."));
         mvc.perform(post(location + "/refinements").with(customer(owner)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"constraints\":{\"budgetVnd\":20000000}}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RECOMMENDATION_INVALID_STATE"));
@@ -111,7 +112,8 @@ class RecommendationWebTest {
     @Test
     void invalidRequestBodiesAndIdsAreRejected() throws Exception {
         mvc.perform(post(ROOT).contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.details[0].message").value("Thông tin này không được để trống."));
         mvc.perform(post(ROOT).contentType(MediaType.APPLICATION_JSON).content("{\"mode\":\"INVALID\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_JSON"));
         for (long budget : List.of(0L, 1_000_000_001L)) {

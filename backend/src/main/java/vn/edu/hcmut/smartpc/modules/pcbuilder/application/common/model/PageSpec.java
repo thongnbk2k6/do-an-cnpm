@@ -13,9 +13,9 @@ public record PageSpec(int page, int size) {
     public PageSpec {
         if (page < 0 || size < 1 || size > MAX_SIZE) {
             throw new DomainException(BuildErrorCode.BUILD_INVALID_PAGE,
-                    "Invalid pagination parameters.", Map.of(), List.of(
-                            new FieldIssue("page", "page must be zero or greater."),
-                            new FieldIssue("size", "size must be between 1 and 50.")));
+                    "Tham số phân trang không hợp lệ.", Map.of(), List.of(
+                            new FieldIssue("page", "Số trang phải lớn hơn hoặc bằng 0."),
+                            new FieldIssue("size", "Số kết quả mỗi trang phải nằm trong khoảng từ 1 đến 50.")));
         }
     }
 }

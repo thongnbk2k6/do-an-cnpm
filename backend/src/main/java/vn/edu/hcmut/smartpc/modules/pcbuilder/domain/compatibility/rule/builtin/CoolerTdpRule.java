@@ -23,14 +23,14 @@ public final class CoolerTdpRule implements CompatibilityRule {
 
     private static final RuleTypeDescriptor DESCRIPTOR = new RuleTypeDescriptor(
             RuleCodes.COOLER_TDP,
-            "CPU TDP and cooler capacity",
-            "CPU TDP should not exceed the cooler's rated maximum TDP. Manufacturer TDP values are estimates.",
+            "TDP của CPU và khả năng tản nhiệt",
+            "TDP của CPU không nên vượt quá mức TDP tối đa của tản nhiệt. Giá trị TDP do nhà sản xuất công bố chỉ mang tính ước tính.",
             Severity.WARNING,
             false,
             Set.of("cpuTdpW", "coolerMaxTdpW"),
             List.of(),
-            "CPU TDP of {cpuTdpW} W exceeds the cooler's rated maximum of {coolerMaxTdpW} W; verify cooling capacity.",
-            "Consider a cooler with a higher rated capacity.");
+            "TDP {cpuTdpW} W của CPU vượt mức tối đa {coolerMaxTdpW} W của tản nhiệt; cần kiểm tra lại khả năng tản nhiệt.",
+            "Cân nhắc chọn tản nhiệt có khả năng làm mát cao hơn.");
 
     @Override
     public RuleTypeDescriptor descriptor() {

@@ -23,14 +23,14 @@ public final class GpuLengthRule implements CompatibilityRule {
 
     private static final RuleTypeDescriptor DESCRIPTOR = new RuleTypeDescriptor(
             RuleCodes.GPU_LENGTH,
-            "GPU and case length",
-            "The graphics card must not exceed the maximum GPU length supported by the case.",
+            "Chiều dài card đồ họa và vỏ máy",
+            "Chiều dài card đồ họa không được vượt quá giới hạn mà vỏ máy hỗ trợ.",
             Severity.BLOCKING,
             false,
             Set.of("gpuLengthMm", "caseMaxGpuLengthMm"),
             List.of(),
-            "GPU length {gpuLengthMm} mm exceeds the case limit of {caseMaxGpuLengthMm} mm.",
-            "Choose a case with more GPU clearance or a shorter graphics card.");
+            "Card đồ họa dài {gpuLengthMm} mm, vượt giới hạn {caseMaxGpuLengthMm} mm của vỏ máy.",
+            "Chọn card đồ họa ngắn hơn hoặc vỏ máy có khoảng trống lớn hơn.");
 
     @Override
     public RuleTypeDescriptor descriptor() {

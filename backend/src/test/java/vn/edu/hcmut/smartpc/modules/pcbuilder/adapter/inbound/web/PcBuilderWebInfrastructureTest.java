@@ -88,7 +88,7 @@ class PcBuilderWebInfrastructureTest {
             var response = mvc.perform(get(ROOT + "/failure").with(jwt()))
                     .andExpect(status().isInternalServerError())
                     .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
-                    .andExpect(jsonPath("$.message").value("An unexpected error occurred."))
+                    .andExpect(jsonPath("$.message").value("Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau."))
                     .andExpect(jsonPath("$.details").isArray())
                     .andExpect(jsonPath("$.timestamp").exists()).andReturn().getResponse();
             String requestId = response.getHeader("X-Request-ID");
@@ -103,19 +103,23 @@ class PcBuilderWebInfrastructureTest {
 
     @Test
     void inputAndSecurityFailuresKeepTheirStatusAndErrorEnvelope() throws Exception {
-        mvc.perform(post(ROOT + "/input").with(jwt()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(post(ROOT + "/input").with(jwt()).header("Accept-Language", "en-US")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.message").value("Invalid request data."));
+                .andExpect(jsonPath("$.message").value("Dữ liệu đầu vào không hợp lệ."))
+                .andExpect(jsonPath("$.details[0].message").value("Thông tin này không được để trống."));
         mvc.perform(post(ROOT + "/input").with(jwt()).contentType(MediaType.APPLICATION_JSON).content("{"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_JSON"))
-                .andExpect(jsonPath("$.message").value("Malformed JSON request body."));
+                .andExpect(jsonPath("$.message").value("Nội dung JSON không hợp lệ."));
         mvc.perform(get(ROOT + "/id/not-a-uuid").with(jwt()))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         mvc.perform(get(ROOT + "/customer"))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
+                .andExpect(jsonPath("$.message").value("Bạn cần đăng nhập để thực hiện thao tác này."))
                 .andExpect(header().exists("X-Request-ID"));
         mvc.perform(get(ROOT + "/customer").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STAFF"))))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"))
+                .andExpect(jsonPath("$.message").value("Bạn không có quyền thực hiện thao tác này."))
                 .andExpect(header().exists("X-Request-ID"));
         mvc.perform(get("/api/v1/admin/compatibility-rules"))
                 .andExpect(status().isUnauthorized()).andExpect(header().exists("X-Request-ID"));

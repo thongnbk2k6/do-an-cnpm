@@ -29,7 +29,7 @@ public class RecommendationUnitOfWorkImpl implements UnitOfWork {
             return template.execute(status -> action.get());
         } catch (OptimisticLockingFailureException ex) {
             throw new DomainException(RecommendationErrorCode.CONCURRENT_UPDATE,
-                    "The recommendation request was updated by another operation. Reload and try again.",
+                    "Yêu cầu gợi ý đã được cập nhật bởi thao tác khác. Vui lòng tải lại và thử lại.",
                     Map.of("reason", "OPTIMISTIC_LOCK"));
         }
     }

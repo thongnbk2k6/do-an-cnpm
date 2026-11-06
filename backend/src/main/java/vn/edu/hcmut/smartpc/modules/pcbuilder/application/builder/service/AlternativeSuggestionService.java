@@ -47,10 +47,10 @@ public final class AlternativeSuggestionService implements SuggestAlternativesUs
         requireLimit(limit);
         PCBuild build = builds.findByIdAndCustomerId(buildId, customerId)
                 .orElseThrow(() -> new DomainException(BuildErrorCode.BUILD_NOT_FOUND,
-                        "Build was not found.", Map.of("buildId", buildId)));
+                        "Không tìm thấy cấu hình máy tính.", Map.of("buildId", buildId)));
         if (build.findItem(productId).isEmpty()) {
             throw new DomainException(BuildErrorCode.BUILD_ITEM_NOT_FOUND,
-                    "Product was not found in the build.", Map.of("productId", productId));
+                    "Không tìm thấy sản phẩm trong cấu hình máy tính.", Map.of("productId", productId));
         }
         List<BuildLine> lines = build.items().stream()
                 .map(item -> new BuildLine(item.productId(), item.quantity())).toList();
@@ -78,8 +78,8 @@ public final class AlternativeSuggestionService implements SuggestAlternativesUs
         }
         if (targetIndex < 0) {
             throw new DomainException(BuildErrorCode.BUILD_ITEM_NOT_IN_REQUEST,
-                    "The product to replace must be present in the build request.", Map.of("productId", productId),
-                    List.of(new FieldIssue("productId", "Product is not present in lines.")));
+                    "Sản phẩm cần thay thế phải có trong cấu hình được gửi lên.", Map.of("productId", productId),
+                    List.of(new FieldIssue("productId", "Sản phẩm không có trong danh sách linh kiện.")));
         }
 
         BuildItem target = items.get(targetIndex);
@@ -125,7 +125,7 @@ public final class AlternativeSuggestionService implements SuggestAlternativesUs
     private static void requireLimit(int limit) {
         if (limit < 1 || limit > MAX_LIMIT) {
             throw new DomainException(BuildErrorCode.BUILD_COMPOSITION_INVALID,
-                    "Alternative limit must be between 1 and " + MAX_LIMIT + ".");
+                    "Số sản phẩm thay thế phải nằm trong khoảng từ 1 đến " + MAX_LIMIT + ".");
         }
     }
 }

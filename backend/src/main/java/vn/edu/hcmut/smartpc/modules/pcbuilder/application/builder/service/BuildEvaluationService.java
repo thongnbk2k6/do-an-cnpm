@@ -76,11 +76,11 @@ public final class BuildEvaluationService implements BuildEvaluationUseCase {
             if (!available) {
                 String reason = product.availableQuantity() == 0 ? "OUT_OF_STOCK" : "INSUFFICIENT";
                 String message = product.availableQuantity() == 0
-                        ? "The product is out of stock."
-                        : "Available stock is lower than the requested quantity.";
+                        ? "Sản phẩm đã hết hàng."
+                        : "Số lượng tồn kho không đủ để đáp ứng yêu cầu.";
                 String action = product.availableQuantity() == 0
-                        ? "Choose another product."
-                        : "Reduce the quantity or choose another product.";
+                        ? "Chọn sản phẩm khác."
+                        : "Giảm số lượng hoặc chọn sản phẩm khác.";
                 availabilityIssues.add(new AvailabilityIssue(item.productId(), reason, message, action));
             }
             lines.add(new LineEvaluation(product.id(), product.category(), product.name(), product.unitPriceVnd(),
@@ -109,12 +109,12 @@ public final class BuildEvaluationService implements BuildEvaluationUseCase {
             UUID id = specs.get(index).productId();
             if (!byId.containsKey(id)) {
                 unknown.add(id);
-                issues.add(new FieldIssue("lines[" + index + "].productId", "Product was not found in the catalog."));
+                issues.add(new FieldIssue("lines[" + index + "].productId", "Không tìm thấy sản phẩm trong danh mục."));
             }
         }
         if (!issues.isEmpty()) {
             throw new DomainException(BuildErrorCode.BUILD_PRODUCT_UNKNOWN,
-                    "One or more products were not found in the catalog.", Map.of("productIds", unknown), issues);
+                    "Một hoặc nhiều sản phẩm không có trong danh mục.", Map.of("productIds", unknown), issues);
         }
         return byId;
     }
@@ -148,7 +148,7 @@ public final class BuildEvaluationService implements BuildEvaluationUseCase {
     static void requireBudget(Long targetBudgetVnd) {
         if (targetBudgetVnd != null && targetBudgetVnd < 0) {
             throw new DomainException(BuildErrorCode.BUILD_INVALID_BUDGET,
-                    "Target budget must not be negative.", Map.of("targetBudgetVnd", targetBudgetVnd));
+                    "Ngân sách dự kiến không được âm.", Map.of("targetBudgetVnd", targetBudgetVnd));
         }
     }
 }

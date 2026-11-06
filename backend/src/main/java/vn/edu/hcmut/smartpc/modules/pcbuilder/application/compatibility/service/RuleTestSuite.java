@@ -59,7 +59,7 @@ public class RuleTestSuite {
         try {
             List<GoldenCase> goldenCases = golden.goldenCasesOf(target.ruleCode());
             if (goldenCases.isEmpty()) {
-                throw new IllegalStateException("The mandatory golden suite is empty");
+                throw new IllegalStateException("Bộ kiểm thử golden bắt buộc không có ca kiểm thử.");
             }
             for (int i = 0; i < goldenCases.size(); i++) {
                 GoldenCase goldenCase = goldenCases.get(i);
@@ -67,8 +67,8 @@ public class RuleTestSuite {
                         goldenCase.payload(), goldenCase.expectedFindings(), goldenCase.parameters()));
             }
         } catch (RuntimeException ex) {
-            results.add(new CaseResult("golden:" + target.ruleCode() + ":load", "Golden suite: " + target.ruleCode(),
-                    TestSource.GOLDEN, false, "Cannot load mandatory golden cases: " + ex.getMessage()));
+            results.add(new CaseResult("golden:" + target.ruleCode() + ":load", "Bộ kiểm thử golden: " + target.ruleCode(),
+                    TestSource.GOLDEN, false, "Không thể tải các ca kiểm thử golden bắt buộc: " + ex.getMessage()));
         }
         return probes;
     }
@@ -79,7 +79,7 @@ public class RuleTestSuite {
             report = evaluator.evaluate(withCaseParameters(ruleCode, ruleSet, probe.parameters()), probe.snapshot());
         } catch (RuntimeException ex) {
             return new CaseResult(probe.key(), probe.name(), probe.source(), false,
-                    "Engine threw exception: " + ex.getMessage());
+                    "Bộ kiểm tra tương thích gặp lỗi: " + ex.getMessage());
         }
         return RuleTestJudge.judge(probe.key(), probe.name(), probe.source(), ruleCode, probe.expected(), report);
     }

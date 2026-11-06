@@ -31,7 +31,7 @@ public class RecommendationExceptionHandler {
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> invalidParameter(MethodArgumentTypeMismatchException ex) {
-        return ResponseEntity.badRequest().body(new ApiError("VALIDATION_FAILED", "Invalid path or query parameter",
-                List.of(new ApiError.FieldError(ex.getName(), "Value has an invalid format")), Instant.now()));
+        return ResponseEntity.badRequest().body(new ApiError("VALIDATION_FAILED", "Tham số trên đường dẫn hoặc chuỗi truy vấn không hợp lệ.",
+                List.of(new ApiError.FieldError(ex.getName(), "Giá trị không đúng định dạng.")), Instant.now()));
     }
 }

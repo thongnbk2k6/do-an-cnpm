@@ -23,14 +23,14 @@ public final class CoolerHeightRule implements CompatibilityRule {
 
     private static final RuleTypeDescriptor DESCRIPTOR = new RuleTypeDescriptor(
             RuleCodes.COOLER_HEIGHT,
-            "Cooler and case height",
-            "An air cooler must not exceed the maximum cooler height supported by the case.",
+            "Chiều cao tản nhiệt và vỏ máy",
+            "Chiều cao tản nhiệt khí không được vượt quá giới hạn mà vỏ máy hỗ trợ.",
             Severity.BLOCKING,
             false,
             Set.of("coolerHeightMm", "caseMaxCoolerHeightMm"),
             List.of(),
-            "Cooler height {coolerHeightMm} mm exceeds the case limit of {caseMaxCoolerHeightMm} mm.",
-            "Choose a case with more cooler clearance or a shorter cooler.");
+            "Tản nhiệt cao {coolerHeightMm} mm, vượt giới hạn {caseMaxCoolerHeightMm} mm của vỏ máy.",
+            "Chọn tản nhiệt thấp hơn hoặc vỏ máy có khoảng trống lớn hơn.");
 
     @Override
     public RuleTypeDescriptor descriptor() {

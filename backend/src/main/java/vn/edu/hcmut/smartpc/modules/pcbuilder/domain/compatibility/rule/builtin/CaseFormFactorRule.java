@@ -24,14 +24,14 @@ public final class CaseFormFactorRule implements CompatibilityRule {
     
     private static final RuleTypeDescriptor DESCRIPTOR = new RuleTypeDescriptor(
             RuleCodes.CASE_FORM_FACTOR,
-            "Motherboard and case form factor",
-            "The motherboard must not exceed the maximum form factor supported by the case.",
+            "Kích cỡ bo mạch chủ và vỏ máy",
+            "Kích cỡ bo mạch chủ không được vượt quá chuẩn lớn nhất mà vỏ máy hỗ trợ.",
             Severity.BLOCKING,
             true,
             Set.of("boardFormFactor", "caseMaxFormFactor"),
             List.of(),
-            "Motherboard {boardFormFactor} exceeds the maximum form factor {caseMaxFormFactor} supported by the case.",
-            "Choose a case that supports the selected motherboard form factor, or choose a smaller motherboard.");
+            "Bo mạch chủ chuẩn {boardFormFactor} vượt quá chuẩn {caseMaxFormFactor} lớn nhất mà vỏ máy hỗ trợ.",
+            "Chọn vỏ máy hỗ trợ kích cỡ bo mạch chủ hoặc chọn bo mạch chủ nhỏ hơn.");
 
     @Override 
     public RuleTypeDescriptor descriptor() {

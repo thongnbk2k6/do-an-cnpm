@@ -21,14 +21,14 @@ public final class CpuMotherboardSocketRule implements CompatibilityRule {
     
     private static final RuleTypeDescriptor DESCRIPTOR = new RuleTypeDescriptor(
             RuleCodes.CPU_MOTHERBOARD_SOCKET,
-            "CPU and motherboard socket",
-            "CPU must have the same socket as the motherboard.",
+            "Socket CPU và bo mạch chủ",
+            "CPU phải sử dụng cùng loại socket với bo mạch chủ.",
             Severity.BLOCKING,
             true,
             Set.of("cpuSocket", "boardSocket"),
             List.of(),
-            "CPU socket {cpuSocket} does not match the motherboard socket {boardSocket}.",
-            "Choose a CPU or motherboard with the same socket.");
+            "Socket {cpuSocket} của CPU không khớp với socket {boardSocket} của bo mạch chủ.",
+            "Chọn CPU hoặc bo mạch chủ có cùng loại socket.");
 
     @Override 
     public RuleTypeDescriptor descriptor() {

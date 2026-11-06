@@ -47,39 +47,39 @@ public record RuleTestCase(
                                       List<ExpectedFinding> expectedFindings, Instant createdAt) {
         List<FieldIssue> issues = new ArrayList<>();
         if (name == null || name.isBlank()) {
-            issues.add(new FieldIssue("name", "Test case name must not be blank"));
+            issues.add(new FieldIssue("name", "Tên ca kiểm thử không được để trống."));
         } else if (name.strip().length() > MAX_NAME) {
-            issues.add(new FieldIssue("name", "Test case name must not exceed " + MAX_NAME + " characters"));
+            issues.add(new FieldIssue("name", "Tên ca kiểm thử không được vượt quá " + MAX_NAME + " ký tự"));
         }
 
         if (description != null && description.length() > MAX_DESCRIPTION) {
-            issues.add(new FieldIssue("description", "Description must not exceed " + MAX_DESCRIPTION + " characters"));
+            issues.add(new FieldIssue("description", "Mô tả không được vượt quá " + MAX_DESCRIPTION + " ký tự"));
         }
 
         if (payload == null) {
-            issues.add(new FieldIssue("payload", "Payload snapshot must not be null"));
+            issues.add(new FieldIssue("payload", "Dữ liệu cấu hình kiểm thử không được để trống."));
         } else {
             List<ComponentView> components = payload.components();
             if (components.size() > MAX_COMPONENTS) {
-                issues.add(new FieldIssue("payload.components", "Maximum " + MAX_COMPONENTS + " components allowed"));
+                issues.add(new FieldIssue("payload.components", "Tối đa " + MAX_COMPONENTS + " linh kiện được phép đưa vào kiểm thử"));
             }
             Set<UUID> seenProductIds = new HashSet<>();
             for (ComponentView component : components) {
                 if (component.productId() != null && !seenProductIds.add(component.productId())) {
-                    issues.add(new FieldIssue("payload.components", "Duplicate component productId: " + component.productId()));
+                    issues.add(new FieldIssue("payload.components", "Linh kiện bị trùng mã sản phẩm: " + component.productId()));
                     break;
                 }
             }
         }
 
         if (expectedFindings == null) {
-            issues.add(new FieldIssue("expectedFindings", "Expected findings must not be null"));
+            issues.add(new FieldIssue("expectedFindings", "Danh sách kết quả mong đợi không được để trống."));
         } else if (expectedFindings.size() > MAX_EXPECTED) {
-            issues.add(new FieldIssue("expectedFindings", "Maximum " + MAX_EXPECTED + " expected findings allowed"));
+            issues.add(new FieldIssue("expectedFindings", "Tối đa " + MAX_EXPECTED + " kết quả mong đợi được phép khai báo"));
         }
 
         if (!issues.isEmpty()) {
-            throw new DomainException(RuleErrorCode.RULE_TEST_CASE_INVALID, "Invalid rule test case",
+            throw new DomainException(RuleErrorCode.RULE_TEST_CASE_INVALID, "Ca kiểm thử quy tắc không hợp lệ.",
                     Map.of(), issues);
         }
 

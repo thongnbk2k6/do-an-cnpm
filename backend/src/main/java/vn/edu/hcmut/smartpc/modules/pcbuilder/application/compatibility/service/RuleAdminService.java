@@ -137,7 +137,7 @@ public class RuleAdminService implements ManageRuleUseCase, RunRuleTestUseCase {
             RuleConfig rule = requireRule(ruleId);
             RuleTestCase existing = testCases.findByIdAndRuleId(testCaseId, ruleId)
                     .orElseThrow(() -> new DomainException(RuleErrorCode.RULE_TEST_CASE_NOT_FOUND,
-                            "Test case not found", Map.of("ruleId", ruleId, "testCaseId", testCaseId)));
+                            "Không tìm thấy ca kiểm thử.", Map.of("ruleId", ruleId, "testCaseId", testCaseId)));
             testCases.delete(existing.id());
             audit.append(new AuditEntry(actorId, "RULE_TEST_CASE_DELETED", rule.ruleCode(),
                     "testCase=" + existing.id(), now));
@@ -160,8 +160,8 @@ public class RuleAdminService implements ManageRuleUseCase, RunRuleTestUseCase {
                 .map(c -> new FieldIssue("testCases", c.name() + ": " + c.reason()))
                 .toList();
         String message = report.total() == 0
-                ? "Rule has no test cases to prove correctness, cannot enable or change parameters"
-                : "Rule test suite did not pass 100%, cannot enable or change parameters of active rule";
+                ? "Quy tắc chưa có ca kiểm thử để xác nhận tính đúng đắn; chưa thể bật hoặc thay đổi tham số."
+                : "Bộ kiểm thử chưa đạt 100%; chưa thể bật quy tắc hoặc thay đổi tham số của quy tắc đang hoạt động.";
         throw new DomainException(RuleErrorCode.RULE_TESTS_FAILING, message,
                 Map.of("ruleCode", candidate.ruleCode(), "passed", report.passedCount(), "total", report.total()),
                 issues);
@@ -170,7 +170,7 @@ public class RuleAdminService implements ManageRuleUseCase, RunRuleTestUseCase {
     private RuleConfig requireRule(UUID ruleId) {
         Objects.requireNonNull(ruleId, "ruleId");
         return rules.findById(ruleId).orElseThrow(() -> new DomainException(RuleErrorCode.RULE_NOT_FOUND,
-                "Rule not found", Map.of("ruleId", ruleId)));
+                "Không tìm thấy quy tắc.", Map.of("ruleId", ruleId)));
     }
 
     private static RuleSummaryView toSummary(RuleConfig rule) {

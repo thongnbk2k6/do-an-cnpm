@@ -83,7 +83,7 @@ public final class PCBuild {
             if (existingIndex >= 0) {
                 BuildItem existing = items.get(existingIndex);
                 if (existing.category() != category) {
-                    throw compositionInvalid("The product category does not match the saved build item.");
+                    throw compositionInvalid("Loại sản phẩm không khớp với linh kiện đã lưu trong cấu hình.");
                 }
                 items.set(existingIndex, new BuildItem(productId, category, existing.quantity() + quantity));
             } else {
@@ -116,11 +116,11 @@ public final class PCBuild {
         BuildCompositionPolicy.requireQuantityRange(quantity);
         BuildItem current = items.get(index);
         if (newCategory != current.category()) {
-            throw compositionInvalid("A build item can only be replaced by a product in the same category.");
+            throw compositionInvalid("Chỉ có thể thay thế linh kiện bằng sản phẩm cùng loại.");
         }
         if (!newProductId.equals(currentProductId) && indexOf(newProductId) >= 0) {
             throw new DomainException(BuildErrorCode.BUILD_DUPLICATE_PRODUCT,
-                    "A product can appear only once in a build.", Map.of("productId", newProductId));
+                    "Mỗi sản phẩm chỉ được xuất hiện một lần trong cấu hình.", Map.of("productId", newProductId));
         }
         if (isMultiSlot(current.category())) {
             long total = items.stream().filter(item -> item.category() == current.category())
@@ -145,7 +145,7 @@ public final class PCBuild {
     public void requireVersion(Long expectedVersion) {
         if (expectedVersion != null && expectedVersion != version) {
             throw new DomainException(BuildErrorCode.CONCURRENT_UPDATE,
-                    "The build changed since it was last read.",
+                    "Cấu hình máy tính đã thay đổi kể từ lần tải trước. Vui lòng tải lại và thử lại.",
                     Map.of("expectedVersion", expectedVersion, "actualVersion", version));
         }
     }
@@ -189,8 +189,8 @@ public final class PCBuild {
         String value = raw == null ? "" : raw.trim();
         if (value.isEmpty() || value.codePointCount(0, value.length()) > NAME_MAX_LENGTH) {
             throw new DomainException(BuildErrorCode.BUILD_INVALID_UPDATE,
-                    "Build name must contain between 1 and 100 characters.", Map.of(),
-                    List.of(new FieldIssue("name", "Build name must contain between 1 and 100 characters.")));
+                    "Tên cấu hình phải có từ 1 đến 100 ký tự.", Map.of(),
+                    List.of(new FieldIssue("name", "Tên cấu hình phải có từ 1 đến 100 ký tự.")));
         }
         return value;
     }
@@ -198,15 +198,15 @@ public final class PCBuild {
     private static Long normalizeBudget(Long budget) {
         if (budget != null && budget < 0) {
             throw new DomainException(BuildErrorCode.BUILD_INVALID_BUDGET,
-                    "Target budget must not be negative.", Map.of(),
-                    List.of(new FieldIssue("targetBudgetVnd", "Target budget must not be negative.")));
+                    "Ngân sách dự kiến không được âm.", Map.of(),
+                    List.of(new FieldIssue("targetBudgetVnd", "Ngân sách dự kiến không được âm.")));
         }
         return budget;
     }
 
     private static DomainException itemNotFound(UUID productId) {
         return new DomainException(BuildErrorCode.BUILD_ITEM_NOT_FOUND,
-                "The build item was not found.", Map.of("productId", productId));
+                "Không tìm thấy linh kiện trong cấu hình máy tính.", Map.of("productId", productId));
     }
 
     private static DomainException compositionInvalid(String message) {

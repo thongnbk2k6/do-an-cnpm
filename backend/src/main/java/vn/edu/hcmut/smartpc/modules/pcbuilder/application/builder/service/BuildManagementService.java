@@ -100,10 +100,10 @@ public final class BuildManagementService implements ManageBuildUseCase {
     public BuildView update(UUID customerId, UUID buildId, Long expectedVersion, UpdateBuild command) {
         Objects.requireNonNull(command, "command");
         if (command.name() == null && command.targetBudgetVnd() == null && !command.clearTargetBudget()) {
-            throw invalidUpdate("At least one build field must be supplied.", "name");
+            throw invalidUpdate("Cần cung cấp ít nhất một thông tin cấu hình để cập nhật.", "name");
         }
         if (command.clearTargetBudget() && command.targetBudgetVnd() != null) {
-            throw invalidUpdate("Set or clear the target budget, not both.", "targetBudgetVnd");
+            throw invalidUpdate("Chỉ được chọn cập nhật hoặc xóa ngân sách dự kiến trong cùng một yêu cầu.", "targetBudgetVnd");
         }
         Instant now = clock.instant();
         return unitOfWork.execute(() -> {
@@ -160,7 +160,7 @@ public final class BuildManagementService implements ManageBuildUseCase {
         Objects.requireNonNull(productId, "productId");
         Objects.requireNonNull(command, "command");
         if (command.newProductId() == null && command.quantity() == null) {
-            throw invalidUpdate("A replacement product or quantity is required.", "productId");
+            throw invalidUpdate("Cần cung cấp sản phẩm thay thế hoặc số lượng mới.", "productId");
         }
         Instant now = clock.instant();
         return unitOfWork.execute(() -> {
@@ -201,7 +201,7 @@ public final class BuildManagementService implements ManageBuildUseCase {
         BuildEvaluationView view = validate(customerId, buildId);
         if (!view.valid()) {
             throw new DomainException(BuildErrorCode.BUILD_NOT_PURCHASABLE,
-                    "The build is not valid for purchase.", Map.of("buildId", buildId));
+                    "Cấu hình máy tính chưa đáp ứng điều kiện mua hàng.", Map.of("buildId", buildId));
         }
         return view;
     }
@@ -217,7 +217,7 @@ public final class BuildManagementService implements ManageBuildUseCase {
         Objects.requireNonNull(buildId, "buildId");
         return builds.findByIdAndCustomerId(buildId, customerId)
                 .orElseThrow(() -> new DomainException(BuildErrorCode.BUILD_NOT_FOUND,
-                        "Build was not found.", Map.of("buildId", buildId)));
+                        "Không tìm thấy cấu hình máy tính.", Map.of("buildId", buildId)));
     }
 
     private Map<UUID, ProductView> requireProducts(List<UUID> ids, String fieldPrefix) {
@@ -234,12 +234,12 @@ public final class BuildManagementService implements ManageBuildUseCase {
             if (!found.containsKey(id)) {
                 unknown.add(id);
                 String field = ids.size() == 1 ? fieldPrefix : fieldPrefix + "[" + index + "].productId";
-                issues.add(new FieldIssue(field, "Product was not found in the catalog."));
+                issues.add(new FieldIssue(field, "Không tìm thấy sản phẩm trong danh mục."));
             }
         }
         if (!issues.isEmpty()) {
             throw new DomainException(BuildErrorCode.BUILD_PRODUCT_UNKNOWN,
-                    "One or more products were not found in the catalog.", Map.of("productIds", unknown), issues);
+                    "Một hoặc nhiều sản phẩm không có trong danh mục.", Map.of("productIds", unknown), issues);
         }
         return found;
     }
@@ -260,7 +260,7 @@ public final class BuildManagementService implements ManageBuildUseCase {
 
     private static DomainException itemNotFound(UUID productId) {
         return new DomainException(BuildErrorCode.BUILD_ITEM_NOT_FOUND,
-                "The build item was not found.", Map.of("productId", productId));
+                "Không tìm thấy linh kiện trong cấu hình máy tính.", Map.of("productId", productId));
     }
 
     private static DomainException invalidUpdate(String message, String field) {

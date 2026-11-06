@@ -20,14 +20,14 @@ public final class GpuPresenceRule implements CompatibilityRule {
 
     private static final RuleTypeDescriptor DESCRIPTOR = new RuleTypeDescriptor(
             RuleCodes.GPU_PRESENCE,
-            "Display output without a dedicated GPU",
-            "A build without a dedicated graphics card needs a CPU with integrated graphics to provide display output.",
+            "Xuất hình khi không có card đồ họa rời",
+            "Cấu hình không có card đồ họa rời cần CPU có đồ họa tích hợp để xuất hình.",
             Severity.SUGGESTION,
             false,
             Set.of("cpuName"),
             List.of(),
-            "The build has no dedicated graphics card and {cpuName} has no integrated graphics; a GPU is needed for display output.",
-            "Add a graphics card or choose a CPU with integrated graphics if gaming performance is not required.");
+            "Cấu hình chưa có card đồ họa rời và CPU {cpuName} không có đồ họa tích hợp; cần bổ sung card đồ họa để xuất hình.",
+            "Bổ sung card đồ họa hoặc chọn CPU có đồ họa tích hợp nếu không cần hiệu năng chơi game.");
 
     @Override
     public RuleTypeDescriptor descriptor() {

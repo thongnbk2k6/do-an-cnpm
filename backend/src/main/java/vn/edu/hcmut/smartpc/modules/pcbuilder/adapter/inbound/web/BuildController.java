@@ -208,8 +208,8 @@ public class BuildController {
             return version;
         } catch (NumberFormatException exception) {
             throw new DomainException(BuildErrorCode.BUILD_INVALID_VERSION,
-                    "If-Match must contain the non-negative build version.", Map.of(),
-                    List.of(new FieldIssue(IF_MATCH, "Expected a quoted or unquoted non-negative version.")));
+                    "Header If-Match phải chứa phiên bản cấu hình là số nguyên không âm.", Map.of(),
+                    List.of(new FieldIssue(IF_MATCH, "Phiên bản phải là số nguyên không âm, có thể đặt trong dấu ngoặc kép.")));
         }
     }
 }

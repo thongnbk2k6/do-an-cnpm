@@ -22,14 +22,14 @@ public final class MemoryTypeRule implements CompatibilityRule {
     
     private static final RuleTypeDescriptor DESCRIPTOR = new RuleTypeDescriptor(
             RuleCodes.MEMORY_TYPE,
-            "Memory type and motherboard",
-            "All memory modules must be the same type (DDR4 or DDR5) as the motherboard.",
+            "Loại RAM và bo mạch chủ",
+            "Tất cả thanh RAM phải cùng loại (DDR4 hoặc DDR5) và phù hợp với bo mạch chủ.",
             Severity.BLOCKING,
             true,
             Set.of("memoryType", "boardMemoryType"),
             List.of(),
-            "Memory type {memoryType} is incompatible with the motherboard, which supports {boardMemoryType}.",
-            "Choose memory that matches the motherboard's type.");
+            "RAM {memoryType} không tương thích với bo mạch chủ hỗ trợ RAM {boardMemoryType}.",
+            "Chọn RAM đúng loại mà bo mạch chủ hỗ trợ.");
 
     @Override 
     public RuleTypeDescriptor descriptor() {

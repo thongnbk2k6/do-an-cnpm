@@ -48,7 +48,7 @@ import vn.edu.hcmut.smartpc.modules.recommendation.domain.error.FieldIssue;
 public final class RecommendationService implements StartRecommendationUseCase, ConfirmConstraintsUseCase,
         RefineRecommendationUseCase, GuidedFallbackUseCase, GetRecommendationUseCase {
 
-    static final String REPAIR_NOTE = "The system replaced components and rechecked the resulting configuration.";
+    static final String REPAIR_NOTE = "Hệ thống đã thay thế linh kiện và kiểm tra lại cấu hình sau khi điều chỉnh.";
 
     private final RecommendationRequestRepository requests;
     private final AiRecommenderPort ai;
@@ -74,14 +74,14 @@ public final class RecommendationService implements StartRecommendationUseCase, 
     public StartRecommendationView start(StartRecommendationCommand command) {
         Objects.requireNonNull(command, "command");
         if (command.mode() == null) {
-            throw invalidInput("mode", "Mode must be PROMPT or GUIDED");
+            throw invalidInput("mode", "Chế độ phải là PROMPT hoặc GUIDED.");
         }
         if (command.mode() == Mode.PROMPT && command.guidedValues() != null
                 || command.mode() == Mode.GUIDED && command.prompt() != null) {
-            throw invalidInput("mode", "Provide either a prompt or guided values, not both");
+            throw invalidInput("mode", "Chỉ cung cấp mô tả nhu cầu hoặc thông tin từ biểu mẫu trong cùng một yêu cầu.");
         }
         if (command.requesterId() == null && command.guestTokenHash() == null) {
-            throw invalidInput("owner", "A customer or guest identity is required");
+            throw invalidInput("owner", "Cần có thông tin xác định khách hàng hoặc khách vãng lai.");
         }
         RecommendationRequest created = command.mode() == Mode.PROMPT
                 ? startFromPrompt(command)
@@ -108,7 +108,7 @@ public final class RecommendationService implements StartRecommendationUseCase, 
 
     private RecommendationRequest startGuided(StartRecommendationCommand command) {
         if (command.guidedValues() == null) {
-            throw invalidInput("guidedValues", "Guided values are required in GUIDED mode");
+            throw invalidInput("guidedValues", "Cần cung cấp thông tin từ biểu mẫu khi sử dụng chế độ GUIDED.");
         }
         return RecommendationRequest.fromGuided(ids.get(), command.requesterId(), command.guidedValues(), clock.instant());
     }
@@ -128,7 +128,7 @@ public final class RecommendationService implements StartRecommendationUseCase, 
         RecommendationRequest current = loadAccessible(command.requestId(), command.requesterId(), command.guestTokenHash());
         current.requireConfirmable(refinement);
         if (command.constraints() == null) {
-            throw invalidInput("constraints", "Constraints are required");
+            throw invalidInput("constraints", "Cần cung cấp các tiêu chí cấu hình.");
         }
         Constraints constraints = command.constraints().requireBudget();
         // Không giữ giao dịch CSDL trong lúc chờ AI; version đã đọc bảo vệ lần ghi sau cùng.
@@ -257,12 +257,12 @@ public final class RecommendationService implements StartRecommendationUseCase, 
 
     private static DomainException notFound() {
         return new DomainException(RecommendationErrorCode.RECOMMENDATION_NOT_FOUND,
-                "Recommendation request not found", Map.of());
+                "Không tìm thấy yêu cầu gợi ý cấu hình.", Map.of());
     }
 
     private static DomainException invalidInput(String field, String message) {
         return new DomainException(RecommendationErrorCode.RECOMMENDATION_INVALID_INPUT,
-                "Invalid recommendation request", Map.of(), List.of(new FieldIssue(field, message)));
+                "Yêu cầu gợi ý cấu hình không hợp lệ.", Map.of(), List.of(new FieldIssue(field, message)));
     }
 
     private record Pipeline(RecommendationStatus status, List<RecommendedBuild> builds, int repairIterations) {

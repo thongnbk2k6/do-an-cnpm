@@ -64,7 +64,7 @@ public final class RuleConfigRepositoryImpl implements RuleConfigRepository {
         RuleConfigJpaEntity entity = jpa.findById(config.id())
                 .orElseThrow(() -> new DomainException(
                         RuleErrorCode.RULE_NOT_FOUND,
-                        "Rule configuration not found",
+                        "Không tìm thấy cấu hình quy tắc.",
                         Map.of("ruleId", config.id())));
 
         Long storedVersion = entity.getVersion();
@@ -90,7 +90,7 @@ public final class RuleConfigRepositoryImpl implements RuleConfigRepository {
     private static DomainException conflict(UUID ruleId, long expectedVersion) {
         return new DomainException(
                 RuleErrorCode.RULE_CONCURRENT_UPDATE,
-                "The rule configuration has changed. Reload it and try again.",
+                "Cấu hình quy tắc đã thay đổi. Vui lòng tải lại và thử lại.",
                 Map.of("ruleId", ruleId, "expectedVersion", expectedVersion));
     }
 

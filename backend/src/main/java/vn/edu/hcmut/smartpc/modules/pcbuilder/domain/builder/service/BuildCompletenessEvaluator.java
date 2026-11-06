@@ -12,6 +12,7 @@ import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.builder.model.CompletenessR
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.model.ProductCategory;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.model.Severity;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.model.SpecValues;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.support.MessageCatalog;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.support.SpecKeys;
 
 public final class BuildCompletenessEvaluator {
@@ -40,12 +41,12 @@ public final class BuildCompletenessEvaluator {
             if (includesCooler.isEmpty()) {
                 if (composition.contains(ProductCategory.COOLER)) {
                     issues.add(new CompletenessIssue("MISSING_DATA", Severity.WARNING, COOLER_INCLUDED,
-                            List.of(cpuId), "CPU cooler inclusion is unknown.",
-                            "Add the cooler_included specification to the CPU."));
+                            List.of(cpuId), "Chưa có thông tin CPU có kèm tản nhiệt hay không.",
+                            "Bổ sung thông tin CPU có kèm tản nhiệt hay không trong danh mục sản phẩm."));
                 } else {
                     issues.add(new CompletenessIssue("MISSING_CRITICAL_DATA", Severity.BLOCKING, COOLER_INCLUDED,
-                            List.of(cpuId), "CPU cooler inclusion is unknown and no cooler is selected.",
-                            "Add a cooler or provide the CPU cooler_included specification."));
+                            List.of(cpuId), "Chưa có thông tin CPU có kèm tản nhiệt hay không và cấu hình chưa chọn tản nhiệt.",
+                            "Bổ sung tản nhiệt hoặc cập nhật thông tin tản nhiệt đi kèm CPU."));
                     complete = false;
                 }
             } else if (!includesCooler.get() && !composition.contains(ProductCategory.COOLER)) {
@@ -59,7 +60,7 @@ public final class BuildCompletenessEvaluator {
 
     private static CompletenessIssue missingCategory(ProductCategory category) {
         return new CompletenessIssue("MISSING_CATEGORY", Severity.BLOCKING, category.name(), List.of(),
-                "Required component is missing: " + category.name() + ".",
-                "Add a product in the " + category.name() + " category.");
+                "Cấu hình còn thiếu linh kiện bắt buộc: " + MessageCatalog.categoryName(category) + ".",
+                "Bổ sung " + MessageCatalog.categoryName(category) + " cho cấu hình.");
     }
 }

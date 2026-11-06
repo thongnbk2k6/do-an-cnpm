@@ -177,7 +177,7 @@ class CompatibilityEngineTest {
     void violationMessageIsRenderedFromTemplate() {
         CompatibilityReport report = ENGINE.evaluate(build("LGA1700", "850"), ALL_RULES);
 
-        assertEquals("CPU socket LGA1700 does not match the motherboard socket AM5.",
+        assertEquals("Socket LGA1700 của CPU không khớp với socket AM5 của bo mạch chủ.",
                 findingFor(report, "CPU_MOTHERBOARD_SOCKET").message());
     }
 
@@ -202,6 +202,9 @@ class CompatibilityEngineTest {
         Finding f = findingFor(report, "CPU_MOTHERBOARD_SOCKET");
         assertEquals(FindingKind.MISSING_CRITICAL_DATA, f.kind());
         assertEquals(Severity.BLOCKING, f.severity());
+        assertEquals("Thông số socket của sản phẩm CPU A đang thiếu hoặc không đọc được nên chưa thể xác nhận tính tương thích.",
+                f.message());
+        assertEquals("Bổ sung thông số socket cho sản phẩm trong danh mục.", f.suggestedAction());
     }
 
     @Test

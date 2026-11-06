@@ -44,9 +44,9 @@ public class SecurityConfiguration {
     SecurityFilterChain apiSecurity(HttpSecurity http, ObjectMapper mapper,
                                     JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
         AuthenticationEntryPoint unauthenticated = (request, response, error) ->
-                writeError(response, mapper, 401, ApiError.of("UNAUTHENTICATED", "Authentication is required."));
+                writeError(response, mapper, 401, ApiError.of("UNAUTHENTICATED", "Bạn cần đăng nhập để thực hiện thao tác này."));
         AccessDeniedHandler forbidden = (request, response, error) ->
-                writeError(response, mapper, 403, ApiError.of("FORBIDDEN", "Access is denied."));
+                writeError(response, mapper, 403, ApiError.of("FORBIDDEN", "Bạn không có quyền thực hiện thao tác này."));
         return http
                 // Token đi qua header, không dùng cookie, nên không cần CSRF.
                 .csrf(csrf -> csrf.disable())

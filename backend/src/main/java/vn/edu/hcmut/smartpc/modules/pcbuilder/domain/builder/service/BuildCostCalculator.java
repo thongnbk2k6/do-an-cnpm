@@ -36,6 +36,6 @@ public final class BuildCostCalculator {
 
     private static DomainException overflow() {
         return new DomainException(BuildErrorCode.BUILD_TOTAL_OVERFLOW,
-                "The build total exceeds the supported price range.");
+                "Tổng giá trị cấu hình vượt quá phạm vi giá được hỗ trợ.");
     }
 }

@@ -26,14 +26,14 @@ public final class ComponentDemandService implements ComponentDemandUseCase {
         Objects.requireNonNull(to, "to cannot be null");
         List<FieldIssue> issues = new ArrayList<>();
         if (!from.isBefore(to)) {
-            issues.add(new FieldIssue("from", "The 'from' timestamp must be strictly before 'to'."));
+            issues.add(new FieldIssue("from", "Thời điểm bắt đầu phải trước thời điểm kết thúc."));
         }
         if (limit < 1 || limit > MAX_LIMIT) {
-            issues.add(new FieldIssue("limit", "Limit must be between 1 and " + MAX_LIMIT + "."));
+            issues.add(new FieldIssue("limit", "Giới hạn số kết quả phải nằm trong khoảng từ 1 đến " + MAX_LIMIT + "."));
         }
         if (!issues.isEmpty()) {
             throw new DomainException(BuildErrorCode.VALIDATION_FAILED,
-                    "Invalid parameters for demand query.", Map.of(), issues);
+                    "Tham số truy vấn nhu cầu linh kiện không hợp lệ.", Map.of(), issues);
         }
         return demand.topSelectedComponents(from, to, limit).stream()
                 .map(row -> new ComponentDemandView(row.productId(), row.category(), row.selectionCount()))

@@ -38,7 +38,7 @@ public final class RecommendationWebMapper {
     public static UUID requesterId(CurrentUser user) {
         if (user != null && !user.hasRole("CUSTOMER")) {
             throw new DomainException(RecommendationErrorCode.RECOMMENDATION_FORBIDDEN,
-                    "A customer account is required");
+                    "Bạn cần đăng nhập bằng tài khoản khách hàng.");
         }
         return user == null ? null : user.id();
     }

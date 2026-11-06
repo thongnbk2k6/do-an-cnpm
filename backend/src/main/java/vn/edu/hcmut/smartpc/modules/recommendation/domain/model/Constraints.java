@@ -20,14 +20,14 @@ public record Constraints(Long budgetVnd, UseCase useCase, String resolution,
     public Constraints {
         List<FieldIssue> issues = new ArrayList<>();
         if (budgetVnd != null && (budgetVnd < MIN_BUDGET_VND || budgetVnd > MAX_BUDGET_VND)) {
-            issues.add(new FieldIssue("budgetVnd", "Budget must be within 1..1000000000 VND"));
+            issues.add(new FieldIssue("budgetVnd", "Ngân sách phải nằm trong khoảng từ 1 đến 1.000.000.000 đồng."));
         }
         resolution = normalizeResolution(resolution, issues);
         preferredBrands = normalizeBrands(preferredBrands, issues);
         priorities = normalizePriorities(priorities, issues);
         if (!issues.isEmpty()) {
             throw new DomainException(RecommendationErrorCode.RECOMMENDATION_INVALID_INPUT,
-                    "Invalid constraints", Map.of(), issues);
+                    "Tiêu chí cấu hình không hợp lệ.", Map.of(), issues);
         }
     }
 
@@ -42,7 +42,7 @@ public record Constraints(Long budgetVnd, UseCase useCase, String resolution,
     public Constraints requireBudget() {
         if (budgetVnd == null) {
             throw new DomainException(RecommendationErrorCode.RECOMMENDATION_CONSTRAINT_MISSING,
-                    "Budget is required before recommending a build",
+                    "Cần cung cấp ngân sách trước khi gợi ý cấu hình.",
                     Map.<String, Object>of("missing", List.of("budgetVnd")));
         }
         return this;
@@ -54,7 +54,7 @@ public record Constraints(Long budgetVnd, UseCase useCase, String resolution,
         }
         String value = raw.strip();
         if (value.length() > MAX_RESOLUTION_LENGTH) {
-            issues.add(new FieldIssue("resolution", "Maximum resolution length: " + MAX_RESOLUTION_LENGTH + " characters"));
+            issues.add(new FieldIssue("resolution", "Thông tin độ phân giải không được vượt quá " + MAX_RESOLUTION_LENGTH + " ký tự"));
         }
         return value;
     }
@@ -66,17 +66,17 @@ public record Constraints(Long budgetVnd, UseCase useCase, String resolution,
         LinkedHashSet<String> brands = new LinkedHashSet<>();
         for (String brand : raw) {
             if (brand == null || brand.isBlank()) {
-                issues.add(new FieldIssue("preferredBrands", "Brand must not be blank"));
+                issues.add(new FieldIssue("preferredBrands", "Tên thương hiệu không được để trống."));
                 continue;
             }
             String value = brand.strip();
             if (value.length() > MAX_BRAND_LENGTH) {
-                issues.add(new FieldIssue("preferredBrands", "Maximum brand length: " + MAX_BRAND_LENGTH + " characters"));
+                issues.add(new FieldIssue("preferredBrands", "Tên thương hiệu không được vượt quá " + MAX_BRAND_LENGTH + " ký tự"));
             }
             brands.add(value);
         }
         if (brands.size() > MAX_BRANDS) {
-            issues.add(new FieldIssue("preferredBrands", "Maximum " + MAX_BRANDS + " brands"));
+            issues.add(new FieldIssue("preferredBrands", "Tối đa " + MAX_BRANDS + " thương hiệu"));
         }
         return List.copyOf(brands);
     }
@@ -88,17 +88,17 @@ public record Constraints(Long budgetVnd, UseCase useCase, String resolution,
         LinkedHashSet<ProductCategory> categories = new LinkedHashSet<>();
         for (ProductCategory category : raw) {
             if (category == null) {
-                issues.add(new FieldIssue("priorities", "Priority category must not be null"));
+                issues.add(new FieldIssue("priorities", "Loại linh kiện ưu tiên không được để trống."));
                 continue;
             }
             if (!CandidatePool.CATEGORIES.contains(category)) {
-                issues.add(new FieldIssue("priorities", "Priority category is not supported for PC recommendations"));
+                issues.add(new FieldIssue("priorities", "Loại linh kiện ưu tiên chưa được hỗ trợ khi gợi ý cấu hình."));
                 continue;
             }
             categories.add(category);
         }
         if (categories.size() > MAX_PRIORITIES) {
-            issues.add(new FieldIssue("priorities", "Maximum " + MAX_PRIORITIES + " priority categories"));
+            issues.add(new FieldIssue("priorities", "Tối đa " + MAX_PRIORITIES + " loại linh kiện ưu tiên"));
         }
         return List.copyOf(categories);
     }

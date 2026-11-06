@@ -26,14 +26,14 @@ public final class MemoryCapacityRule implements CompatibilityRule {
     
     private static final RuleTypeDescriptor DESCRIPTOR = new RuleTypeDescriptor(
             RuleCodes.MEMORY_CAPACITY,
-            "RAM slots and capacity",
-            "The total number of RAM modules and total capacity must not exceed the motherboard's slot count and maximum supported capacity.",
+            "Số khe và dung lượng RAM",
+            "Tổng số thanh RAM và tổng dung lượng RAM không được vượt quá số khe và dung lượng tối đa mà bo mạch chủ hỗ trợ.",
             Severity.BLOCKING,
             false,
             Set.of("detail"),
             List.of(),
             "{detail}",
-            "Reduce the number or capacity of RAM modules, or choose a motherboard that supports more.");
+            "Giảm số thanh hoặc dung lượng RAM, hoặc chọn bo mạch chủ hỗ trợ nhiều hơn.");
 
     @Override 
     public RuleTypeDescriptor descriptor() {
@@ -96,11 +96,11 @@ public final class MemoryCapacityRule implements CompatibilityRule {
 
         if (maxSlots.isPresent() && usedSlots > maxSlots.getAsLong()) {
             results.add(RuleResult.violation(involved, 
-                    Map.of("detail", "The total number of RAM modules (" + usedSlots + ") exceeds the number of motherboard slots (" + maxSlots.getAsLong() + ")")));
+                    Map.of("detail", "Tổng số thanh RAM (" + usedSlots + ") vượt quá số khe RAM của bo mạch chủ (" + maxSlots.getAsLong() + ")")));
         }
         if (maxGb.isPresent() && usedGb > maxGb.getAsLong()) {
             results.add(RuleResult.violation(involved,
-                    Map.of("detail", "The total RAM capacity (" + usedGb + " GB) exceeds the motherboard's maximum supported capacity (" + maxGb.getAsLong() + " GB)")));
+                    Map.of("detail", "Tổng dung lượng RAM (" + usedGb + " GB) vượt quá dung lượng tối đa mà bo mạch chủ hỗ trợ (" + maxGb.getAsLong() + " GB)")));
         }
 
         return results;

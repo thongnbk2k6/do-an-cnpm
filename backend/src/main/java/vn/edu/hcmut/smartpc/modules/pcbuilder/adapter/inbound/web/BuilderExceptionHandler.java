@@ -49,8 +49,8 @@ public class BuilderExceptionHandler extends ResponseEntityExceptionHandler {
                                                         HttpStatusCode status, WebRequest request) {
         String field = exception instanceof MethodArgumentTypeMismatchException mismatch
                 ? mismatch.getName() : "parameter";
-        ApiError body = new ApiError("VALIDATION_FAILED", "A path or query parameter has an invalid format.",
-                List.of(new ApiError.FieldError(field, "Value has an invalid format.")), Instant.now());
+        ApiError body = new ApiError("VALIDATION_FAILED", "Tham số trên đường dẫn hoặc chuỗi truy vấn không đúng định dạng.",
+                List.of(new ApiError.FieldError(field, "Giá trị không đúng định dạng.")), Instant.now());
         return handleExceptionInternal(exception, body, headers, status, request);
     }
 
@@ -59,16 +59,16 @@ public class BuilderExceptionHandler extends ResponseEntityExceptionHandler {
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         var details = exception.getBindingResult().getFieldErrors().stream()
                 .map(error -> new ApiError.FieldError(error.getField(),
-                        Objects.toString(error.getDefaultMessage(), "Invalid value."))).toList();
+                        Objects.toString(error.getDefaultMessage(), "Giá trị không hợp lệ."))).toList();
         return handleExceptionInternal(exception,
-                new ApiError("VALIDATION_FAILED", "Invalid request data.", details, Instant.now()),
+                new ApiError("VALIDATION_FAILED", "Dữ liệu đầu vào không hợp lệ.", details, Instant.now()),
                 headers, status, request);
     }
 
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException exception,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        return handleExceptionInternal(exception, ApiError.of("INVALID_JSON", "Malformed JSON request body."),
+        return handleExceptionInternal(exception, ApiError.of("INVALID_JSON", "Nội dung JSON không hợp lệ."),
                 headers, status, request);
     }
 
@@ -86,9 +86,9 @@ public class BuilderExceptionHandler extends ResponseEntityExceptionHandler {
                                                             HttpStatusCode status, WebRequest request) {
         if (status.is5xxServerError()) {
             LOG.error("Unexpected PC Builder error while handling {}", request.getDescription(false), exception);
-            body = ApiError.of("INTERNAL_ERROR", "An unexpected error occurred.");
+            body = ApiError.of("INTERNAL_ERROR", "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.");
         } else if (!(body instanceof ApiError)) {
-            body = ApiError.of("REQUEST_FAILED", "The request could not be processed.");
+            body = ApiError.of("REQUEST_FAILED", "Không thể xử lý yêu cầu.");
         }
         return super.handleExceptionInternal(exception, body, headers, status, request);
     }

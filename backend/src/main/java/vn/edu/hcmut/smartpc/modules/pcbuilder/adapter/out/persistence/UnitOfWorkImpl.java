@@ -29,7 +29,7 @@ public class UnitOfWorkImpl implements UnitOfWork {
             return transaction.execute(status -> action.get());
         } catch (OptimisticLockingFailureException exception) {
             throw new DomainException(BuildErrorCode.CONCURRENT_UPDATE,
-                    "The build changed while this request was being processed.",
+                    "Cấu hình máy tính đã thay đổi trong lúc xử lý yêu cầu. Vui lòng tải lại và thử lại.",
                     Map.of("reason", "OPTIMISTIC_LOCK"));
         }
     }

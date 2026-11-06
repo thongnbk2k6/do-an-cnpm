@@ -54,7 +54,7 @@ public final class RuleParameters {
         }
         if (raw.size() > MAX_KEYS) {
             throw new DomainException(RuleErrorCode.RULE_PARAMETERS_INVALID,
-                    "Maximum " + MAX_KEYS + " parameters allowed",
+                    "Tối đa " + MAX_KEYS + " tham số được phép cấu hình",
                     Map.of("maxKeys", MAX_KEYS));
         }
         List<FieldIssue> issues = new ArrayList<>();
@@ -62,15 +62,15 @@ public final class RuleParameters {
             String key = entry.getKey();
             Long value = entry.getValue();
             if (key == null || !SNAKE_CASE_PATTERN.matcher(key).matches()) {
-                issues.add(new FieldIssue("parameters", "Parameter name must be snake_case: " + key));
+                issues.add(new FieldIssue("parameters", "Tên tham số phải theo dạng snake_case: " + key));
                 continue;
             }
             if (value == null || value < 0 || value > MAX_VALUE) {
-                issues.add(new FieldIssue("parameters." + key, "Value must be within range 0.." + MAX_VALUE));
+                issues.add(new FieldIssue("parameters." + key, "Giá trị phải nằm trong khoảng từ 0 đến " + MAX_VALUE));
             }
         }
         if (!issues.isEmpty()) {
-            throw new DomainException(RuleErrorCode.RULE_PARAMETERS_INVALID, "Invalid rule parameters",
+            throw new DomainException(RuleErrorCode.RULE_PARAMETERS_INVALID, "Tham số quy tắc không hợp lệ.",
                     Map.of(), issues);
         }
         return Map.copyOf(raw);
@@ -87,7 +87,7 @@ public final class RuleParameters {
         raw.forEach((key, value) -> {
             ParameterSpec spec = descriptor.parameter(key)
                     .orElseGet(() -> findByNormalizedKey(descriptor, key)
-                            .orElseThrow(() -> invalid(descriptor.ruleCode(), key, "not supported")));
+                            .orElseThrow(() -> invalid(descriptor.ruleCode(), key, "không được hỗ trợ")));
             merged.put(spec.key(), toBoundedLong(descriptor.ruleCode(), spec, value));
         });
 
@@ -132,11 +132,11 @@ public final class RuleParameters {
 
     private static long toBoundedLong(String ruleCode, ParameterSpec spec, Object value) {
         if (!(value instanceof Integer || value instanceof Long)) {
-            throw invalid(ruleCode, spec.key(), "not an integer");
+            throw invalid(ruleCode, spec.key(), "phải là số nguyên");
         }
         long number = ((Number) value).longValue();
         if (number < spec.min() || number > spec.max()) {
-            throw invalid(ruleCode, spec.key(), "must be within " + spec.min() + ".." + spec.max());
+            throw invalid(ruleCode, spec.key(), "phải nằm trong khoảng " + spec.min() + ".." + spec.max());
         }
         return number;
     }
@@ -144,7 +144,7 @@ public final class RuleParameters {
     private static DomainException invalid(String ruleCode, String key, String reason) {
         return new DomainException(
                 RuleErrorCode.RULE_PARAMETERS_INVALID,
-                "Parameter " + key + " of rule " + ruleCode + " " + reason,
+                "Tham số " + key + " của quy tắc " + ruleCode + " " + reason,
                 Map.of("ruleCode", ruleCode, "parameter", key),
                 List.of(new FieldIssue("parameters." + key, reason)));
     }

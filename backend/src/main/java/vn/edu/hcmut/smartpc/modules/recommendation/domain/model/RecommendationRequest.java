@@ -52,8 +52,8 @@ public record RecommendationRequest(UUID id, UUID customerId, String guestTokenH
         String value = raw == null ? "" : raw.strip();
         if (value.isEmpty() || value.length() > MAX_PROMPT_LENGTH) {
             throw new DomainException(RecommendationErrorCode.RECOMMENDATION_INVALID_INPUT,
-                    "Prompt length must be within 1..2000 characters", Map.of(),
-                    List.of(new FieldIssue("prompt", "Length must be within 1..2000 characters")));
+                    "Mô tả nhu cầu phải có từ 1 đến 2.000 ký tự.", Map.of(),
+                    List.of(new FieldIssue("prompt", "Nội dung phải có từ 1 đến 2.000 ký tự.")));
         }
         return value;
     }
@@ -86,8 +86,8 @@ public record RecommendationRequest(UUID id, UUID customerId, String guestTokenH
                         || status == RecommendationStatus.NO_VALID_BUILD;
         if (!allowed) {
             throw invalidState(refinement
-                    ? "Refinement requires a previous result"
-                    : "Cannot confirm constraints in state " + status);
+                    ? "Cần có kết quả gợi ý trước khi yêu cầu điều chỉnh."
+                    : "Không thể xác nhận tiêu chí cấu hình ở trạng thái " + status);
         }
     }
 

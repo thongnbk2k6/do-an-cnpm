@@ -59,14 +59,14 @@ public final class RuleConfig {
                         mandatory || MandatoryRules.isMandatory(ruleCode),
                         Set.of(),
                         List.of(),
-                        messageTemplate != null ? messageTemplate : "Default template",
-                        suggestedAction != null ? suggestedAction : "Default action"
+                        messageTemplate != null ? messageTemplate : "Thông báo mặc định",
+                        suggestedAction != null ? suggestedAction : "Kiểm tra lại cấu hình quy tắc."
                 ),
                 defaultSeverity != null ? defaultSeverity : Severity.BLOCKING,
                 active,
                 RuleParameters.of(RuleParameters.validate(parameters)),
-                messageTemplate != null ? messageTemplate : "Default template",
-                suggestedAction != null ? suggestedAction : "Default action",
+                messageTemplate != null ? messageTemplate : "Thông báo mặc định",
+                suggestedAction != null ? suggestedAction : "Kiểm tra lại cấu hình quy tắc.",
                 version,
                 Objects.requireNonNull(updatedAt, "updatedAt")
         );
@@ -87,7 +87,7 @@ public final class RuleConfig {
     private static void checkInvariants(RuleTypeDescriptor type, boolean active, String messageTemplate, String suggestedAction) {
         if ((type.mandatory() || MandatoryRules.isMandatory(type.ruleCode())) && !active) {
             throw new DomainException(RuleErrorCode.RULE_MANDATORY_CANNOT_DISABLE,
-                    "Mandatory rule cannot be disabled: " + type.ruleCode(),
+                    "Không thể tắt quy tắc bắt buộc: " + type.ruleCode(),
                     Map.of("ruleCode", type.ruleCode()));
         }
         requireText(messageTemplate, "messageTemplate");
@@ -97,7 +97,7 @@ public final class RuleConfig {
         unknown.removeAll(type.placeholders());
         if (!unknown.isEmpty() && !type.placeholders().isEmpty()) {
             throw new DomainException(RuleErrorCode.RULE_TEMPLATE_INVALID,
-                    "Unsupported placeholder in template: " + unknown,
+                    "Biến thay thế không được hỗ trợ trong mẫu thông báo: " + unknown,
                     Map.of("unknownPlaceholders", List.copyOf(unknown)));
         }
     }
@@ -105,7 +105,7 @@ public final class RuleConfig {
     private static void requireText(String value, String field) {
         if (value == null || value.isBlank() || value.length() > MAX_TEXT_LENGTH) {
             throw new DomainException(RuleErrorCode.RULE_TEMPLATE_INVALID,
-                    field + " must be between 1 and " + MAX_TEXT_LENGTH + " characters long",
+                    field + " phải có từ 1 đến " + MAX_TEXT_LENGTH + " ký tự",
                     Map.of("field", field));
         }
     }
@@ -126,7 +126,7 @@ public final class RuleConfig {
     public RuleConfig withActive(boolean newActive, Instant now) {
         if (!newActive && mandatory()) {
             throw new DomainException(RuleErrorCode.RULE_MANDATORY_CANNOT_DISABLE,
-                    "Cannot disable mandatory rule " + ruleCode(),
+                    "Không thể tắt quy tắc bắt buộc " + ruleCode(),
                     Map.of("ruleCode", ruleCode()));
         }
         return new RuleConfig(id, type, severity, newActive, parameters, messageTemplate, suggestedAction, version, now);

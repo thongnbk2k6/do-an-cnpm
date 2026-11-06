@@ -29,17 +29,17 @@ public final class PsuWattageRule implements CompatibilityRule {
 
     private static final RuleTypeDescriptor DESCRIPTOR = new RuleTypeDescriptor(
             RuleCodes.PSU_WATTAGE,
-            "PSU Wattage",
-            "The PSU must meet the estimated continuous load. This does not certify its ability to handle transient loads.",
+            "Công suất bộ nguồn",
+            "Bộ nguồn phải đáp ứng công suất tải liên tục ước tính. Kết quả này không bảo đảm khả năng đáp ứng các đợt tăng công suất đột ngột.",
             Severity.BLOCKING,
             true,
             Set.of("wattageW", "requiredPsuW"),
             List.of(
-                    new ParameterSpec(PARAM_BASE_LOAD_W, 0, 300, PowerEstimator.DEFAULT_BASE_LOAD_W, "Base load (W)"),
+                    new ParameterSpec(PARAM_BASE_LOAD_W, 0, 300, PowerEstimator.DEFAULT_BASE_LOAD_W, "Công suất tải cơ bản (W)"),
                     new ParameterSpec(PARAM_SAFETY_MARGIN_PERCENT, 0, 100,
-                            PowerEstimator.DEFAULT_SAFETY_MARGIN_PERCENT, "Safety margin (%)")),
-            "The {wattageW}W PSU is below the estimated minimum of {requiredPsuW}W for continuous load.",
-            "Choose a PSU with a wattage at least as high as the estimate.");
+                            PowerEstimator.DEFAULT_SAFETY_MARGIN_PERCENT, "Biên dự phòng (%)")),
+            "Bộ nguồn {wattageW} W thấp hơn mức tối thiểu ước tính {requiredPsuW} W cho tải liên tục.",
+            "Chọn bộ nguồn có công suất ít nhất bằng mức ước tính.");
 
     @Override 
     public RuleTypeDescriptor descriptor() {

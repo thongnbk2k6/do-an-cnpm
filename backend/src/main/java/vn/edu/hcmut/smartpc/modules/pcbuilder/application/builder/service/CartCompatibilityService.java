@@ -65,12 +65,12 @@ public final class CartCompatibilityService implements ValidateCartCompatibility
         for (int i = 0; i < productIds.size(); i++) {
             UUID id = productIds.get(i);
             if (!result.containsKey(id)) {
-                issues.add(new FieldIssue("items[" + i + "].productId", "Product was not found in the catalog."));
+                issues.add(new FieldIssue("items[" + i + "].productId", "Không tìm thấy sản phẩm trong danh mục."));
             }
         }
         if (!issues.isEmpty()) {
             throw new DomainException(BuildErrorCode.BUILD_PRODUCT_UNKNOWN,
-                    "One or more products were not found in the catalog.", Map.of(), issues);
+                    "Một hoặc nhiều sản phẩm không có trong danh mục.", Map.of(), issues);
         }
         return result;
     }

@@ -22,14 +22,14 @@ public final class CoolerSocketRule implements CompatibilityRule {
 
     private static final RuleTypeDescriptor DESCRIPTOR = new RuleTypeDescriptor(
             RuleCodes.COOLER_SOCKET,
-            "CPU and cooler socket support",
-            "The CPU socket must be included in the cooler's supported socket list.",
+            "Socket CPU và tản nhiệt",
+            "Socket của CPU phải nằm trong danh sách socket mà tản nhiệt hỗ trợ.",
             Severity.BLOCKING,
             false,
             Set.of("cpuSocket", "coolerSockets"),
             List.of(),
-            "The cooler does not support CPU socket {cpuSocket} (supported sockets: {coolerSockets}).",
-            "Choose a cooler that supports the CPU socket.");
+            "Tản nhiệt không hỗ trợ socket {cpuSocket} của CPU (các socket được hỗ trợ: {coolerSockets}).",
+            "Chọn tản nhiệt hỗ trợ socket của CPU.");
 
     @Override
     public RuleTypeDescriptor descriptor() {

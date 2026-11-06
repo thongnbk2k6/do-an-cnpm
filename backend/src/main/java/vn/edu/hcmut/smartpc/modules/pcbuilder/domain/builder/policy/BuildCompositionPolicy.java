@@ -24,18 +24,18 @@ public final class BuildCompositionPolicy {
 
     public static void requireWellFormed(List<LineSpec> lines) {
         if (lines.size() > MAX_LINES) {
-            throw invalid("A build can contain at most 16 lines.", "lines");
+            throw invalid("Cấu hình chỉ được chứa tối đa 16 dòng linh kiện.", "lines");
         }
         Set<UUID> productIds = new HashSet<>();
         for (int index = 0; index < lines.size(); index++) {
             LineSpec line = lines.get(index);
             if (line.quantity() < 1 || line.quantity() > MAX_QUANTITY_PER_LINE) {
-                throw invalid("Quantity must be between 1 and 8.", "lines[" + index + "].quantity");
+                throw invalid("Số lượng phải nằm trong khoảng từ 1 đến 8.", "lines[" + index + "].quantity");
             }
             if (!productIds.add(line.productId())) {
                 throw new DomainException(BuildErrorCode.BUILD_DUPLICATE_PRODUCT,
-                        "A product can appear only once in a build.", Map.of("productId", line.productId()),
-                        List.of(new FieldIssue("lines[" + index + "].productId", "Duplicate product.")));
+                        "Mỗi sản phẩm chỉ được xuất hiện một lần trong cấu hình.", Map.of("productId", line.productId()),
+                        List.of(new FieldIssue("lines[" + index + "].productId", "Sản phẩm bị trùng lặp.")));
             }
         }
     }
@@ -51,18 +51,18 @@ public final class BuildCompositionPolicy {
                     "lines[" + index + "].quantity"));
             if (category != ProductCategory.MEMORY && category != ProductCategory.STORAGE) {
                 if (indexes.size() > 1) {
-                    throw invalid("Only one product is allowed for this component category.",
+                    throw invalid("Loại linh kiện này chỉ được chọn một sản phẩm.",
                             "lines[" + indexes.get(1) + "].productId");
                 }
                 int index = indexes.get(0);
                 if (items.get(index).quantity() > 1) {
-                    throw invalid("Single-slot component quantity must be 1.", "lines[" + index + "].quantity");
+                    throw invalid("Loại linh kiện chỉ có một vị trí lắp phải có số lượng bằng 1.", "lines[" + index + "].quantity");
                 }
             }
             if (category == ProductCategory.MEMORY || category == ProductCategory.STORAGE) {
                 long total = indexes.stream().mapToLong(index -> items.get(index).quantity()).sum();
                 if (total > MAX_MULTI_SLOT_QUANTITY) {
-                    throw invalid("The total quantity for this category cannot exceed 8.",
+                    throw invalid("Tổng số lượng của loại linh kiện này không được vượt quá 8.",
                             "lines[" + indexes.get(indexes.size() - 1) + "].quantity");
                 }
             }
@@ -75,25 +75,25 @@ public final class BuildCompositionPolicy {
 
     public static void requireSingleQuantity(ProductCategory category, int quantity) {
         if (quantity != 1) {
-            throw invalid("Single-slot component quantity must be 1.", "quantity");
+            throw invalid("Loại linh kiện chỉ có một vị trí lắp phải có số lượng bằng 1.", "quantity");
         }
     }
 
     public static void requireMultiTotal(ProductCategory category, long total) {
         if (total < 1 || total > MAX_MULTI_SLOT_QUANTITY) {
-            throw invalid("The total quantity for this category must be between 1 and 8.", "quantity");
+            throw invalid("Tổng số lượng của loại linh kiện này phải nằm trong khoảng từ 1 đến 8.", "quantity");
         }
     }
 
     public static void requireLineCount(int lines) {
         if (lines < 0 || lines > MAX_LINES) {
-            throw invalid("A build can contain at most 16 lines.", "items");
+            throw invalid("Cấu hình chỉ được chứa tối đa 16 dòng linh kiện.", "items");
         }
     }
 
     private static void requireQuantityRange(int quantity, String field) {
         if (quantity < 1 || quantity > MAX_QUANTITY_PER_LINE) {
-            throw invalid("Quantity must be between 1 and 8.", field);
+            throw invalid("Số lượng phải nằm trong khoảng từ 1 đến 8.", field);
         }
     }
 
