@@ -2,19 +2,32 @@ package vn.edu.hcmut.smartpc.modules.pcbuilder.adapter.inbound.web;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.DomainException;
 import vn.edu.hcmut.smartpc.shared.web.ApiError;
 
 @RestControllerAdvice(basePackageClasses = {BuildController.class, AdminRuleController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
-public class BuilderExceptionHandler {
+public class BuilderExceptionHandler extends ResponseEntityExceptionHandler {
+    private static final Logger LOG = LoggerFactory.getLogger(BuilderExceptionHandler.class);
 
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<ApiError> domainError(DomainException exception) {
@@ -31,10 +44,52 @@ public class BuilderExceptionHandler {
                 details, Instant.now()));
     }
 
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<ApiError> invalidPathParameter(MethodArgumentTypeMismatchException exception) {
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException exception, HttpHeaders headers,
+                                                        HttpStatusCode status, WebRequest request) {
+        String field = exception instanceof MethodArgumentTypeMismatchException mismatch
+                ? mismatch.getName() : "parameter";
         ApiError body = new ApiError("VALIDATION_FAILED", "A path or query parameter has an invalid format.",
-                List.of(new ApiError.FieldError(exception.getName(), "Value has an invalid format.")), Instant.now());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+                List.of(new ApiError.FieldError(field, "Value has an invalid format.")), Instant.now());
+        return handleExceptionInternal(exception, body, headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException exception,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        var details = exception.getBindingResult().getFieldErrors().stream()
+                .map(error -> new ApiError.FieldError(error.getField(),
+                        Objects.toString(error.getDefaultMessage(), "Invalid value."))).toList();
+        return handleExceptionInternal(exception,
+                new ApiError("VALIDATION_FAILED", "Invalid request data.", details, Instant.now()),
+                headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException exception,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return handleExceptionInternal(exception, ApiError.of("INVALID_JSON", "Malformed JSON request body."),
+                headers, status, request);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Object> unexpectedError(Exception exception, WebRequest request) throws Exception {
+        // Để Spring Security tự xử lý lỗi xác thực và phân quyền, không đổi chúng thành 500.
+        if (exception instanceof AccessDeniedException || exception instanceof AuthenticationException) {
+            throw exception;
+        }
+        return handleExceptionInternal(exception, null, HttpHeaders.EMPTY, HttpStatus.INTERNAL_SERVER_ERROR, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(Exception exception, Object body, HttpHeaders headers,
+                                                            HttpStatusCode status, WebRequest request) {
+        if (status.is5xxServerError()) {
+            LOG.error("Unexpected PC Builder error while handling {}", request.getDescription(false), exception);
+            body = ApiError.of("INTERNAL_ERROR", "An unexpected error occurred.");
+        } else if (!(body instanceof ApiError)) {
+            body = ApiError.of("REQUEST_FAILED", "The request could not be processed.");
+        }
+        return super.handleExceptionInternal(exception, body, headers, status, request);
     }
 }

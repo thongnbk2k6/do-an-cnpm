@@ -1,5 +1,7 @@
 package vn.edu.hcmut.smartpc.modules.pcbuilder.configuration;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,6 +35,7 @@ import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.service.
 import vn.edu.hcmut.smartpc.modules.pcbuilder.configuration.startup.RuleRegistryValidator;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.configuration.startup.SpecKeyCatalogValidator;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.engine.CompatibilityEngine;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.model.FindingKind;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.rule.RuleTypeRegistry;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.rule.builtin.StandardRules;
 
@@ -65,8 +68,18 @@ public class CompatibilityConfiguration {
 
     @Bean
     public CheckCompatibilityUseCase checkCompatibilityUseCase(RuleSetCachePort ruleSetCache,
-                                                               CompatibilityEngine engine) {
-        return new CheckCompatibilityService(ruleSetCache, engine);
+                                                               CompatibilityEngine engine,
+                                                               MeterRegistry registry) {
+        var checks = new CheckCompatibilityService(ruleSetCache, engine);
+        Counter failures = Counter.builder("pcbuilder.compatibility.rule.failures")
+                .description("Failed compatibility rule executions during runtime checks")
+                .register(registry);
+        return snapshot -> {
+            var report = checks.check(snapshot);
+            report.findings().stream().filter(finding -> finding.kind() == FindingKind.RULE_FAILURE)
+                    .forEach(finding -> failures.increment());
+            return report;
+        };
     }
 
     @Bean

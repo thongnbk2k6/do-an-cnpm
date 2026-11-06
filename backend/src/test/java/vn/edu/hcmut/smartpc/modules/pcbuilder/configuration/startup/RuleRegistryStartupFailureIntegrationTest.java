@@ -23,8 +23,9 @@ class RuleRegistryStartupFailureIntegrationTest {
     void missingRequiredRuleConfigurationStopsApplicationStartup() {
         assertThatThrownBy(() -> {
             try (var context = new SpringApplicationBuilder(SmartPcApplication.class)
-                    .web(WebApplicationType.NONE)
+                    .web(WebApplicationType.SERVLET)
                     .run(
+                            "--server.port=0",
                             "--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
                             "--spring.datasource.username=" + POSTGRES.getUsername(),
                             "--spring.datasource.password=" + POSTGRES.getPassword(),

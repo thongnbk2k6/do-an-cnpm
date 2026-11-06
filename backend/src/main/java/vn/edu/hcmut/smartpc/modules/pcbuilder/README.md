@@ -41,6 +41,16 @@ Catalog reads use the public `catalog.api` boundary. Availability is derived fro
 
 Reporting receives `BuildDemandDto.categoryCode` as a string; public API types do not expose internal domain types. ArchUnit enforces this boundary.
 
+## HTTP errors and diagnostics
+
+PC Builder controllers use Spring MVC's `ResponseEntityExceptionHandler` with the existing `ApiError` envelope. Business errors retain their existing HTTP status codes. Validation and malformed-JSON responses use English messages. Unexpected controller errors return HTTP 500 with `INTERNAL_ERROR` and a generic message; the exception is logged on the server. Authentication and access-denied exceptions remain handled by Spring Security as 401/403.
+
+Requests under `/api/v1/builds` and `/api/v1/admin/compatibility-rules`, including nested paths, receive a server-generated `X-Request-ID` response header. The same value is placed in the logging MDC as `requestId`, and Spring Boot's log-level pattern includes it. The filter runs before Spring Security so rejected requests also receive the header, and restores the prior MDC value when the request finishes. Caller-provided request IDs are not reused. Other routes retain their existing request handling.
+
+Actuator exposes `health` and `metrics`. Health remains public with details hidden; metrics require a valid `STAFF` or `OWNER` JWT. Use `GET /actuator/metrics/pcbuilder.compatibility.rule.failures` to inspect the counter of failed rule executions during runtime compatibility checks, including checks made while evaluating alternatives or recommendation candidates. Normal incompatibility and missing-spec findings do not increase this counter. Administrator golden/DB test runs use their separate evaluator and do not contribute to the runtime counter. The counter is in memory per application instance and has no product, build or user ID tags.
+
+Spring Boot's existing `http.server.requests` metric remains available for HTTP latency and status analysis. A `RULE_FAILURE` finding can appear in an HTTP 200 evaluation response, so the dedicated counter is needed to identify rule execution errors separately from HTTP failures. Existing rule-cache health checks, cache/engine logs and rule administration audit logs remain in place.
+
 ## Golden rule scenarios
 
 The single built-in golden data set lives in `src/main/resources/compatibility/golden`, so it is packaged with the application. CI and the runtime rule gate use the same `GoldenCaseSourceAdapter`, `RuleTestSuite`, and compatibility engine. Test resources contain only test-specific fixtures, not a second copy of the built-in golden files.
