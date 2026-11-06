@@ -12,6 +12,7 @@ import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.builder.model.CompletenessR
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.model.ProductCategory;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.model.Severity;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.model.SpecValues;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.support.SpecKeys;
 
 public final class BuildCompletenessEvaluator {
 
@@ -28,7 +29,14 @@ public final class BuildCompletenessEvaluator {
         Optional<BuildItem> cpu = composition.itemsOf(ProductCategory.CPU).stream().findFirst();
         if (cpu.isPresent()) {
             UUID cpuId = cpu.get().productId();
-            Optional<Boolean> includesCooler = SpecValues.of(specsByProduct.get(cpuId)).bool(COOLER_INCLUDED);
+            SpecValues cpuSpecs = SpecValues.of(specsByProduct.get(cpuId));
+            if (!composition.contains(ProductCategory.GPU)
+                    && cpuSpecs.bool(SpecKeys.INTEGRATED_GPU).filter(integrated -> !integrated).isPresent()) {
+                missing.add(ProductCategory.GPU);
+                issues.add(missingCategory(ProductCategory.GPU));
+                complete = false;
+            }
+            Optional<Boolean> includesCooler = cpuSpecs.bool(COOLER_INCLUDED);
             if (includesCooler.isEmpty()) {
                 if (composition.contains(ProductCategory.COOLER)) {
                     issues.add(new CompletenessIssue("MISSING_DATA", Severity.WARNING, COOLER_INCLUDED,

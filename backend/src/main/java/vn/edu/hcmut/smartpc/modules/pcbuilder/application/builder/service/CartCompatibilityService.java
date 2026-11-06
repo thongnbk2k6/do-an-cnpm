@@ -12,6 +12,7 @@ import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.out.Produ
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.out.ProductView;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.port.in.CheckCompatibilityUseCase;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.builder.model.LineSpec;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.builder.model.BuildItem;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.builder.policy.BuildCompositionPolicy;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.model.BuildSnapshot;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.model.CompatibilityReport;
@@ -21,7 +22,7 @@ import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.BuildErrorCode;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.DomainException;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.FieldIssue;
 
-// Thẩm định tương thích cho danh sách linh kiện trong giỏ hàng (FR-21).
+// Checks one PC configuration from the cart. Commerce must submit each configuration separately.
 public final class CartCompatibilityService implements ValidateCartCompatibilityUseCase {
 
     private final ProductCatalogPort catalog;
@@ -43,6 +44,9 @@ public final class CartCompatibilityService implements ValidateCartCompatibility
                 .toList());
         List<UUID> ids = items.stream().map(BuildLine::productId).toList();
         Map<UUID, ProductView> byId = loadProducts(ids);
+        BuildCompositionPolicy.requireValid(items.stream()
+                .map(line -> new BuildItem(line.productId(), byId.get(line.productId()).category(), line.quantity()))
+                .toList());
         List<ComponentView> components = items.stream()
                 .map(line -> {
                     ProductView product = byId.get(line.productId());

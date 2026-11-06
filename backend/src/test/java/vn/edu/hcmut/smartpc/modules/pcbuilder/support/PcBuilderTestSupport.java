@@ -99,7 +99,7 @@ public final class PcBuilderTestSupport {
                     .filter(product -> product.category() == category)
                     .filter(product -> !excludedProductIds.contains(product.id()))
                     .filter(product -> product.availableQuantity() >= requiredQuantity)
-                    .sorted(Comparator.comparing((ProductView product) -> product.id().toString()))
+                    .sorted(Comparator.comparingLong(ProductView::unitPriceVnd).thenComparing(ProductView::id))
                     .limit(limit)
                     .toList();
         }
@@ -224,6 +224,13 @@ public final class PcBuilderTestSupport {
         @Override
         public void execute(Runnable action) {
             action.run();
+        }
+
+        @Override
+        public void afterCommit(Runnable callback) {
+            if (callback != null) {
+                callback.run();
+            }
         }
     }
 

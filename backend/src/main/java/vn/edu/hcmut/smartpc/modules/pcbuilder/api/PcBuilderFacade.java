@@ -14,7 +14,9 @@ public interface PcBuilderFacade {
     // Commerce (API-29): Thẩm định cấu hình đã lưu trước khi đưa vào giỏ hàng.
     ValidatedBuildDto validateBuildForPurchase(UUID customerId, UUID buildId);
 
-    // Commerce (API-43/44): Thẩm định lại tính tương thích của các linh kiện trong giỏ hàng trước khi Checkout.
+    // Commerce (API-43/44): Checks ONE configuration, not a cart containing multiple PCs.
+    // Missing components do not imply incompatibility. Commerce checks completeness for whole-PC purchases.
+    // Multiple single-slot products (or quantity > 1) are rejected as invalid composition.
     CartCompatibilityResultDto validateCartItemsCompatibility(List<BuildLineItemDto> items);
 
     // Recommendation: Thẩm định nhanh một cấu hình do AI đề xuất.

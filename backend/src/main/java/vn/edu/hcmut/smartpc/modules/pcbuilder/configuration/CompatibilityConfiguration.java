@@ -1,6 +1,8 @@
 package vn.edu.hcmut.smartpc.modules.pcbuilder.configuration;
 
+import java.time.Clock;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -16,11 +18,18 @@ import vn.edu.hcmut.smartpc.modules.pcbuilder.adapter.out.health.CompatibilityHe
 import vn.edu.hcmut.smartpc.modules.pcbuilder.adapter.out.module.SpecCatalogModuleGateway;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.adapter.out.persistence.RuleConfigJpaRepository;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.adapter.out.persistence.RuleConfigRepositoryImpl;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.out.UnitOfWork;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.port.in.CheckCompatibilityUseCase;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.port.out.AuditPort;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.port.out.CandidateRuleEvaluatorPort;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.port.out.GoldenCaseSourcePort;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.port.out.RuleConfigRepository;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.port.out.RuleSetCachePort;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.port.out.RuleTestCaseRepository;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.port.out.SpecCatalogPort;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.service.CheckCompatibilityService;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.service.RuleAdminService;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.service.RuleTestSuite;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.configuration.startup.RuleRegistryValidator;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.configuration.startup.SpecKeyCatalogValidator;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.engine.CompatibilityEngine;
@@ -97,5 +106,23 @@ public class CompatibilityConfiguration {
     public HealthIndicator compatibilityHealthIndicator(RuleSetCachePort ruleSetCache,
                                                         SpecKeyCatalogValidator specKeyCatalogValidator) {
         return new CompatibilityHealthIndicator(ruleSetCache, specKeyCatalogValidator);
+    }
+
+    @Bean
+    public RuleTestSuite ruleTestSuite(RuleTestCaseRepository testCases,
+                                       GoldenCaseSourcePort golden,
+                                       CandidateRuleEvaluatorPort evaluator) {
+        return new RuleTestSuite(testCases, golden, evaluator);
+    }
+
+    @Bean
+    public RuleAdminService ruleAdminService(RuleConfigRepository rules,
+                                             RuleTestCaseRepository testCases,
+                                             RuleTestSuite suite,
+                                             RuleSetCachePort cache,
+                                             AuditPort audit,
+                                             UnitOfWork unitOfWork) {
+        return new RuleAdminService(rules, testCases, suite, cache, audit, unitOfWork,
+                Clock.systemUTC(), UUID::randomUUID);
     }
 }

@@ -1,17 +1,12 @@
 package vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.service;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
-import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.AlternativeEvaluationView;
-import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.AlternativeProductView;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.AvailabilityIssue;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.BuildEvaluationUseCase;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.BuildEvaluationView;
@@ -38,9 +33,6 @@ import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.FieldIssue;
 
 public final class BuildEvaluationService implements BuildEvaluationUseCase {
 
-    private static final int MAX_ALTERNATIVES = 20;
-    private static final int MAX_CANDIDATES_TO_EVALUATE = 100;
-
     private final ProductCatalogPort catalog;
     private final CheckCompatibilityUseCase compatibility;
     private final BuildCompletenessEvaluator completeness;
@@ -62,63 +54,9 @@ public final class BuildEvaluationService implements BuildEvaluationUseCase {
         return evaluateResolved(specs, targetBudgetVnd, loadProducts(specs));
     }
 
-    @Override
-    public List<AlternativeEvaluationView> alternatives(List<BuildLine> lines, UUID productId,
-                                                        Long targetBudgetVnd, int limit) {
-        requireBudget(targetBudgetVnd);
-        if (limit < 1 || limit > MAX_ALTERNATIVES) {
-            throw new DomainException(BuildErrorCode.BUILD_COMPOSITION_INVALID,
-                    "Alternative limit must be between 1 and 20.");
-        }
-        Objects.requireNonNull(productId, "productId");
-        List<LineSpec> specs = toSpecs(lines);
-        BuildCompositionPolicy.requireWellFormed(specs);
-        Map<UUID, ProductView> products = loadProducts(specs);
-        List<BuildItem> items = resolveItems(specs, products);
-        BuildCompositionPolicy.requireValid(items);
-
-        int targetIndex = -1;
-        for (int index = 0; index < specs.size(); index++) {
-            if (specs.get(index).productId().equals(productId)) {
-                targetIndex = index;
-                break;
-            }
-        }
-        if (targetIndex < 0) {
-            throw new DomainException(BuildErrorCode.BUILD_ITEM_NOT_IN_REQUEST,
-                    "The product to replace must be present in the build request.", Map.of("productId", productId),
-                    List.of(new FieldIssue("productId", "Product is not present in lines.")));
-        }
-
-        BuildItem target = items.get(targetIndex);
-        Set<UUID> excludedIds = specs.stream().map(LineSpec::productId).collect(Collectors.toUnmodifiableSet());
-        int candidateLimit = Math.min(MAX_CANDIDATES_TO_EVALUATE, limit * 5);
-        List<ProductView> candidates = catalog.findAvailableAlternatives(target.category(), excludedIds,
-                target.quantity(), candidateLimit);
-        Map<UUID, ProductView> productsWithCandidates = new HashMap<>(products);
-        candidates.forEach(candidate -> productsWithCandidates.put(candidate.id(), candidate));
-
-        List<AlternativeEvaluationView> evaluated = new ArrayList<>();
-        for (ProductView candidate : candidates) {
-            if (candidate.category() != target.category() || excludedIds.contains(candidate.id())
-                    || candidate.availableQuantity() < target.quantity()) {
-                continue;
-            }
-            List<LineSpec> replaced = new ArrayList<>(specs);
-            replaced.set(targetIndex, new LineSpec(candidate.id(), target.quantity()));
-            List<BuildItem> replacedItems = resolveItems(replaced, productsWithCandidates);
-            BuildCompositionPolicy.requireValid(replacedItems);
-            BuildEvaluationView result = evaluateResolved(replaced, targetBudgetVnd, productsWithCandidates);
-            if (result.valid()) {
-                evaluated.add(new AlternativeEvaluationView(toAlternativeProductView(candidate), result));
-            }
-        }
-        Comparator<AlternativeEvaluationView> ranking = alternativeRanking(targetBudgetVnd);
-        return evaluated.stream().sorted(ranking).limit(limit).toList();
-    }
-
-    private BuildEvaluationView evaluateResolved(List<LineSpec> specs, Long targetBudgetVnd,
-                                                 Map<UUID, ProductView> products) {
+    // Shared evaluation of already-batched catalog data; performs no catalog queries.
+    BuildEvaluationView evaluateResolved(List<LineSpec> specs, Long targetBudgetVnd,
+                                        Map<UUID, ProductView> products) {
         List<BuildItem> items = resolveItems(specs, products);
         BuildCompositionPolicy.requireValid(items);
         BuildComposition composition = new BuildComposition(items);
@@ -156,7 +94,7 @@ public final class BuildEvaluationService implements BuildEvaluationUseCase {
                 report, completenessResult.issues(), availabilityIssues);
     }
 
-    private Map<UUID, ProductView> loadProducts(List<LineSpec> specs) {
+    Map<UUID, ProductView> loadProducts(List<LineSpec> specs) {
         if (specs.isEmpty()) {
             return Map.of();
         }
@@ -189,11 +127,11 @@ public final class BuildEvaluationService implements BuildEvaluationUseCase {
         return List.copyOf(lines);
     }
 
-    private static List<LineSpec> toSpecs(List<BuildLine> lines) {
+    static List<LineSpec> toSpecs(List<BuildLine> lines) {
         return immutableLines(lines).stream().map(line -> new LineSpec(line.productId(), line.quantity())).toList();
     }
 
-    private static List<BuildItem> resolveItems(List<LineSpec> specs, Map<UUID, ProductView> products) {
+    static List<BuildItem> resolveItems(List<LineSpec> specs, Map<UUID, ProductView> products) {
         return specs.stream().map(spec -> new BuildItem(spec.productId(), products.get(spec.productId()).category(),
                 spec.quantity())).toList();
     }
@@ -207,25 +145,7 @@ public final class BuildEvaluationService implements BuildEvaluationUseCase {
         return new BuildSnapshot(components);
     }
 
-    private static Comparator<AlternativeEvaluationView> alternativeRanking(Long targetBudgetVnd) {
-        Comparator<AlternativeEvaluationView> byPrice = Comparator
-                .comparingLong((AlternativeEvaluationView value) -> value.evaluation().totalPriceVnd())
-                .thenComparing(value -> value.product().id());
-        if (targetBudgetVnd == null) {
-            return byPrice;
-        }
-        return Comparator
-                .comparing((AlternativeEvaluationView value) -> value.evaluation().totalPriceVnd() > targetBudgetVnd)
-                .thenComparingLong(value -> Math.abs(targetBudgetVnd - value.evaluation().totalPriceVnd()))
-                .thenComparing(byPrice);
-    }
-
-    private static AlternativeProductView toAlternativeProductView(ProductView product) {
-        return new AlternativeProductView(product.id(), product.category(), product.name(), product.unitPriceVnd(),
-                product.availableQuantity());
-    }
-
-    private static void requireBudget(Long targetBudgetVnd) {
+    static void requireBudget(Long targetBudgetVnd) {
         if (targetBudgetVnd != null && targetBudgetVnd < 0) {
             throw new DomainException(BuildErrorCode.BUILD_INVALID_BUDGET,
                     "Target budget must not be negative.", Map.of("targetBudgetVnd", targetBudgetVnd));

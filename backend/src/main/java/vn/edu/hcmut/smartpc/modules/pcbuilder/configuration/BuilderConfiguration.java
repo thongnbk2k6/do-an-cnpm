@@ -37,7 +37,7 @@ public class BuilderConfiguration {
     }
 
     @Bean
-    public BuildEvaluationUseCase buildEvaluationUseCase(ProductCatalogPort catalog,
+    public BuildEvaluationService buildEvaluationUseCase(ProductCatalogPort catalog,
                                                          CheckCompatibilityUseCase compatibility,
                                                          BuildCompletenessEvaluator completeness,
                                                          BuildValidityEvaluator validity) {
@@ -56,10 +56,8 @@ public class BuilderConfiguration {
     @Bean
     public SuggestAlternativesUseCase suggestAlternativesUseCase(PCBuildRepository builds,
                                                                  ProductCatalogPort catalog,
-                                                                 CheckCompatibilityUseCase compatibility,
-                                                                 BuildCompletenessEvaluator completeness,
-                                                                 BuildValidityEvaluator validity) {
-        return new AlternativeSuggestionService(builds, catalog, compatibility, completeness, validity);
+                                                                 BuildEvaluationService evaluation) {
+        return new AlternativeSuggestionService(builds, catalog, evaluation);
     }
 
     @Bean

@@ -12,4 +12,8 @@ public interface RuleSetCachePort {
     void refresh();
 
     boolean ready();
+
+    default void reload() {
+        refresh();
+    }
 }

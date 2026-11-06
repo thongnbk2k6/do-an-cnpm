@@ -63,8 +63,8 @@ public final class MemoryCapacityRule implements CompatibilityRule {
         List<RuleResult> results = new ArrayList<>();
         List<UUID> involved = new ArrayList<>();
         involved.add(mb.productId());
-        int usedSlots = 0;
-        int usedGb = 0;
+        long usedSlots = 0;
+        long usedGb = 0;
 
         for (ComponentView ram : rams) {
             OptionalLong modules = ram.specs().number(MODULES);
@@ -75,11 +75,14 @@ public final class MemoryCapacityRule implements CompatibilityRule {
             if (capacity.isEmpty()) {
                 results.add(RuleResult.missingData(ram.productId(), ram.name(), CAPACITY_GB));
             }
-            if (modules.isPresent() && capacity.isPresent()) {
-                usedSlots += modules.getAsLong() * ram.quantity();
-                usedGb += capacity.getAsLong() * ram.quantity();
-                involved.add(ram.productId());
+            // Known totals are lower bounds even when another specification is missing.
+            if (modules.isPresent()) {
+                usedSlots = Math.addExact(usedSlots, Math.multiplyExact(modules.getAsLong(), ram.quantity()));
             }
+            if (capacity.isPresent()) {
+                usedGb = Math.addExact(usedGb, Math.multiplyExact(capacity.getAsLong(), ram.quantity()));
+            }
+            involved.add(ram.productId());
         }
 
         OptionalLong maxSlots = mb.specs().number(MEMORY_SLOTS);
@@ -91,13 +94,11 @@ public final class MemoryCapacityRule implements CompatibilityRule {
             results.add(RuleResult.missingData(mb.productId(), mb.name(), MAX_MEMORY_GB));
         }
 
-        if (!results.isEmpty()) return results;
-
-        if (usedSlots > maxSlots.getAsLong()) {
+        if (maxSlots.isPresent() && usedSlots > maxSlots.getAsLong()) {
             results.add(RuleResult.violation(involved, 
                     Map.of("detail", "The total number of RAM modules (" + usedSlots + ") exceeds the number of motherboard slots (" + maxSlots.getAsLong() + ")")));
         }
-        if (usedGb > maxGb.getAsLong()) {
+        if (maxGb.isPresent() && usedGb > maxGb.getAsLong()) {
             results.add(RuleResult.violation(involved,
                     Map.of("detail", "The total RAM capacity (" + usedGb + " GB) exceeds the motherboard's maximum supported capacity (" + maxGb.getAsLong() + " GB)")));
         }

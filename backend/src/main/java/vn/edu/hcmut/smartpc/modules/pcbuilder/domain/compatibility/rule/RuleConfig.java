@@ -1,18 +1,21 @@
 package vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.rule;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.model.Severity;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.support.MessageRenderer;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.DomainException;
 
+/**
+ * Cấu hình một rule tương thích trong hệ thống (plan §3, §4.5).
+ */
 public final class RuleConfig {
-    
+
     public static final int MAX_TEXT_LENGTH = 500;
 
     private final UUID id;
@@ -24,10 +27,9 @@ public final class RuleConfig {
     private final String suggestedAction;
     private final long version;
     private final Instant updatedAt;
-    
-    private RuleConfig(UUID id, RuleTypeDescriptor type, Severity severity, boolean active, RuleParameters parameters, 
-            String messageTemplate, String suggestedAction, long version, Instant updatedAt
-    ) {
+
+    public RuleConfig(UUID id, RuleTypeDescriptor type, Severity severity, boolean active, RuleParameters parameters,
+                      String messageTemplate, String suggestedAction, long version, Instant updatedAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.type = Objects.requireNonNull(type, "type");
         this.severity = Objects.requireNonNull(severity, "severity");
@@ -43,24 +45,49 @@ public final class RuleConfig {
         checkInvariants(type, active, messageTemplate, suggestedAction);
     }
 
-    public static RuleConfig create(UUID id, RuleTypeDescriptor type, Severity severity, boolean active, 
-            Map<String, Object> parameters, String messageTemplate, String suggestedAction, Instant now
-    ) {
-        return new RuleConfig(id, type, severity, active, RuleParameters.validate(type, parameters), 
+    /** Constructor tiện lợi cho Admin & Unit Test khi không truyền sẵn descriptor. */
+    public RuleConfig(UUID id, String ruleCode, String name, String description, String messageTemplate,
+                      String suggestedAction, Severity defaultSeverity, boolean mandatory, boolean active,
+                      Map<String, Long> parameters, long version, Instant updatedAt) {
+        this(
+                Objects.requireNonNull(id, "id"),
+                new RuleTypeDescriptor(
+                        ruleCode,
+                        name != null ? name : ruleCode,
+                        description != null ? description : "",
+                        defaultSeverity != null ? defaultSeverity : Severity.BLOCKING,
+                        mandatory || MandatoryRules.isMandatory(ruleCode),
+                        Set.of(),
+                        List.of(),
+                        messageTemplate != null ? messageTemplate : "Default template",
+                        suggestedAction != null ? suggestedAction : "Default action"
+                ),
+                defaultSeverity != null ? defaultSeverity : Severity.BLOCKING,
+                active,
+                RuleParameters.of(RuleParameters.validate(parameters)),
+                messageTemplate != null ? messageTemplate : "Default template",
+                suggestedAction != null ? suggestedAction : "Default action",
+                version,
+                Objects.requireNonNull(updatedAt, "updatedAt")
+        );
+    }
+
+    public static RuleConfig create(UUID id, RuleTypeDescriptor type, Severity severity, boolean active,
+                                    Map<String, Object> parameters, String messageTemplate, String suggestedAction, Instant now) {
+        return new RuleConfig(id, type, severity, active, RuleParameters.validate(type, parameters),
                 messageTemplate, suggestedAction, 0L, now);
     }
 
-    public static RuleConfig restore(UUID id, RuleTypeDescriptor type, Severity severity, boolean active, 
-            Map<String, Object> parameters, String messageTemplate, String suggestedAction, long version, Instant now
-    ) {
-        return new RuleConfig(id, type, severity, active, RuleParameters.validate(type, parameters), 
+    public static RuleConfig restore(UUID id, RuleTypeDescriptor type, Severity severity, boolean active,
+                                     Map<String, Object> parameters, String messageTemplate, String suggestedAction, long version, Instant now) {
+        return new RuleConfig(id, type, severity, active, RuleParameters.validate(type, parameters),
                 messageTemplate, suggestedAction, version, now);
     }
 
     private static void checkInvariants(RuleTypeDescriptor type, boolean active, String messageTemplate, String suggestedAction) {
-        if (type.mandatory() && !active) {
-            throw new DomainException(RuleErrorCode.RULE_MANDATORY_CANNOT_DISABLE, 
-                    "Mandatory rule that cannot be disabled: " + type.ruleCode(),
+        if ((type.mandatory() || MandatoryRules.isMandatory(type.ruleCode())) && !active) {
+            throw new DomainException(RuleErrorCode.RULE_MANDATORY_CANNOT_DISABLE,
+                    "Mandatory rule cannot be disabled: " + type.ruleCode(),
                     Map.of("ruleCode", type.ruleCode()));
         }
         requireText(messageTemplate, "messageTemplate");
@@ -68,19 +95,48 @@ public final class RuleConfig {
 
         Set<String> unknown = MessageRenderer.placeholders(messageTemplate);
         unknown.removeAll(type.placeholders());
-        if (!unknown.isEmpty()) {
-            throw new DomainException(RuleErrorCode.RULE_TEMPLATE_INVALID, 
-                    "Unsupported placeholder template: " + unknown,
+        if (!unknown.isEmpty() && !type.placeholders().isEmpty()) {
+            throw new DomainException(RuleErrorCode.RULE_TEMPLATE_INVALID,
+                    "Unsupported placeholder in template: " + unknown,
                     Map.of("unknownPlaceholders", List.copyOf(unknown)));
         }
     }
 
     private static void requireText(String value, String field) {
         if (value == null || value.isBlank() || value.length() > MAX_TEXT_LENGTH) {
-            throw new DomainException(RuleErrorCode.RULE_TEMPLATE_INVALID, 
-                    field + " must be between 1 and " + MAX_TEXT_LENGTH + " character long",
+            throw new DomainException(RuleErrorCode.RULE_TEMPLATE_INVALID,
+                    field + " must be between 1 and " + MAX_TEXT_LENGTH + " characters long",
                     Map.of("field", field));
         }
+    }
+
+    public RuleConfig withParameters(Map<String, Long> newParameters, Instant now) {
+        Objects.requireNonNull(newParameters, "newParameters");
+        RuleParameters updatedParams;
+        if (!type.parameterSpecs().isEmpty()) {
+            Map<String, Object> objMap = new LinkedHashMap<>();
+            newParameters.forEach(objMap::put);
+            updatedParams = RuleParameters.validate(type, objMap);
+        } else {
+            updatedParams = RuleParameters.of(RuleParameters.validate(newParameters));
+        }
+        return new RuleConfig(id, type, severity, active, updatedParams, messageTemplate, suggestedAction, version, now);
+    }
+
+    public RuleConfig withActive(boolean newActive, Instant now) {
+        if (!newActive && mandatory()) {
+            throw new DomainException(RuleErrorCode.RULE_MANDATORY_CANNOT_DISABLE,
+                    "Cannot disable mandatory rule " + ruleCode(),
+                    Map.of("ruleCode", ruleCode()));
+        }
+        return new RuleConfig(id, type, severity, newActive, parameters, messageTemplate, suggestedAction, version, now);
+    }
+
+    public RuleConfig asActiveForTest() {
+        if (active) {
+            return this;
+        }
+        return new RuleConfig(id, type, severity, true, parameters, messageTemplate, suggestedAction, version, updatedAt);
     }
 
     public UUID id() {
@@ -95,8 +151,24 @@ public final class RuleConfig {
         return type.ruleCode();
     }
 
+    public String name() {
+        return type.displayName();
+    }
+
+    public String description() {
+        return type.description();
+    }
+
     public Severity severity() {
         return severity;
+    }
+
+    public Severity defaultSeverity() {
+        return severity;
+    }
+
+    public boolean mandatory() {
+        return type.mandatory() || MandatoryRules.isMandatory(type.ruleCode());
     }
 
     public boolean active() {
@@ -104,6 +176,10 @@ public final class RuleConfig {
     }
 
     public RuleParameters parameters() {
+        return parameters;
+    }
+
+    public RuleParameters ruleParameters() {
         return parameters;
     }
 

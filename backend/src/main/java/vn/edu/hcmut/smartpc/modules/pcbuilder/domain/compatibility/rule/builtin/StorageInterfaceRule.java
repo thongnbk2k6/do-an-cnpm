@@ -71,37 +71,34 @@ public final class StorageInterfaceRule implements CompatibilityRule {
         List<UUID> sataIds = new ArrayList<>();
         long m2Count = 0L;
         long sataCount = 0L;
-        boolean specificationsComplete = true;
 
         for (ComponentView storage : storages) {
             Optional<String> form = storage.specs().text(FORM_FACTOR);
             Optional<String> iface = storage.specs().text(INTERFACE);
             if (form.isEmpty()) {
                 results.add(RuleResult.missingData(storage.productId(), storage.name(), FORM_FACTOR));
-                specificationsComplete = false;
                 continue;
             }
             if (iface.isEmpty()) {
                 results.add(RuleResult.missingData(storage.productId(), storage.name(), INTERFACE));
-                specificationsComplete = false;
                 continue;
             }
 
             String storageForm = form.get();
             String storageInterface = iface.get();
             if (FORM_M2.equals(storageForm) && IFACE_PCIE.equals(storageInterface)) {
+                // Physical slot usage is known even when the protocol cannot yet be verified.
+                m2Count += storage.quantity();
+                m2Ids.add(storage.productId());
                 Optional<String> protocol = storage.specs().text(PROTOCOL);
                 if (protocol.isEmpty()) {
                     results.add(RuleResult.missingData(storage.productId(), storage.name(), PROTOCOL));
-                    specificationsComplete = false;
                     continue;
                 }
                 if (!PROTOCOL_NVME.equals(protocol.get())) {
                     results.add(unsupported(storage, storageForm, storageInterface, protocol.get()));
                     continue;
                 }
-                m2Count += storage.quantity();
-                m2Ids.add(storage.productId());
             } else if ((FORM_2_5.equals(storageForm) || FORM_3_5.equals(storageForm))
                     && IFACE_SATA.equals(storageInterface)) {
                 sataCount += storage.quantity();
@@ -111,9 +108,7 @@ public final class StorageInterfaceRule implements CompatibilityRule {
             }
         }
 
-        if (!specificationsComplete) {
-            return results;
-        }
+        // Drives with known interfaces can already exceed capacity despite other missing data.
         Optional<ComponentView> board = snapshot.one(ProductCategory.MOTHERBOARD);
         if (board.isEmpty()) {
             return results;

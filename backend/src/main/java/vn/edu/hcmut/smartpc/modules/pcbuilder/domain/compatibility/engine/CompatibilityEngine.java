@@ -102,7 +102,7 @@ public final class CompatibilityEngine {
         Long cpuMax = numberOf(cpu.get(), SpecKeys.CPU_MAX_SUSTAINED_POWER_W);
 
         Optional<ComponentView> gpu = snapshot.one(ProductCategory.GPU);
-        Long gpuPower = gpu.isPresent() ? numberOf(gpu.get(), SpecKeys.GPU_BOARD_POWER_W) : 0L;
+        Long gpuPower = gpu.isPresent() ? numberOf(gpu.get(), SpecKeys.GPU_BOARD_POWER_W) : Long.valueOf(0L);
 
         try {
             PowerEstimator.Estimate estimate = PowerEstimator.estimate(params.get(PsuWattageRule.PARAM_BASE_LOAD_W), 

@@ -1,6 +1,7 @@
 package vn.edu.hcmut.smartpc.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static vn.edu.hcmut.smartpc.architecture.ArchitectureSupport.CLASSES;
 import static vn.edu.hcmut.smartpc.architecture.ArchitectureSupport.PCBUILDER;
 
@@ -9,6 +10,13 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import org.junit.jupiter.api.Test;
 
 class ModuleBoundaryTest {
+
+    @Test
+    void public_api_does_not_expose_module_internals() {
+        classes().that().resideInAPackage(PCBUILDER + ".api..")
+                .should().onlyDependOnClassesThat().resideInAnyPackage("java..", PCBUILDER + ".api..")
+                .check(CLASSES);
+    }
 
     @Test
     void other_modules_access_pc_builder_only_through_its_api() {

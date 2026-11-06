@@ -6,6 +6,8 @@ import java.util.function.Supplier;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.out.UnitOfWork;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.BuildErrorCode;
@@ -39,5 +41,20 @@ public class UnitOfWorkImpl implements UnitOfWork {
             action.run();
             return null;
         });
+    }
+
+    @Override
+    public void afterCommit(Runnable callback) {
+        Objects.requireNonNull(callback, "callback");
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    callback.run();
+                }
+            });
+        } else {
+            callback.run();
+        }
     }
 }

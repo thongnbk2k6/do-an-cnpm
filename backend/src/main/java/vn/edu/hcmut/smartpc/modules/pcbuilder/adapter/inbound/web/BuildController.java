@@ -37,6 +37,7 @@ import vn.edu.hcmut.smartpc.modules.pcbuilder.adapter.inbound.web.dto.BuildManag
 import vn.edu.hcmut.smartpc.modules.pcbuilder.adapter.inbound.web.dto.EvaluateBuildRequest;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.BuildEvaluationUseCase;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.ManageBuildUseCase;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.SuggestAlternativesUseCase;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.common.model.PageSpec;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.BuildErrorCode;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.DomainException;
@@ -50,10 +51,13 @@ public class BuildController {
 
     private final BuildEvaluationUseCase evaluation;
     private final ManageBuildUseCase management;
+    private final SuggestAlternativesUseCase suggestions;
 
-    public BuildController(BuildEvaluationUseCase evaluation, ManageBuildUseCase management) {
+    public BuildController(BuildEvaluationUseCase evaluation, ManageBuildUseCase management,
+                           SuggestAlternativesUseCase suggestions) {
         this.evaluation = Objects.requireNonNull(evaluation, "evaluation");
         this.management = Objects.requireNonNull(management, "management");
+        this.suggestions = Objects.requireNonNull(suggestions, "suggestions");
     }
 
     /** Guest stateless validation from Phase 3. */
@@ -66,8 +70,8 @@ public class BuildController {
     /** Guest stateless alternatives from Phase 3; retained when saved-build routes are added. */
     @PostMapping("/alternatives")
     public BuildAlternativesResponse alternatives(@Valid @RequestBody BuildAlternativesRequest request) {
-        int limit = request.limit() == null ? 5 : request.limit();
-        return BuildWebMapper.toAlternatives(evaluation.alternatives(BuildWebMapper.toLines(request.lines()),
+        int limit = request.limit() == null ? SuggestAlternativesUseCase.DEFAULT_LIMIT : request.limit();
+        return BuildWebMapper.toAlternatives(suggestions.forCandidateBuild(BuildWebMapper.toLines(request.lines()),
                 request.productId(), request.targetBudgetVnd(), limit));
     }
 
@@ -176,7 +180,7 @@ public class BuildController {
                                                          @PathVariable("buildId") UUID buildId,
                                                          @PathVariable("itemId") UUID itemId,
                                                          @RequestParam(name = "limit", defaultValue = "5") int limit) {
-        return BuildWebMapper.toAlternatives(management.alternatives(customerId(jwt), buildId, itemId, limit));
+        return BuildWebMapper.toAlternatives(suggestions.forSavedBuild(customerId(jwt), buildId, itemId, limit));
     }
 
     private static UUID customerId(Jwt jwt) {

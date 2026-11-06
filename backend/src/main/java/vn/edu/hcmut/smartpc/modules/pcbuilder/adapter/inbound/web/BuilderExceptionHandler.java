@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.DomainException;
 import vn.edu.hcmut.smartpc.shared.web.ApiError;
 
-@RestControllerAdvice(basePackageClasses = BuildController.class)
+@RestControllerAdvice(basePackageClasses = {BuildController.class, AdminRuleController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class BuilderExceptionHandler {
 

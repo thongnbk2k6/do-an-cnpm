@@ -18,12 +18,13 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.BuildLine;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.SuggestAlternativesUseCase;
-import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.SuggestAlternativesUseCase.AlternativeView;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.in.AlternativeEvaluationView;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.builder.port.out.ProductView;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.common.model.PageSpec;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.application.compatibility.port.in.CheckCompatibilityUseCase;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.builder.model.PCBuild;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.builder.service.BuildCompletenessEvaluator;
+import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.builder.service.BuildValidityEvaluator;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.compatibility.model.ProductCategory;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.BuildErrorCode;
 import vn.edu.hcmut.smartpc.modules.pcbuilder.domain.error.DomainException;
@@ -66,8 +67,9 @@ class AlternativeSuggestionServiceTest {
     }
 
     private AlternativeSuggestionService service(CheckCompatibilityUseCase compatibility) {
-        return new AlternativeSuggestionService(repository, new FakeCatalog(storageCatalog()), compatibility,
-                new BuildCompletenessEvaluator());
+        FakeCatalog products = new FakeCatalog(storageCatalog());
+        return new AlternativeSuggestionService(repository, products, new BuildEvaluationService(products, compatibility,
+                new BuildCompletenessEvaluator(), new BuildValidityEvaluator()));
     }
 
     private static List<BuildLine> sixPartLines() {
@@ -75,39 +77,39 @@ class AlternativeSuggestionServiceTest {
                 new BuildLine(id(6), 1), new BuildLine(id(7), 1), new BuildLine(id(8), 1));
     }
 
-    private static List<UUID> ids(List<AlternativeView> views) {
-        return views.stream().map(AlternativeView::productId).toList();
+    private static List<UUID> ids(List<AlternativeEvaluationView> views) {
+        return views.stream().map(view -> view.product().id()).toList();
     }
 
     @Test
-    void fittingSubstitutesComeFirstThenSmallestPriceGap() {
+    void fittingSubstitutesComeFirstThenSmallestBudgetDifference() {
         repository.save(sixPartBuild(OWNER, BUDGET));
 
-        List<AlternativeView> views = service(new CleanCompatibility()).forSavedBuild(OWNER, BUILD, id(6), 10);
+        List<AlternativeEvaluationView> views = service(new CleanCompatibility()).forSavedBuild(OWNER, BUILD, id(6), 10);
 
         assertEquals(List.of(id(14), id(13), id(17)), ids(views));
-        assertEquals(19_000_000L, views.get(0).buildTotalVnd());
-        assertEquals(0L, views.get(0).budgetDifferenceVnd());
-        assertTrue(views.get(0).fullyVerified());
+        assertEquals(19_000_000L, views.get(0).evaluation().totalPriceVnd());
+        assertEquals(0L, views.get(0).evaluation().budgetDifferenceVnd());
+        assertTrue(views.get(0).evaluation().fullyVerified());
     }
 
     @Test
-    void substituteWithMissingDataIsKeptButRankedAfterFullyVerifiedOnes() {
+    void substituteWithMissingDataIsKeptAndRankedByPriceWithoutBudget() {
         repository.save(sixPartBuild(OWNER, null));
 
-        List<AlternativeView> views = service(new MissingDataCompatibility(Set.of(id(14))))
+        List<AlternativeEvaluationView> views = service(new MissingDataCompatibility(Set.of(id(14))))
                 .forSavedBuild(OWNER, BUILD, id(6), 10);
 
-        assertEquals(List.of(id(13), id(17), id(14)), ids(views));
-        assertFalse(views.get(2).fullyVerified());
-        assertNull(views.get(2).budgetDifferenceVnd());
+        assertEquals(List.of(id(13), id(14), id(17)), ids(views));
+        assertFalse(views.get(1).evaluation().fullyVerified());
+        assertNull(views.get(2).evaluation().budgetDifferenceVnd());
     }
 
     @Test
     void substituteThatBreaksCompatibilityIsExcluded() {
         repository.save(sixPartBuild(OWNER, BUDGET));
 
-        List<AlternativeView> views = service(new BlockingCompatibility(Set.of(id(14))))
+        List<AlternativeEvaluationView> views = service(new BlockingCompatibility(Set.of(id(14))))
                 .forSavedBuild(OWNER, BUILD, id(6), 10);
 
         assertEquals(List.of(id(13), id(17)), ids(views));
@@ -117,7 +119,7 @@ class AlternativeSuggestionServiceTest {
     void limitKeepsOnlyTheBestRankedSubstitutes() {
         repository.save(sixPartBuild(OWNER, BUDGET));
 
-        List<AlternativeView> views = service(new CleanCompatibility()).forSavedBuild(OWNER, BUILD, id(6), 1);
+        List<AlternativeEvaluationView> views = service(new CleanCompatibility()).forSavedBuild(OWNER, BUILD, id(6), 1);
 
         assertEquals(List.of(id(14)), ids(views));
     }
@@ -129,10 +131,10 @@ class AlternativeSuggestionServiceTest {
 
         DomainException low = assertThrows(DomainException.class,
                 () -> service.forSavedBuild(OWNER, BUILD, id(6), 0));
-        assertEquals(BuildErrorCode.VALIDATION_FAILED, low.code());
+        assertEquals(BuildErrorCode.BUILD_COMPOSITION_INVALID, low.code());
         DomainException high = assertThrows(DomainException.class,
                 () -> service.forSavedBuild(OWNER, BUILD, id(6), SuggestAlternativesUseCase.MAX_LIMIT + 1));
-        assertEquals(BuildErrorCode.VALIDATION_FAILED, high.code());
+        assertEquals(BuildErrorCode.BUILD_COMPOSITION_INVALID, high.code());
     }
 
     @Test
@@ -151,7 +153,7 @@ class AlternativeSuggestionServiceTest {
 
     @Test
     void candidateBuildRanksTheSameWayAndIsNotSaved() {
-        List<AlternativeView> views = service(new CleanCompatibility())
+        List<AlternativeEvaluationView> views = service(new CleanCompatibility())
                 .forCandidateBuild(sixPartLines(), id(6), BUDGET, 10);
 
         assertEquals(List.of(id(14), id(13), id(17)), ids(views));
@@ -165,6 +167,6 @@ class AlternativeSuggestionServiceTest {
         DomainException ex = assertThrows(DomainException.class, () -> service.forCandidateBuild(
                 List.of(new BuildLine(id(1), 1)), id(6), null, 10));
 
-        assertEquals(BuildErrorCode.VALIDATION_FAILED, ex.code());
+        assertEquals(BuildErrorCode.BUILD_ITEM_NOT_IN_REQUEST, ex.code());
     }
 }

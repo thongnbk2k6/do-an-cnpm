@@ -140,6 +140,6 @@ class PcBuilderFacadeAdapterTest {
     void demandRowsAreMappedToPublicDto() {
         List<BuildDemandDto> rows = facade(new CleanCompatibility()).getTopSelectedComponents(FROM, TO, 5);
 
-        assertEquals(List.of(new BuildDemandDto(id(1), ProductCategory.CPU, 3L)), rows);
+        assertEquals(List.of(new BuildDemandDto(id(1), "CPU", 3L)), rows);
     }
 }

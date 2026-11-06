@@ -62,7 +62,7 @@ public class PcBuilderFacadeAdapter implements PcBuilderFacade {
     @Override
     public List<BuildDemandDto> getTopSelectedComponents(Instant from, Instant to, int limit) {
         return demand.topSelected(from, to, limit).stream()
-                .map(row -> new BuildDemandDto(row.productId(), row.category(), row.selectionCount()))
+                .map(row -> new BuildDemandDto(row.productId(), row.category().name(), row.selectionCount()))
                 .toList();
     }
 
