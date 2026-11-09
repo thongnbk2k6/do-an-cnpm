@@ -9,6 +9,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CategoryService {
@@ -24,4 +25,21 @@ public class CategoryService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Category code already exists", ex);
         }
     }
+    @Transactional
+    public CategoryResponse update(UUID id, UpdateCategoryRequest request) {
+        Category category = categories.findById(id).orElseThrow(CategoryService::notFound);
+        category.setName(request.name().trim());
+        return CategoryResponse.from(category);
+    }
+    @Transactional
+    public void delete(UUID id) {
+        Category category = categories.findById(id).orElseThrow(CategoryService::notFound);
+        try {
+            categories.delete(category);
+            categories.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Không thể xóa danh mục đang có sản phẩm", ex);
+        }
+    }
+    private static ResponseStatusException notFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy danh mục"); }
 }

@@ -1,0 +1,118 @@
+.page {
+  max-width: var(--container-width);
+  margin: 0 auto;
+  padding: var(--spacing-lg) var(--spacing-md) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+/* Banner placeholder (ảnh banner thật sẽ thay sau) */
+.banner {
+  background: var(--color-bg-muted);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: flex-end;
+  padding: var(--spacing-md);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  min-height: 80px;
+  transition: filter 0.15s;
+}
+a.banner:hover { filter: brightness(0.97); }
+
+.hero {
+  display: grid;
+  grid-template-columns: 232px 1fr 232px;
+  gap: var(--spacing-sm);
+}
+.menu { width: auto; }
+.heroMain { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+.slider { flex: 1; min-height: 280px; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: var(--spacing-xs); }
+.dots { display: flex; gap: 6px; }
+.dots span { width: 8px; height: 8px; border-radius: 4px; background: var(--color-border-strong); transition: width 0.2s; }
+.dots .dotActive { width: 20px; background: var(--color-action-primary); }
+.subBanners { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-sm); }
+.subBanners .banner { min-height: 120px; }
+.side { display: grid; grid-template-rows: repeat(3, 1fr); gap: var(--spacing-sm); }
+
+.strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--spacing-sm); }
+.strip .banner { min-height: 100px; }
+
+/* AI box */
+.aiBox {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  background: var(--color-bg-page);
+  border: 1px solid var(--color-action-primary);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+}
+.aiIcon { color: var(--color-action-primary); }
+.aiText { flex: 1; min-width: 220px; }
+.aiForm { display: flex; gap: var(--spacing-sm); align-items: center; flex: 1.4; }
+.aiForm input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  padding: 10px var(--spacing-sm);
+  background: var(--color-bg-subtle);
+  outline: 0;
+}
+.aiForm input:focus { border-color: var(--color-text-primary); background: var(--color-bg-page); }
+
+/* Flash sale */
+.flash {
+  background: var(--color-action-primary);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+  color: var(--color-text-inverse);
+}
+.flashHead { display: flex; align-items: center; gap: var(--spacing-sm); margin-bottom: var(--spacing-md); }
+.flashTitle { font-size: 24px; line-height: 32px; font-weight: 700; font-style: italic; }
+.countdown { display: inline-flex; gap: 4px; align-items: center; }
+.countdown b {
+  background: var(--color-text-primary);
+  color: var(--color-text-inverse);
+  border-radius: var(--radius-sm);
+  padding: 2px 6px;
+  margin-right: 4px;
+}
+.flashMore { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-weight: 500; }
+
+.block {
+  background: var(--color-bg-page);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+}
+.tabs { display: flex; gap: var(--spacing-xs); }
+
+.catGrid { display: grid; grid-template-columns: repeat(11, 1fr); gap: var(--spacing-xs); }
+.catItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) 0;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  text-align: center;
+}
+.catItem:hover { background: var(--color-bg-subtle); color: var(--color-action-primary); }
+
+.news { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--spacing-sm); }
+.newsItem { display: flex; flex-direction: column; gap: var(--spacing-xs); font-weight: 500; }
+.newsItem:hover p { color: var(--color-action-primary); }
+
+@media (max-width: 1100px) {
+  .hero { grid-template-columns: 1fr; }
+  .menu, .side { display: none; }
+  .catGrid { grid-template-columns: repeat(6, 1fr); }
+  .aiBox { flex-wrap: wrap; }
+}
+@media (max-width: 720px) {
+  .strip, .news { grid-template-columns: repeat(2, 1fr); }
+  .aiForm { flex-wrap: wrap; }
+}

@@ -17,4 +17,5 @@ public class Category {
     public UUID getId() { return id; }
     public String getCode() { return code; }
     public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
 }

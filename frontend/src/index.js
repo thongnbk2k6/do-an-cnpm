@@ -1,11 +1,10 @@
-import React from 'react';
-import { createRoot } from 'react-dom/client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import App from './App';
-import '@fortawesome/fontawesome-free/css/all.min.css';
-import './css/main.css';
-import './css/home-responsive.css';
-import './css/toast-message.css';
-import './App.css';
-const queryClient = new QueryClient();
-createRoot(document.getElementById('root')).render(<React.StrictMode><QueryClientProvider client={queryClient}><App /></QueryClientProvider></React.StrictMode>);
+import React from "react";
+import { createRoot } from "react-dom/client";
+import App from "./app/App";
+import "./styles/global.css";
+
+createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);

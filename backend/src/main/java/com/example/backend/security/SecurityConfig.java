@@ -21,7 +21,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                                 "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/products", "/api/v1/products/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/products", "/api/v1/products/*",
+                                "/api/v1/combos", "/api/v1/combos/*").permitAll()
                         .requestMatchers("/api/v1/admin/reports", "/api/v1/admin/reports/**", "/api/v1/admin/staff", "/api/v1/admin/staff/**").hasRole("OWNER")
                         .requestMatchers("/api/v1/admin/**").hasAnyRole("STAFF", "OWNER")
                         .anyRequest().authenticated())

@@ -11,6 +11,7 @@ import com.example.backend.repository.ProductRepository;
 import com.example.backend.repository.UserRepository;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -49,6 +50,33 @@ public class PCBuildService {
     public BuildResponse get(UUID userId, UUID buildId) {
         PCBuild build = findOwnedBuild(userId, buildId);
         return toResponse(build, buildItems.findByBuildId(build.getId()));
+    }
+
+    @Transactional
+    public BuildResponse update(UUID userId, UUID buildId, Map<String, Object> request) {
+        if (!request.containsKey("name") && !request.containsKey("targetBudget")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No build fields supplied");
+        }
+        lockUser(userId);
+        PCBuild build = findOwnedBuild(userId, buildId);
+        String name = build.getName();
+        Long budget = build.getTargetBudget();
+        if (request.containsKey("name")) {
+            Object value = request.get("name");
+            if (value != null && !(value instanceof String)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid build name");
+            name = (String) value;
+        }
+        if (request.containsKey("targetBudget")) {
+            Object value = request.get("targetBudget");
+            if (value != null && !(value instanceof Integer) && !(value instanceof Long)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid target budget");
+            }
+            budget = value == null ? null : ((Number) value).longValue();
+        }
+        validateBuildInfo(name, budget);
+        build.setName(name);
+        build.setTargetBudget(budget);
+        return toResponse(build, buildItems.findByBuildId(buildId));
     }
 
     @Transactional(readOnly = true)

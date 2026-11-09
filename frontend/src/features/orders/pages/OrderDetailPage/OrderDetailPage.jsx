@@ -1,0 +1,168 @@
+import { useState } from "react";
+import { useParams } from "react-router-dom";
+import Icon from "../../../../components/ui/Icon/Icon";
+import Button from "../../../../components/ui/Button/Button";
+import Checkbox from "../../../../components/ui/Checkbox/Checkbox";
+import Modal from "../../../../components/ui/Modal/Modal";
+import { Alert, Card, ProductImage } from "../../../../components/ui/misc/misc";
+import { PageLoader } from "../../../../components/ui/Spinner/Spinner";
+import { useToast } from "../../../../components/ui/Toast/ToastContext";
+import { formatAddress } from "../../../account/components/AddressForm/AddressForm";
+import { formatDateTime, formatVnd, orderCode } from "../../../../utils/format";
+import OrderStatusBadge from "../../components/OrderStatusBadge";
+import { TIMELINE, canCancel, timelineIndex, useCancelOrder, useMyOrder } from "../../hooks/useOrders";
+import { useAllProducts } from "../../../catalog/hooks/useCatalog";
+import styles from "../orders.module.css";
+
+const REASONS = ["Muốn đổi cấu hình / sản phẩm khác", "Tìm được giá tốt hơn", "Đặt nhầm / trùng đơn", "Thời gian giao quá lâu", "Lý do khác"];
+
+/** ORD-02 Chi tiết đơn (Shipping / Cancel modal / Cancelled). */
+export default function OrderDetailPage() {
+  const { data: products = [] } = useAllProducts();
+  const { orderId } = useParams();
+  const { data: order, isLoading } = useMyOrder(orderId);
+  const cancel = useCancelOrder();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState(REASONS[0]);
+  const [note, setNote] = useState("");
+
+  if (isLoading || !order) return <PageLoader />;
+  const step = timelineIndex(order.status);
+  const cancelled = order.status === "CANCELLED";
+  const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+
+  return (
+    <>
+      <div className={styles.detailHead}>
+        <div>
+          <div className={styles.title}>
+            <h1 className="h1">Đơn {orderCode(order)}</h1>
+            <OrderStatusBadge status={order.status} />
+          </div>
+          <p className="body-sm text-secondary">
+            Đặt lúc {formatDateTime(order.createdAt)} · Thanh toán: {order.paymentMethod === "COD" ? "Khi nhận hàng" : order.paymentMethod}
+          </p>
+        </div>
+        <div className={styles.headActions}>
+          <Button variant="secondary" onClick={() => toast.info("Hotline hỗ trợ: 1900.xxxx", { description: `Cung cấp mã đơn ${orderCode(order)} khi liên hệ.` })}>
+            Liên hệ hỗ trợ
+          </Button>
+          <Button variant="ghost" disabled={!canCancel(order.status)} onClick={() => setOpen(true)} title={canCancel(order.status) ? "" : "Đơn đã giao cho đơn vị vận chuyển hoặc đã hủy"}>
+            Hủy đơn
+          </Button>
+        </div>
+      </div>
+
+      {cancelled ? (
+        <Alert tone="error" title="Đơn hàng đã hủy">
+          {order.cancelReason ? `Lý do: ${order.cancelReason}. ` : ""}Nếu bạn đã thanh toán online, tiền sẽ được hoàn trong 3–7 ngày làm việc.
+        </Alert>
+      ) : order.status === "CANCEL_REQUESTED" ? (
+        <Alert tone="warning" title="Đang chờ cửa hàng duyệt yêu cầu hủy">
+          Đơn đang được xử lý nên cần nhân viên xác nhận trước khi hủy.
+        </Alert>
+      ) : (
+        <Card className={styles.tracking}>
+          <div className={styles.trackHead}>
+            <Icon name="truck" size={20} />
+            <h2 className="h3">Theo dõi giao hàng</h2>
+            <span className={styles.carrier}>Mã đơn: {orderCode(order)}</span>
+          </div>
+          <ol className={styles.timeline}>
+            {TIMELINE.map((t, i) => (
+              <li key={t} className={i < step ? styles.done : i === step ? styles.current : ""}>
+                <span className={styles.dot}>{i < step && <Icon name="check" size={14} />}</span>
+                {t}
+                <span className="caption text-tertiary">{i === 0 ? formatDateTime(order.createdAt) : i === step ? "Hiện tại" : ""}</span>
+              </li>
+            ))}
+          </ol>
+          <div className={styles.log}>
+            {formatDateTime(order.createdAt)} – Đơn hàng đã được tạo và xác nhận tự động.
+            {order.status === "PROCESSING" && (
+              <>
+                <br />
+                Cửa hàng đang chuẩn bị hàng và bàn giao cho đơn vị vận chuyển.
+              </>
+            )}
+          </div>
+        </Card>
+      )}
+
+      <div className={styles.grid}>
+        <Card>
+          <h2 className="h3" style={{ marginBottom: 12 }}>
+            Sản phẩm
+          </h2>
+          <div className={styles.items}>
+            {order.items.map((i) => (
+              <div key={i.productId} className={styles.item}>
+                <ProductImage src={products.find((p) => p.id === i.productId)?.imageUrl} productId={i.productId} alt={i.productName} size={36} iconSize={18} />
+                <span>
+                  {i.productName} ×{i.quantity}
+                </span>
+                <strong>{formatVnd(i.unitPrice * i.quantity)}</strong>
+              </div>
+            ))}
+          </div>
+        </Card>
+        <div className={styles.side}>
+          <div className={styles.box}>
+            <strong>Thanh toán</strong>
+            <dl>
+              <dt>Tạm tính</dt>
+              <dd>{formatVnd(subtotal)}</dd>
+              <dt>Phí giao</dt>
+              <dd>Miễn phí</dd>
+              <dt>Tổng</dt>
+              <dd>
+                <strong>{formatVnd(order.total)}</strong>
+              </dd>
+            </dl>
+          </div>
+          <div className={styles.box}>
+            <strong>Giao tới</strong>
+            <span>
+              {order.shippingAddress.recipientName} · {order.shippingAddress.phone}
+            </span>
+            <span className="text-secondary">{formatAddress(order.shippingAddress)}</span>
+          </div>
+          <p className="caption text-tertiary">
+            <Icon name="help" size={14} style={{ display: "inline", verticalAlign: "-3px" }} /> Có vấn đề với đơn? Liên hệ hỗ trợ kèm mã đơn.
+          </p>
+        </div>
+      </div>
+
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={`Hủy đơn ${orderCode(order)}?`}
+        icon="alert"
+        tone="warning"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              Giữ đơn
+            </Button>
+            <Button
+              variant="danger"
+              loading={cancel.isPending}
+              onClick={() => cancel.mutate({ id: order.orderId, reason: reason === "Lý do khác" ? note || reason : reason }, { onSuccess: () => setOpen(false) })}
+            >
+              Xác nhận hủy
+            </Button>
+          </>
+        }
+      >
+        <p>{order.status === "PROCESSING" ? "Đơn đang được xử lý – yêu cầu hủy cần cửa hàng duyệt." : "Đơn sẽ được hủy ngay và sản phẩm hoàn về kho."}</p>
+        <div className={styles.reasons}>
+          {REASONS.map((r) => (
+            <Checkbox key={r} type="radio" name="reason" label={r} checked={reason === r} onChange={() => setReason(r)} />
+          ))}
+        </div>
+        {reason === "Lý do khác" && <textarea className={styles.textarea} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Mô tả lý do..." />}
+      </Modal>
+    </>
+  );
+}

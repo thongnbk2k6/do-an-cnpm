@@ -104,6 +104,17 @@ public class ProductService {
         p.setActive(active);
         return ProductResponse.from(p);
     }
+    @Transactional
+    public void delete(UUID id) {
+        Product product = products.findForUpdate(id).orElseThrow(ProductService::notFound);
+        try {
+            products.delete(product);
+            products.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Không thể xóa sản phẩm đã được sử dụng trong giỏ hàng, đơn hàng, cấu hình hoặc lịch sử kho. Hãy ngừng bán sản phẩm.", ex);
+        }
+    }
     private static ResponseStatusException notFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"); }
     private static ResponseStatusException categoryNotFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"); }
 }

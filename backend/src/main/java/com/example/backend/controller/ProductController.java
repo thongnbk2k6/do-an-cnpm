@@ -29,4 +29,7 @@ public class ProductController {
     public ProductResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateProductRequest request) { return service.update(id, request); }
     @PatchMapping("/admin/products/{id}/status")
     public ProductResponse status(@PathVariable UUID id, @Valid @RequestBody ProductStatusRequest request) { return service.setStatus(id, request.active()); }
+    @DeleteMapping("/admin/products/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable UUID id) { service.delete(id); }
 }
