@@ -1,0 +1,94 @@
+package com.example.backend.service;
+
+import com.example.backend.dto.UserResponse;
+import com.example.backend.dto.admin.*;
+import com.example.backend.dto.product.*;
+import com.example.backend.entity.*;
+import com.example.backend.repository.*;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import java.time.*;
+import java.util.*;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class AdminService {
+    private final ProductRepository products;
+    private final UserRepository users;
+    private final InventoryAdjustmentRepository adjustments;
+    private final CustomerOrderRepository orders;
+    private final PasswordEncoder passwords;
+    private final EntityManager entityManager;
+    public AdminService(ProductRepository products, UserRepository users, InventoryAdjustmentRepository adjustments,
+                        CustomerOrderRepository orders, PasswordEncoder passwords, EntityManager entityManager) {
+        this.products = products; this.users = users; this.adjustments = adjustments; this.orders = orders;
+        this.passwords = passwords; this.entityManager = entityManager;
+    }
+    @Transactional
+    public InventoryAdjustmentResponse adjust(UUID staffId, UUID productId, InventoryAdjustmentRequest request) {
+        if (request.change() == 0) throw bad("Adjustment must not be zero");
+        User staff = users.findById(staffId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        Product product = products.findForUpdate(productId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+        entityManager.refresh(product, LockModeType.PESSIMISTIC_WRITE);
+        int before = product.getQuantity();
+        int after;
+        try { after = Math.addExact(before, request.change()); }
+        catch (ArithmeticException ex) { throw bad("Stock quantity exceeds supported limit"); }
+        if (after < 0) throw bad("Stock cannot be negative");
+        product.setQuantity(after);
+        String reason = request.reason().trim();
+        InventoryAdjustment entry = adjustments.save(new InventoryAdjustment(product, staff, request.change(), before, after, reason));
+        return new InventoryAdjustmentResponse(entry.getId(), productId, request.change(), before, after, reason, entry.getCreatedAt());
+    }
+    @Transactional
+    public UserResponse createStaff(CreateStaffRequest request) {
+        String email = request.email().trim();
+        if (users.existsByEmail(email)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
+        User user = new User(UUID.randomUUID(), email, request.fullName().trim(), passwords.encode(request.password()), Role.STAFF);
+        try { return userResponse(users.saveAndFlush(user)); }
+        catch (DataIntegrityViolationException ex) { throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use", ex); }
+    }
+    @Transactional(readOnly = true)
+    public StaffPageResponse staff(int page, int size) {
+        checkPage(page, size);
+        var result = users.findByRole(Role.STAFF, PageRequest.of(page, size, Sort.by("email").and(Sort.by("id"))));
+        return new StaffPageResponse(result.getContent().stream().map(AdminService::userResponse).toList(), page, size, result.getTotalElements());
+    }
+    @Transactional
+    public UserResponse changeStaffRole(UUID id, Role role) {
+        if (role != Role.CUSTOMER && role != Role.STAFF) throw bad("Staff role must be STAFF or CUSTOMER");
+        User user = users.findForUpdate(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff not found"));
+        if (user.getRole() != Role.STAFF) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff not found");
+        user.setRole(role);
+        return userResponse(user);
+    }
+    @Transactional(readOnly = true)
+    public List<SalesStatusReport> sales(LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) throw bad("Invalid date range");
+        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
+        Instant start = from.atStartOfDay(zone).toInstant();
+        Instant end;
+        try { end = to.plusDays(1).atStartOfDay(zone).toInstant(); }
+        catch (DateTimeException ex) { throw bad("Invalid date range"); }
+        return orders.summarizeByStatus(start, end).stream()
+                .map(row -> new SalesStatusReport((OrderStatus) row[0], ((Number) row[1]).longValue(), ((Number) row[2]).longValue())).toList();
+    }
+    @Transactional(readOnly = true)
+    public ProductPageResponse inventory(int threshold, int page, int size) {
+        if (threshold < 0) throw bad("Threshold must not be negative");
+        checkPage(page, size);
+        var result = products.findByQuantityLessThanEqual(threshold, PageRequest.of(page, size, Sort.by("quantity").and(Sort.by("id"))));
+        return new ProductPageResponse(result.getContent().stream().map(ProductResponse::from).toList(), page, size, result.getTotalElements());
+    }
+    public record SalesStatusReport(OrderStatus status, long orderCount, long orderValue) {}
+    private static UserResponse userResponse(User u) { return new UserResponse(u.getId(), u.getFullName(), u.getEmail(), u.getRole()); }
+    private static void checkPage(int page, int size) { if (page < 0 || size < 1 || size > 100) throw bad("Invalid pagination"); }
+    private static ResponseStatusException bad(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, message); }
+}
