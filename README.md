@@ -1,5 +1,6 @@
 # Smart PC Builder
 
+<<<<<<< HEAD
 Bộ khung dự án nhóm CO3103: React frontend, Spring Boot backend và tài liệu API. Mục tiêu là đặt ranh giới và quy ước để triển khai tiếp, không dựng toàn bộ nghiệp vụ ngay.
 
 **Trạng thái: skeleton; 0/82 API nghiệp vụ được triển khai.**
@@ -89,3 +90,26 @@ Database/migrations, DTO và ID, auth token + guest session, quyền COD/refund,
 ## Quy trình nhóm
 
 Chọn một slice → chốt hợp đồng → code và kiểm thử end-to-end → cập nhật docs → mở PR. PR nêu API IDs, hành vi thay đổi, cách kiểm thử và việc còn thiếu. Không coi bộ khung hoặc mock response là tính năng hoàn thành.
+=======
+## Chạy bằng Docker
+
+Cần Docker Desktop đang chạy. Từ thư mục gốc:
+
+```sh
+docker compose up --build -d
+docker compose ps
+```
+
+Mở http://localhost:3000. Frontend dùng API thật qua nginx tại `/api/`, backend kết nối PostgreSQL qua mạng Docker. Backend cũng có tại http://localhost:8080; PostgreSQL chỉ mở trên localhost cổng 5432. Lần đầu khởi tạo, các file trong `backend/db/init` tạo schema và dữ liệu demo.
+
+Tài khoản demo: `customer@smartpc.vn / Customer@123` và `admin@smartpc.vn / Admin@123`. Mật khẩu database và JWT mặc định chỉ dành cho máy phát triển; có thể đặt `DB_PASSWORD` và `JWT_SECRET` qua biến môi trường trước khi chạy. `JWT_SECRET` phải là chuỗi Base64 giải mã ra ít nhất 32 byte.
+
+```sh
+docker compose logs -f backend
+docker compose down
+```
+
+Dữ liệu được giữ trong Docker volume `postgres_data` khi dừng. Các script SQL chỉ chạy tự động khi volume mới được tạo; nếu dùng database cũ, cần áp dụng các script mới theo thứ tự mà không xóa dữ liệu.
+
+Một số màn hình vẫn chưa có API backend: xem mục “Những gì backend chưa có” trong `frontend/README.md`.
+>>>>>>> sprint1

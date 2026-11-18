@@ -1,0 +1,28 @@
+import { Suspense, useEffect } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import Header from "../Header/Header";
+import Footer from "../Footer/Footer";
+import { PageLoader } from "../../ui/Spinner/Spinner";
+import styles from "./MainLayout.module.css";
+
+/** Layout trang khách hàng: Header + nội dung + Footer. */
+export default function MainLayout() {
+  const { pathname } = useLocation();
+  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  return (
+    <div className={styles.shell}>
+      <Header />
+      <main className={styles.main}>
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+/** Wrapper nội dung trang có container + khoảng cách chuẩn. */
+export function Page({ children, className = "", narrow = false }) {
+  return <div className={`${styles.page} ${narrow ? styles.narrow : ""} ${className}`}>{children}</div>;
+}

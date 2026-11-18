@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import CustomerLayout from './layouts/CustomerLayout.jsx';
 import CheckoutLayout from './layouts/CheckoutLayout.jsx';
@@ -78,3 +79,16 @@ const router = createBrowserRouter([
 export default function App() {
   return <RouterProvider router={router} />;
 }
+=======
+import AppProviders from "./providers";
+import AppRoutes from "./router";
+import RouteErrorBoundary from "./RouteErrorBoundary";
+
+export default function App() {
+  return (
+    <AppProviders>
+      <RouteErrorBoundary><AppRoutes /></RouteErrorBoundary>
+    </AppProviders>
+  );
+}
+>>>>>>> sprint1
