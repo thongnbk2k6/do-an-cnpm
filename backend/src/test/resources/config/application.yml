@@ -1,7 +1,0 @@
-# Spring nạp thêm classpath:/config/application.yml và cho nó ghi đè application.yml chính; file này chỉ có khi chạy test.
-app:
-  security:
-    jwt:
-      secret: test-only-secret-key-that-is-at-least-32-bytes-long
-      access-token-ttl: PT15M
-      refresh-token-ttl: P7D

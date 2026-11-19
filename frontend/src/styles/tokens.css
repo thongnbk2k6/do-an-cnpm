@@ -1,19 +1,3 @@
-<<<<<<< HEAD
-/* Design tokens lấy từ Figma (biến cùng tên với Figma variables). Không hardcode màu/khoảng cách ngoài file này. */
-:root {
-  /* Action */
-  --color-action-primary: #e30019;
-  --color-text-on-action: #ffffff;
-
-  /* Chrome (header đỏ) */
-  --color-chrome-bg: #e30019;
-  --color-chrome-bg-subtle: #ffffff;
-  --color-chrome-button: #be1529;
-  --color-chrome-field: #ffffff;
-  --color-chrome-text: #ffffff;
-  --color-chrome-text-muted: #ffd6da;
-  --color-chrome-border: #f0f0f0;
-=======
 /* Design tokens lấy từ Figma (file website-design, variables) */
 :root {
   /* Brand / action */
@@ -26,7 +10,6 @@
   --color-chrome-button: #be1529;
   --color-chrome-text: #ffffff;
   --color-chrome-field: #ffffff;
->>>>>>> sprint1
   --color-chrome-nav-text: #111111;
   --color-chrome-nav-accent: #e30019;
 
@@ -35,18 +18,6 @@
   --color-text-secondary: #6d6e72;
   --color-text-tertiary: #9a9a9a;
   --color-text-inverse: #ffffff;
-<<<<<<< HEAD
-  --color-icon-default: #111111;
-
-  /* Background */
-  --color-bg-page: #ffffff;
-  --color-bg-subtle: #f3f3f3;
-  --color-bg-muted: #eaeaea;
-  --color-bg-placeholder: #dcdcdc;
-  --color-bg-inverse: #111111;
-
-  /* Border */
-=======
 
   /* Surfaces */
   --color-bg-page: #ffffff;
@@ -57,7 +28,6 @@
   --color-bg-overlay: rgba(17, 17, 17, 0.5);
 
   /* Borders */
->>>>>>> sprint1
   --color-border-default: #e5e5e5;
   --color-border-strong: #cfcfcf;
 
@@ -68,11 +38,8 @@
   --color-status-warning-bg: #fff4e0;
   --color-status-error: #c8102e;
   --color-status-error-bg: #fdecee;
-<<<<<<< HEAD
-=======
   --color-status-info: #1a5fb4;
   --color-status-info-bg: #e8f0fb;
->>>>>>> sprint1
 
   /* Spacing */
   --spacing-2xs: 4px;
@@ -81,10 +48,7 @@
   --spacing-md: 16px;
   --spacing-lg: 24px;
   --spacing-xl: 32px;
-<<<<<<< HEAD
-=======
   --spacing-2xl: 48px;
->>>>>>> sprint1
 
   /* Radius */
   --radius-sm: 4px;
@@ -92,17 +56,6 @@
   --radius-lg: 12px;
   --radius-full: 999px;
 
-<<<<<<< HEAD
-  /* Layout: frame 1440px, lề 120px → nội dung 1200px */
-  --layout-content-width: 1200px;
-  --layout-gutter: 120px;
-
-  --font-family: 'Inter Variable', system-ui, sans-serif;
-}
-
-@media (max-width: 1440px) {
-  :root { --layout-gutter: max(16px, calc((100vw - var(--layout-content-width)) / 2)); }
-=======
   /* Layout */
   --container-width: 1200px;
   --shadow-popover: 0 8px 24px rgba(17, 17, 17, 0.12);
@@ -110,5 +63,4 @@
 
   /* Typography (Inter) */
   --font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
->>>>>>> sprint1
 }
