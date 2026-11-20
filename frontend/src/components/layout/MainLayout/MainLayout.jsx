@@ -8,7 +8,7 @@ import styles from "./MainLayout.module.css";
 /** Layout trang khách hàng: Header + nội dung + Footer. */
 export default function MainLayout() {
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return (
     <div className={styles.shell}>
       <Header />

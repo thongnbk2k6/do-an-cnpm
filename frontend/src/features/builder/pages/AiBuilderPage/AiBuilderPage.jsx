@@ -40,7 +40,9 @@ export default function AiBuilderPage() {
   const endRef = useRef(null);
   const started = useRef(false);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [messages, status]);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, status]);
 
   const push = (m) => setMessages((list) => [...list, { id: Date.now() + Math.random(), ...m }]);
 

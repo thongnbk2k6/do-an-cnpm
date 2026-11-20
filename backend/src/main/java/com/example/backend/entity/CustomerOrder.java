@@ -2,6 +2,7 @@ package com.example.backend.entity;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
+
 @Entity @Table(name = "customer_orders")
 public class CustomerOrder {
     @Id private UUID id;
@@ -16,12 +17,23 @@ public class CustomerOrder {
     @Column(nullable = false, length = 120) private String ward;
     @Column(nullable = false, length = 120) private String province;
     @Column(name = "created_at", nullable = false) private Instant createdAt;
+
     protected CustomerOrder() {}
+
     public CustomerOrder(User user, long total, String recipientName, String phone, String street, String ward, String province) {
-        this.id = UUID.randomUUID(); this.user = user; this.total = total; this.status = OrderStatus.CONFIRMED;
-        this.paymentMethod = "COD"; this.recipientName = recipientName; this.phone = phone; this.street = street;
-        this.ward = ward; this.province = province; this.createdAt = Instant.now();
+        this.id = UUID.randomUUID();
+        this.user = user;
+        this.total = total; 
+        this.status = OrderStatus.CONFIRMED;
+        this.paymentMethod = "COD"; 
+        this.recipientName = recipientName; 
+        this.phone = phone; 
+        this.street = street;
+        this.ward = ward; 
+        this.province = province; 
+        this.createdAt = Instant.now();
     }
+
     public UUID getId() { return id; }
     public OrderStatus getStatus() { return status; }
     public OrderStatus getPreviousStatus() { return previousStatus; }

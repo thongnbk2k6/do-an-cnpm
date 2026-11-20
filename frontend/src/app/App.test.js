@@ -96,6 +96,18 @@ test("AI build tạo cấu hình từ prompt", async () => {
   expect(await screen.findByText("Vì sao chọn vậy?", {}, { timeout: 8000 })).toBeInTheDocument();
 });
 
+test("AI build nhận prompt khi scrollIntoView trả về Promise", async () => {
+  Element.prototype.scrollIntoView.mockResolvedValue(undefined);
+  renderAt("/builder/ai");
+
+  const input = await screen.findByPlaceholderText(/Nhập thêm yêu cầu/);
+  fireEvent.change(input, { target: { value: "PC gaming 25 triệu thích AMD" } });
+  fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
+
+  expect(await screen.findByRole("button", { name: "Xác nhận & tạo build" })).toBeInTheDocument();
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "end" });
+});
+
 test("admin: owner thấy dashboard, đơn hàng, sản phẩm", async () => {
   await loginAs("admin@smartpc.vn", "Admin@123");
   expect(await screen.findByRole("heading", { name: "Dashboard" }, { timeout: 5000 })).toBeInTheDocument();
