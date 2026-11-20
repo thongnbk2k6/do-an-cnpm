@@ -3,6 +3,7 @@ package com.example.backend.service;
 import com.example.backend.dto.cart.CartResponse;
 import com.example.backend.entity.*;
 import com.example.backend.repository.*;
+import java.time.Clock;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -17,8 +18,13 @@ public class CartService {
     private final CartRepository carts;
     private final CartItemRepository items;
     private final ProductRepository products;
-    public CartService(UserRepository users, CartRepository carts, CartItemRepository items, ProductRepository products) {
+    private final InventoryService inventory;
+    private final Clock clock;
+    public CartService(UserRepository users, CartRepository carts, CartItemRepository items, ProductRepository products,
+                       InventoryService inventory, Clock clock) {
         this.users = users; this.carts = carts; this.items = items; this.products = products;
+        this.inventory = inventory;
+        this.clock = clock;
     }
     @Transactional
     public CartResponse get(UUID userId) { return view(getOrCreateLocked(userId)); }
@@ -29,7 +35,7 @@ public class CartService {
         Product product = products.findByIdAndActiveTrue(productId).orElseThrow(CartService::productNotFound);
         CartItem item = items.findByCartIdAndProductId(cart.getId(), productId).orElse(null);
         long newQuantity = (long) quantity + (item == null ? 0 : item.getQuantity());
-        if (newQuantity > product.getQuantity()) throw conflict("Insufficient stock");
+        if (newQuantity > inventory.availableQuantity(product, clock.instant())) throw conflict("Insufficient stock");
         if (item == null) items.save(new CartItem(cart, product, (int) newQuantity));
         else item.setQuantity((int) newQuantity);
         items.flush();
@@ -40,7 +46,10 @@ public class CartService {
         if (quantity < 1) throw badQuantity();
         Cart cart = getOrCreateLocked(userId);
         CartItem item = items.findByCartIdAndProductId(cart.getId(), productId).orElseThrow(CartService::itemNotFound);
-        if (!item.getProduct().isActive() || quantity > item.getProduct().getQuantity()) throw conflict("Product unavailable or insufficient stock");
+        Product product = item.getProduct();
+        if (!product.isActive() || quantity > inventory.availableQuantity(product, clock.instant())) {
+            throw conflict("Product unavailable or insufficient stock");
+        }
         item.setQuantity(quantity);
         items.flush();
         return view(cart);
@@ -60,6 +69,8 @@ public class CartService {
     CartResponse view(Cart cart) {
         List<CartItem> entries = items.findByCartId(cart.getId()).stream()
                 .sorted(Comparator.comparing(i -> i.getProduct().getId())).toList();
+        var reserved = inventory.reservedQuantities(
+                entries.stream().map(item -> item.getProduct().getId()).toList(), clock.instant());
         try {
             long total = 0;
             var result = new java.util.ArrayList<CartResponse.Item>();
@@ -67,8 +78,9 @@ public class CartService {
                 Product p = item.getProduct();
                 long subtotal = Math.multiplyExact(p.getPrice(), (long) item.getQuantity());
                 total = Math.addExact(total, subtotal);
+                int available = inventory.availableQuantity(p, reserved);
                 result.add(new CartResponse.Item(p.getId(), p.getName(), p.getPrice(), item.getQuantity(), subtotal,
-                        p.isActive() && item.getQuantity() <= p.getQuantity(), p.getQuantity()));
+                        p.isActive() && item.getQuantity() <= available, available));
             }
             return new CartResponse(List.copyOf(result), total);
         } catch (ArithmeticException ex) { throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Cart total is too large"); }

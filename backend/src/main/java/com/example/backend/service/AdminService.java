@@ -26,10 +26,15 @@ public class AdminService {
     private final CustomerOrderRepository orders;
     private final PasswordEncoder passwords;
     private final EntityManager entityManager;
+    private final InventoryService inventory;
+    private final Clock clock;
     public AdminService(ProductRepository products, UserRepository users, InventoryAdjustmentRepository adjustments,
-                        CustomerOrderRepository orders, PasswordEncoder passwords, EntityManager entityManager) {
+                        CustomerOrderRepository orders, PasswordEncoder passwords, EntityManager entityManager,
+                        InventoryService inventory, Clock clock) {
         this.products = products; this.users = users; this.adjustments = adjustments; this.orders = orders;
         this.passwords = passwords; this.entityManager = entityManager;
+        this.inventory = inventory;
+        this.clock = clock;
     }
     @Transactional
     public InventoryAdjustmentResponse adjust(UUID staffId, UUID productId, InventoryAdjustmentRequest request) {
@@ -42,6 +47,12 @@ public class AdminService {
         try { after = Math.addExact(before, request.change()); }
         catch (ArithmeticException ex) { throw bad("Stock quantity exceeds supported limit"); }
         if (after < 0) throw bad("Stock cannot be negative");
+        if (request.change() < 0) {
+            long held = inventory.reservedQuantities(List.of(productId), clock.instant()).getOrDefault(productId, 0L);
+            if (after < held) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Stock cannot be lower than reserved quantity");
+            }
+        }
         product.setQuantity(after);
         String reason = request.reason().trim();
         InventoryAdjustment entry = adjustments.save(new InventoryAdjustment(product, staff, request.change(), before, after, reason));

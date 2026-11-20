@@ -6,6 +6,8 @@ import com.example.backend.entity.*;
 import com.example.backend.repository.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.*;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -23,11 +25,15 @@ public class OrderService {
     private final CustomerOrderRepository orders;
     private final OrderItemRepository orderItems;
     private final EntityManager entityManager;
+    private final InventoryService inventory;
+    private final Clock clock;
     public OrderService(CartService cartService, CartItemRepository cartItems, UserRepository users,
                         ProductRepository products, CustomerOrderRepository orders, OrderItemRepository orderItems,
-                        EntityManager entityManager) {
+                        EntityManager entityManager, InventoryService inventory, Clock clock) {
         this.cartService = cartService; this.cartItems = cartItems; this.users = users;
         this.products = products; this.orders = orders; this.orderItems = orderItems; this.entityManager = entityManager;
+        this.inventory = inventory;
+        this.clock = clock;
     }
     @Transactional
     public CartResponse preview(UUID userId) { return cartService.view(cartService.getOrCreateLocked(userId)); }
@@ -38,22 +44,31 @@ public class OrderService {
         List<CartItem> entries = cartItems.findByCartId(cart.getId()).stream()
                 .sorted(Comparator.comparing(i -> i.getProduct().getId())).toList();
         if (entries.isEmpty()) throw CartService.conflict("Cart is empty");
-        var lockedProducts = new ArrayList<Product>();
+        var lockedProducts = new ArrayList<Product>(entries.size());
+        for (CartItem entry : entries) {
+            Product product = products.findForUpdate(entry.getProduct().getId())
+                    .orElseThrow(() -> CartService.conflict("Product is no longer available"));
+            entityManager.refresh(product, LockModeType.PESSIMISTIC_WRITE);
+            lockedProducts.add(product);
+        }
+        Instant now = clock.instant();
+        var reserved = inventory.reservedQuantities(lockedProducts.stream().map(Product::getId).toList(), now);
         long total = 0;
         try {
-            for (CartItem entry : entries) {
-                Product p = products.findForUpdate(entry.getProduct().getId())
-                        .orElseThrow(() -> CartService.conflict("Product is no longer available"));
-                entityManager.refresh(p, LockModeType.PESSIMISTIC_WRITE);
-                if (!p.isActive() || p.getQuantity() < entry.getQuantity()) throw CartService.conflict("Product unavailable or stock changed");
-                total = Math.addExact(total, Math.multiplyExact(p.getPrice(), (long) entry.getQuantity()));
-                lockedProducts.add(p);
+            for (int i = 0; i < entries.size(); i++) {
+                Product product = lockedProducts.get(i);
+                int quantity = entries.get(i).getQuantity();
+                if (!product.isActive() || quantity > inventory.availableQuantity(product, reserved)) {
+                    throw CartService.conflict("Product unavailable or stock changed");
+                }
+                total = Math.addExact(total, Math.multiplyExact(product.getPrice(), (long) quantity));
             }
         } catch (ArithmeticException ex) { throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Order total is too large"); }
         if (total != request.confirmedTotal()) throw CartService.conflict("PRICE_OR_STOCK_CHANGED: review the current cart");
         User user = users.findById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         ShippingAddress a = request.shippingAddress();
-        CustomerOrder order = orders.save(new CustomerOrder(user, total, a.recipientName(), a.phone(), a.street(), a.ward(), a.province()));
+        CustomerOrder order = orders.save(new CustomerOrder(user, total, a.recipientName(), a.phone(), a.street(),
+                a.ward(), a.province(), now));
         var lines = new ArrayList<OrderItem>();
         for (int i = 0; i < entries.size(); i++) {
             Product product = lockedProducts.get(i);

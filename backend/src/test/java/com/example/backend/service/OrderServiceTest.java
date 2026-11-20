@@ -7,15 +7,29 @@ import com.example.backend.dto.order.*;
 import com.example.backend.entity.*;
 import com.example.backend.repository.*;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 class OrderServiceTest {
     @Test
     void rejectsChangedTotalBeforeCreatingOrderOrReducingStock() {
+        assertCheckoutRejected(100L, 0L, "PRICE_OR_STOCK_CHANGED: review the current cart");
+    }
+
+    @Test
+    void rejectsPurchaseWhenRemainingStockIsReserved() {
+        assertCheckoutRejected(200L, 2L, "Product unavailable or stock changed");
+    }
+
+    private void assertCheckoutRejected(long confirmedTotal, long reservedQuantity, String reason) {
         CartService carts = mock(CartService.class);
         CartItemRepository cartItems = mock(CartItemRepository.class);
         UserRepository users = mock(UserRepository.class);
@@ -23,7 +37,9 @@ class OrderServiceTest {
         CustomerOrderRepository orders = mock(CustomerOrderRepository.class);
         OrderItemRepository orderItems = mock(OrderItemRepository.class);
         EntityManager entityManager = mock(EntityManager.class);
-        OrderService service = new OrderService(carts, cartItems, users, products, orders, orderItems, entityManager);
+        Instant now = Instant.parse("2026-11-20T08:00:00Z");
+        OrderService service = new OrderService(carts, cartItems, users, products, orders, orderItems, entityManager,
+                new InventoryService(orderItems), Clock.fixed(now, ZoneOffset.UTC));
         UUID userId = UUID.randomUUID(), cartId = UUID.randomUUID(), productId = UUID.randomUUID();
         Cart cart = mock(Cart.class);
         CartItem item = mock(CartItem.class);
@@ -38,9 +54,21 @@ class OrderServiceTest {
         when(product.isActive()).thenReturn(true);
         when(product.getQuantity()).thenReturn(2);
         when(product.getPrice()).thenReturn(200L);
-        var request = new PlaceOrderRequest(new ShippingAddress("An", "123", "Street", "Ward", "Province"), "COD", 100L);
+        var reservation = mock(OrderItemRepository.ReservedQuantity.class);
+        when(reservation.getProductId()).thenReturn(productId);
+        when(reservation.getReservedQuantity()).thenReturn(reservedQuantity);
+        when(orderItems.sumReservedByProduct(List.of(productId), OrderStatus.PENDING_PAYMENT, now))
+                .thenReturn(List.of(reservation));
+        var request = new PlaceOrderRequest(
+                new ShippingAddress("An", "123", "Street", "Ward", "Province"), "COD", confirmedTotal);
 
-        assertThrows(ResponseStatusException.class, () -> service.place(userId, request));
+        var error = assertThrows(ResponseStatusException.class, () -> service.place(userId, request));
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals(reason, error.getReason());
+        var calls = inOrder(products, entityManager, orderItems);
+        calls.verify(products).findForUpdate(productId);
+        calls.verify(entityManager).refresh(product, LockModeType.PESSIMISTIC_WRITE);
+        calls.verify(orderItems).sumReservedByProduct(List.of(productId), OrderStatus.PENDING_PAYMENT, now);
         verify(orders, never()).save(any());
         verify(product, never()).setQuantity(anyInt());
         verify(cartItems, never()).deleteAll(any(Iterable.class));

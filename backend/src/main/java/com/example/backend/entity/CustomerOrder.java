@@ -1,6 +1,7 @@
 package com.example.backend.entity;
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity @Table(name = "customer_orders")
@@ -17,10 +18,12 @@ public class CustomerOrder {
     @Column(nullable = false, length = 120) private String ward;
     @Column(nullable = false, length = 120) private String province;
     @Column(name = "created_at", nullable = false) private Instant createdAt;
+    @Column(name = "reserved_until") private Instant reservedUntil;
 
     protected CustomerOrder() {}
 
-    public CustomerOrder(User user, long total, String recipientName, String phone, String street, String ward, String province) {
+    public CustomerOrder(User user, long total, String recipientName, String phone, String street, String ward,
+                         String province, Instant now) {
         this.id = UUID.randomUUID();
         this.user = user;
         this.total = total; 
@@ -31,7 +34,21 @@ public class CustomerOrder {
         this.street = street;
         this.ward = ward; 
         this.province = province; 
-        this.createdAt = Instant.now();
+        this.createdAt = Objects.requireNonNull(now, "createdAt");
+    }
+
+    public static CustomerOrder pendingSepay(User user, long total, String recipientName, String phone,
+            String street, String ward, String province, Instant now, Instant reservedUntil) {
+        CustomerOrder order = new CustomerOrder(user, total, recipientName, phone, street, ward, province, now);
+
+        if (total <= 0 || reservedUntil == null || !reservedUntil.isAfter(order.createdAt)) {
+            throw new IllegalArgumentException("Invalid SePay order amount or reservation deadline");
+        }
+
+        order.paymentMethod = "SEPAY";
+        order.status = OrderStatus.PENDING_PAYMENT;
+        order.reservedUntil = reservedUntil;
+        return order;
     }
 
     public UUID getId() { return id; }
@@ -49,4 +66,5 @@ public class CustomerOrder {
     public void approveCancellation() { status = OrderStatus.CANCELLED; previousStatus = null; }
     public void rejectCancellation() { status = previousStatus; previousStatus = null; }
     public void transitionTo(OrderStatus next) { status = next; }
+    public Instant getReservedUntil() { return reservedUntil; }
 }
