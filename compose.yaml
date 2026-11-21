@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: smartpc
       POSTGRES_PASSWORD: ${DB_PASSWORD:-smartpc_local_password}
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/db/init:/docker-entrypoint-initdb.d:ro
@@ -23,6 +23,12 @@ services:
       DB_USERNAME: smartpc
       DB_PASSWORD: ${DB_PASSWORD:-smartpc_local_password}
       JWT_SECRET: ${JWT_SECRET:-bG9jYWwtZGV2ZWxvcG1lbnQtc2VjcmV0LWNoYW5nZS1tZS0zMi1ieXRlcy1taW5pbXVt}
+      SEPAY_ENABLED: ${SEPAY_ENABLED:-false}
+      SEPAY_MERCHANT_ID: ${SEPAY_MERCHANT_ID:-}
+      SEPAY_MERCHANT_SECRET: ${SEPAY_MERCHANT_SECRET:-}
+      SEPAY_IPN_SECRET: ${SEPAY_IPN_SECRET:-}
+      SEPAY_RETURN_BASE_URL: ${SEPAY_RETURN_BASE_URL:-}
+      SEPAY_RESERVATION_TTL: ${SEPAY_RESERVATION_TTL:-PT15M}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

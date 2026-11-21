@@ -85,11 +85,23 @@ public class Payment {
         return id;
     }
 
+    public UUID getOrderId() {
+        return order.getId();
+    }
+
+    public long getAmount() {
+        return amount;
+    }
+
     public String getProviderReference() {
         return providerReference;
     }
 
     public PaymentStatus getStatus() {
         return status;
+    }
+
+    public boolean isAppliedToOrder() {
+        return appliedToOrder;
     }
 }

@@ -4,7 +4,11 @@ import java.util.TimeZone;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
+import com.example.backend.integration.sepay.SepayProperties;
+
+@EnableConfigurationProperties(SepayProperties.class)
 @SpringBootApplication
 public class BackendApplication {
 

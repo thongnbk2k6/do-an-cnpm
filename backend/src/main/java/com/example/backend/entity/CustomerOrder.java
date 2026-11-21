@@ -19,6 +19,7 @@ public class CustomerOrder {
     @Column(nullable = false, length = 120) private String province;
     @Column(name = "created_at", nullable = false) private Instant createdAt;
     @Column(name = "reserved_until") private Instant reservedUntil;
+    @Column(name = "checkout_key") private UUID checkoutKey;
 
     protected CustomerOrder() {}
 
@@ -38,7 +39,7 @@ public class CustomerOrder {
     }
 
     public static CustomerOrder pendingSepay(User user, long total, String recipientName, String phone,
-            String street, String ward, String province, Instant now, Instant reservedUntil) {
+            String street, String ward, String province, Instant now, Instant reservedUntil, UUID checkoutKey) {
         CustomerOrder order = new CustomerOrder(user, total, recipientName, phone, street, ward, province, now);
 
         if (total <= 0 || reservedUntil == null || !reservedUntil.isAfter(order.createdAt)) {
@@ -48,6 +49,7 @@ public class CustomerOrder {
         order.paymentMethod = "SEPAY";
         order.status = OrderStatus.PENDING_PAYMENT;
         order.reservedUntil = reservedUntil;
+        order.checkoutKey = Objects.requireNonNull(checkoutKey, "checkoutKey");
         return order;
     }
 

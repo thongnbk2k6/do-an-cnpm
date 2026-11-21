@@ -14,6 +14,7 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, UU
     @Query("select o.status, count(o), sum(o.total) from CustomerOrder o where o.createdAt >= :start and o.createdAt < :end group by o.status")
     List<Object[]> summarizeByStatus(@Param("start") Instant start, @Param("end") Instant end);
     Optional<CustomerOrder> findByIdAndUserId(UUID id, UUID userId);
+    Optional<CustomerOrder> findByUserIdAndCheckoutKey(UUID userId, UUID checkoutKey);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from CustomerOrder o where o.id = :id")
     Optional<CustomerOrder> findForUpdate(@Param("id") UUID id);

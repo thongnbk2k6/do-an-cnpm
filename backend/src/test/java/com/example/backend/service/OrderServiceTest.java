@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import com.example.backend.dto.order.*;
 import com.example.backend.entity.*;
+import com.example.backend.integration.sepay.SepayCheckoutSigner;
+import com.example.backend.integration.sepay.SepayProperties;
 import com.example.backend.repository.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -39,7 +41,8 @@ class OrderServiceTest {
         EntityManager entityManager = mock(EntityManager.class);
         Instant now = Instant.parse("2026-11-20T08:00:00Z");
         OrderService service = new OrderService(carts, cartItems, users, products, orders, orderItems, entityManager,
-                new InventoryService(orderItems), Clock.fixed(now, ZoneOffset.UTC));
+                new InventoryService(orderItems), Clock.fixed(now, ZoneOffset.UTC),
+                mock(PaymentRepository.class), mock(SepayProperties.class), mock(SepayCheckoutSigner.class));
         UUID userId = UUID.randomUUID(), cartId = UUID.randomUUID(), productId = UUID.randomUUID();
         Cart cart = mock(Cart.class);
         CartItem item = mock(CartItem.class);
@@ -62,7 +65,7 @@ class OrderServiceTest {
         var request = new PlaceOrderRequest(
                 new ShippingAddress("An", "123", "Street", "Ward", "Province"), "COD", confirmedTotal);
 
-        var error = assertThrows(ResponseStatusException.class, () -> service.place(userId, request));
+        var error = assertThrows(ResponseStatusException.class, () -> service.place(userId, request, null));
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
         assertEquals(reason, error.getReason());
         var calls = inOrder(products, entityManager, orderItems);
@@ -71,6 +74,6 @@ class OrderServiceTest {
         calls.verify(orderItems).sumReservedByProduct(List.of(productId), OrderStatus.PENDING_PAYMENT, now);
         verify(orders, never()).save(any());
         verify(product, never()).setQuantity(anyInt());
-        verify(cartItems, never()).deleteAll(any(Iterable.class));
+        verify(cartItems, never()).deleteAll(any());
     }
 }
