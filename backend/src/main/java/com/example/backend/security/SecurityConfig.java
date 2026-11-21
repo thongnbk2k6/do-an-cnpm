@@ -1,5 +1,6 @@
 package com.example.backend.security;
 
+import com.example.backend.controller.SepayIpnController;
 import com.example.backend.repository.UserRepository;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
@@ -23,6 +24,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                                 "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
+                        .requestMatchers(HttpMethod.POST, SepayIpnController.PATH).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/products", "/api/v1/products/*",
                                 "/api/v1/combos", "/api/v1/combos/*").permitAll()
                         .requestMatchers("/api/v1/admin/reports", "/api/v1/admin/reports/**", "/api/v1/admin/staff", "/api/v1/admin/staff/**").hasRole("OWNER")

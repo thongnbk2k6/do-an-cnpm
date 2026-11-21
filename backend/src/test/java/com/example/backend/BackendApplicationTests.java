@@ -6,7 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.backend.controller.SepayIpnController;
 import com.example.backend.dto.order.PlaceOrderRequest;
 import com.example.backend.dto.order.ShippingAddress;
 import com.example.backend.entity.Category;
@@ -15,6 +19,7 @@ import com.example.backend.entity.OrderItem;
 import com.example.backend.entity.OrderStatus;
 import com.example.backend.entity.Payment;
 import com.example.backend.entity.PaymentStatus;
+import com.example.backend.entity.PaymentType;
 import com.example.backend.entity.Product;
 import com.example.backend.entity.Role;
 import com.example.backend.entity.User;
@@ -32,7 +37,12 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -40,11 +50,14 @@ import org.springframework.web.server.ResponseStatusException;
 		"app.sepay.enabled=true",
 		"app.sepay.merchant-id=fixture-merchant",
 		"app.sepay.merchant-secret=fixture-merchant-secret",
-		"app.sepay.ipn-secret=fixture-ipn-secret",
+		"app.sepay.ipn-secret=" + BackendApplicationTests.IPN_SECRET,
 		"app.sepay.return-base-url=https://shop.example.test",
 		"app.sepay.reservation-ttl=PT15M"
 })
+@AutoConfigureMockMvc
 class BackendApplicationTests {
+
+	static final String IPN_SECRET = "fixture-ipn-secret";
 
 	@Autowired EntityManager entityManager;
 	@Autowired InventoryService inventory;
@@ -52,6 +65,8 @@ class BackendApplicationTests {
 	@Autowired Clock clock;
 	@Autowired CartService carts;
 	@Autowired OrderService orders;
+	@Autowired MockMvc mvc;
+	@Autowired JdbcTemplate jdbc;
 
 	@Test
 	void contextLoads() {
@@ -142,4 +157,140 @@ class BackendApplicationTests {
 		assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
 		assertEquals("Idempotency-Key was already used with different checkout data", error.getReason());
 	}
+
+	@Test
+	void sepayIpnAuthenticatesBeforeReadingAndLimitsThePayload() throws Exception {
+		mvc.perform(get(SepayIpnController.PATH)).andExpect(status().isUnauthorized());
+		mvc.perform(post(SepayIpnController.PATH).contentType(MediaType.APPLICATION_JSON).content("{"))
+				.andExpect(status().isUnauthorized());
+		sendIpn(IPN_SECRET, "{").andExpect(status().isBadRequest());
+		sendIpn(IPN_SECRET, " ".repeat(64 * 1024 + 1)).andExpect(status().isContentTooLarge());
+	}
+
+	@Test
+	@Transactional
+	void sepayIpnAppliesACaptureOnlyOnce() throws Exception {
+		var fixture = pendingSepayOrder(Duration.ofMinutes(15));
+		String event = ipnBody(fixture, "ORDER_PAID", "100000");
+		sendIpn("incorrect-secret", event).andExpect(status().isUnauthorized());
+		assertEquals(PaymentStatus.PENDING, paymentFor(fixture).getStatus());
+
+		sendIpn(IPN_SECRET, event).andExpect(status().isOk());
+		reloadEntities();
+		sendIpn(IPN_SECRET, event).andExpect(status().isOk());
+		reloadEntities();
+
+		assertEquals(OrderStatus.CONFIRMED, entityManager.find(CustomerOrder.class, fixture.orderId()).getStatus());
+		assertEquals(3, entityManager.find(Product.class, fixture.productId()).getQuantity());
+		Payment payment = paymentFor(fixture);
+		assertEquals(PaymentStatus.SUCCESS, payment.getStatus());
+		assertTrue(payment.isAppliedToOrder());
+		assertEquals(fixture.transactionId(), payment.getProviderTransactionId());
+		assertEquals(List.of(payment.getId()), payments.findByOrder_IdOrderByCreatedAtDesc(fixture.orderId())
+				.stream().map(Payment::getId).toList());
+		assertEquals(List.of(), reviewReasons(payment.getId()));
+	}
+
+	@Test
+	@Transactional
+	void sepayIpnRecordsMismatchAndVoidForReview() throws Exception {
+		var fixture = pendingSepayOrder(Duration.ofMinutes(15));
+		String mismatch = ipnBody(fixture, "ORDER_PAID", "99999");
+		sendIpn(IPN_SECRET, mismatch).andExpect(status().isOk());
+		sendIpn(IPN_SECRET, mismatch).andExpect(status().isOk());
+		sendIpn(IPN_SECRET, ipnBody(fixture, "TRANSACTION_VOID", "100000")).andExpect(status().isOk());
+		reloadEntities();
+
+		Payment payment = paymentFor(fixture);
+		assertEquals(PaymentStatus.PENDING, payment.getStatus());
+		assertEquals(OrderStatus.PENDING_PAYMENT, entityManager.find(CustomerOrder.class, fixture.orderId()).getStatus());
+		assertEquals(5, entityManager.find(Product.class, fixture.productId()).getQuantity());
+		assertEquals(List.of("CAPTURE_MISMATCH", "VOID_REQUIRES_REVIEW"), reviewReasons(payment.getId()));
+	}
+
+	@Test
+	@Transactional
+	void sepayIpnRecordsLateCaptureAndCreatesOnePendingRefund() throws Exception {
+		var fixture = pendingSepayOrder(Duration.ofMinutes(-1));
+		String event = ipnBody(fixture, "ORDER_PAID", "100000");
+		sendIpn(IPN_SECRET, event).andExpect(status().isOk());
+		reloadEntities();
+		sendIpn(IPN_SECRET, event).andExpect(status().isOk());
+		reloadEntities();
+
+		assertEquals(OrderStatus.CANCELLED, entityManager.find(CustomerOrder.class, fixture.orderId()).getStatus());
+		assertEquals(5, entityManager.find(Product.class, fixture.productId()).getQuantity());
+		Payment charge = paymentFor(fixture);
+		assertEquals(PaymentStatus.SUCCESS, charge.getStatus());
+		assertFalse(charge.isAppliedToOrder());
+		List<Payment> records = payments.findByOrder_IdOrderByCreatedAtDesc(fixture.orderId());
+		assertEquals(2, records.size());
+		Payment refund = records.getFirst();
+		assertEquals(PaymentType.REFUND, refund.getType());
+		assertEquals(PaymentStatus.PENDING, refund.getStatus());
+		assertEquals(charge.getAmount(), refund.getAmount());
+		assertEquals(charge.getId(), jdbc.queryForObject(
+				"select original_payment_id from payments where id = ?", UUID.class, refund.getId()));
+		assertEquals(List.of("CAPTURE_NOT_APPLIED"), reviewReasons(charge.getId()));
+	}
+
+	private SepayIpnFixture pendingSepayOrder(Duration remaining) {
+		Instant now = clock.instant();
+		String suffix = UUID.randomUUID().toString();
+		var category = new Category(UUID.randomUUID(), "T-" + suffix, "IPN test");
+		var user = new User(UUID.randomUUID(), suffix + "@example.test", "Customer", "test", Role.CUSTOMER);
+		var product = new Product(UUID.randomUUID(), "TEST-" + suffix, "Test Product", "Test",
+				null, 50000L, 5, null, category, Map.of());
+		entityManager.persist(category);
+		entityManager.persist(user);
+		entityManager.persist(product);
+		var order = CustomerOrder.pendingSepay(user, 100000L, "An", "123", "Street", "Ward", "Province",
+				now.minus(Duration.ofMinutes(5)), now.plus(remaining), UUID.randomUUID());
+		entityManager.persist(order);
+		entityManager.persist(new OrderItem(order, product, 2));
+		var payment = Payment.pendingSepay(order, order.getCreatedAt());
+		payments.save(payment);
+		reloadEntities();
+		return new SepayIpnFixture(order.getId(), product.getId(), payment.getProviderReference(),
+				UUID.randomUUID().toString());
+	}
+
+	private void reloadEntities() {
+		entityManager.flush();
+		entityManager.clear();
+	}
+
+	private Payment paymentFor(SepayIpnFixture fixture) {
+		return payments.findByProviderReference(fixture.invoice()).orElseThrow();
+	}
+
+	private List<String> reviewReasons(UUID paymentId) {
+		return jdbc.queryForList("select reason from payment_reviews where payment_id = ? order by reason",
+				String.class, paymentId);
+	}
+
+	private ResultActions sendIpn(String secret, String event) throws Exception {
+		return mvc.perform(post(SepayIpnController.PATH).contentType(MediaType.APPLICATION_JSON)
+				.header("X-Secret-Key", secret).content(event));
+	}
+
+	private static String ipnBody(SepayIpnFixture fixture, String eventType, String transactionAmount) {
+		return """
+				{
+				  "notification_type": "%s",
+				  "order": {
+				    "order_id": "PAY-%s", "order_status": "CAPTURED", "order_currency": "VND",
+				    "order_amount": "100000.00", "order_invoice_number": "%s", "custom_data": []
+				  },
+				  "transaction": {
+				    "id": "%s", "transaction_id": "unused-display-code", "transaction_type": "PAYMENT",
+				    "transaction_status": "APPROVED", "transaction_currency": "VND",
+				    "transaction_amount": "%s", "payment_method": "BANK_TRANSFER"
+				  },
+				  "customer": null
+				}
+				""".formatted(eventType, fixture.orderId(), fixture.invoice(), fixture.transactionId(), transactionAmount);
+	}
+
+	private record SepayIpnFixture(UUID orderId, UUID productId, String invoice, String transactionId) {}
 }

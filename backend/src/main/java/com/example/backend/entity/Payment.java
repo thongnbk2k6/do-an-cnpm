@@ -81,6 +81,39 @@ public class Payment {
         return payment;
     }
 
+    public void recordCapture(String sepayOrderId, String transactionId, boolean applied, Instant now) {
+        if (type != PaymentType.PAYMENT || !"SEPAY".equals(method) || providerTransactionId != null
+                || (applied && status != PaymentStatus.PENDING)) {
+            throw new IllegalStateException("Payment cannot record this capture");
+        }
+        Objects.requireNonNull(sepayOrderId, "providerOrderId");
+        Objects.requireNonNull(transactionId, "providerTransactionId");
+        Objects.requireNonNull(now, "completedAt");
+
+        providerOrderId = sepayOrderId;
+        providerTransactionId = transactionId;
+        appliedToOrder = applied;
+        status = PaymentStatus.SUCCESS;
+        completedAt = now;
+    }
+
+    public static Payment pendingRefund(Payment charge, Instant now) {
+        if (charge.type != PaymentType.PAYMENT || !"SEPAY".equals(charge.method)
+                || charge.status != PaymentStatus.SUCCESS || charge.providerTransactionId == null) {
+            throw new IllegalArgumentException("Refund requires a captured SePay payment");
+        }
+        Payment refund = new Payment();
+        refund.id = UUID.randomUUID();
+        refund.order = charge.order;
+        refund.type = PaymentType.REFUND;
+        refund.method = charge.method;
+        refund.amount = charge.amount;
+        refund.status = PaymentStatus.PENDING;
+        refund.originalPayment = charge;
+        refund.createdAt = Objects.requireNonNull(now, "createdAt");
+        return refund;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -93,8 +126,24 @@ public class Payment {
         return amount;
     }
 
+    public PaymentType getType() {
+        return type;
+    }
+
+    public String getMethod() {
+        return method;
+    }
+
     public String getProviderReference() {
         return providerReference;
+    }
+
+    public String getProviderOrderId() {
+        return providerOrderId;
+    }
+
+    public String getProviderTransactionId() {
+        return providerTransactionId;
     }
 
     public PaymentStatus getStatus() {
