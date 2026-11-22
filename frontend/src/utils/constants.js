@@ -22,11 +22,14 @@ export const EXTRA_MENU = [
 
 /** OrderStatus enum backend -> nhãn + tone của Badge. */
 export const ORDER_STATUS = {
+  PENDING_PAYMENT: { label: "Chờ thanh toán", tone: "warning" },
   CONFIRMED: { label: "Đã xác nhận", tone: "info" },
   PROCESSING: { label: "Đang giao", tone: "warning" },
   ON_HOLD: { label: "Tạm giữ", tone: "neutral" },
   CANCEL_REQUESTED: { label: "Chờ duyệt hủy", tone: "warning" },
   CANCELLED: { label: "Đã hủy", tone: "error" },
+  REFUND_PENDING: { label: "Chờ hoàn tiền", tone: "warning" },
+  REFUNDED: { label: "Đã hoàn tiền", tone: "info" },
   DELIVERED: { label: "Đã giao", tone: "success" },
 };
 

@@ -12,6 +12,7 @@ import { useAllProducts } from "../../../catalog/hooks/useCatalog";
 import { formatAddress } from "../../../account/components/AddressForm/AddressForm";
 import { formatDateTime, formatVnd, orderCode } from "../../../../utils/format";
 import OrderStatusBadge from "../../../orders/components/OrderStatusBadge";
+import { paymentMethodLabel, paymentStatus } from "../../../orders/paymentStatus";
 import { useAdminMutation, useAdminOrder } from "../../hooks/useAdmin";
 import styles from "../../components/admin.module.css";
 
@@ -36,15 +37,17 @@ export default function AdminOrderDetailPage() {
   const stockOf = (id) => products.find((p) => p.id === id)?.availableQuantity;
   const shortage = order.items.filter((i) => (stockOf(i.productId) ?? 0) < 0);
   const actions = TRANSITIONS[order.status] || [];
+  const payment = paymentStatus(order);
+  const usesSepay = order.paymentMethod === "SEPAY";
 
   return (
     <>
       <AdminPageHeader
         title={`Đơn ${orderCode(order)}`}
-        description={`Đặt lúc ${formatDateTime(order.createdAt)} · ${order.paymentMethod}`}
+        description={`Đặt lúc ${formatDateTime(order.createdAt)} · ${paymentMethodLabel(order.paymentMethod)}`}
         actions={
           <>
-            <Badge status={order.paymentMethod === "COD" ? "warning" : "success"}>Thanh toán: {order.paymentMethod === "COD" ? "khi nhận hàng" : "đã xác nhận"}</Badge>
+            <Badge status={payment.tone}>Thanh toán: {payment.label}</Badge>
             <OrderStatusBadge status={order.status} />
           </>
         }
@@ -54,7 +57,7 @@ export default function AdminOrderDetailPage() {
         <Alert
           tone="warning"
           title="Khách yêu cầu hủy đơn"
-          action={
+          action={!usesSepay && (
             <div style={{ display: "flex", gap: 8 }}>
               <Button size="sm" variant="secondary" onClick={() => decide.mutate(false)} loading={decide.isPending}>
                 Từ chối
@@ -63,7 +66,7 @@ export default function AdminOrderDetailPage() {
                 Duyệt hủy
               </Button>
             </div>
-          }
+          )}
         >
           {order.cancelReason ? `Lý do: ${order.cancelReason}` : "Đơn đang xử lý nên cần nhân viên duyệt."}
         </Alert>
@@ -82,7 +85,7 @@ export default function AdminOrderDetailPage() {
                 <tr>
                   <th>Sản phẩm</th>
                   <th>SL</th>
-                  <th>Tồn kho hiện tại</th>
+                  <th>Tồn khả dụng</th>
                   <th className={styles.right}>Giá</th>
                 </tr>
               </thead>
@@ -98,7 +101,7 @@ export default function AdminOrderDetailPage() {
                         </span>
                       </td>
                       <td>{i.quantity}</td>
-                      <td>{stock == null ? "—" : stock > 0 ? <Badge status="success">Đã giữ hàng · còn {stock}</Badge> : <Badge status="warning">Kho còn 0</Badge>}</td>
+                      <td>{stock == null ? "—" : stock > 0 ? stock : <Badge status="warning">Kho còn 0</Badge>}</td>
                       <td className={styles.right}>{formatVnd(i.unitPrice * i.quantity)}</td>
                     </tr>
                   );
@@ -148,9 +151,7 @@ export default function AdminOrderDetailPage() {
                   Mã vận đơn
                 </label>
                 <input id="tracking" className={styles.select} value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="Nhập sau khi bàn giao GHN" />
-                <Button variant="secondary" block onClick={() => setCancelOpen(true)}>
-                  Hủy đơn
-                </Button>
+                {!usesSepay && <Button variant="secondary" block onClick={() => setCancelOpen(true)}>Hủy đơn</Button>}
               </div>
             ) : (
               <p className="body-sm text-secondary">

@@ -81,7 +81,7 @@ function issueTokens(user) {
 }
 
 function currentUser(headers, required = true) {
-  const token = headers.Authorization?.replace("Bearer ", "");
+  const token = (headers.authorization ?? headers.Authorization)?.replace("Bearer ", "");
   const userId = token && db.tokens[token];
   const user = userId && db.users.find((u) => u.id === userId);
   if (!user && required) throw new HttpError(401, "Bạn cần đăng nhập để tiếp tục.", "UNAUTHORIZED");
@@ -423,6 +423,10 @@ on("POST", "/ai/builds", ({ body }) => {
 });
 
 // Checkout + orders
+on("GET", "/checkout/payment-options", ({ headers }) => {
+  currentUser(headers);
+  return { sepay: false };
+});
 on("POST", "/checkout/previews", ({ headers }) => {
   const u = currentUser(headers);
   const cart = cartDto(u.id);

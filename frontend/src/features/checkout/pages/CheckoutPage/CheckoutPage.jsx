@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Icon from "../../../../components/ui/Icon/Icon";
 import Button from "../../../../components/ui/Button/Button";
 import Badge from "../../../../components/ui/Badge/Badge";
@@ -17,22 +17,31 @@ import { CART_KEY, useCart } from "../../../cart/hooks/useCart";
 import { useAddresses, useAddressActions, useProfile } from "../../../account/hooks/useAccount";
 import AddressForm, { EMPTY_ADDRESS, formatAddress, validateAddress } from "../../../account/components/AddressForm/AddressForm";
 import OrderSummary from "../../../cart/components/OrderSummary/OrderSummary";
+import { submitSepayForm } from "../../submitSepayForm";
 import { formatVnd } from "../../../../utils/format";
 import styles from "../../components/Checkout.module.css";
 
 const STEPS = ["Thông tin", "Giao hàng", "Thanh toán", "Xác nhận"];
 
-/** TODO(backend): hiện backend chỉ nhận paymentMethod = "COD" và chưa tính phí giao hàng. */
 const SHIPPING = [
   { id: "STANDARD", label: "Giao tiêu chuẩn", desc: "2–4 ngày làm việc", fee: 0 },
   { id: "EXPRESS", label: "Giao nhanh trong 2 giờ", desc: "Chỉ nội thành TP.HCM · sắp ra mắt", fee: 60000, disabled: true },
   { id: "PICKUP", label: "Nhận tại cửa hàng", desc: "Sẵn hàng sau 1 giờ · sắp ra mắt", fee: 0, disabled: true },
 ];
-const PAYMENTS = [
-  { id: "COD", label: "Thanh toán khi nhận hàng (COD)", desc: "Trả tiền mặt hoặc chuyển khoản khi nhận hàng" },
+const COD_PAYMENT = { id: "COD", label: "Thanh toán khi nhận hàng (COD)", desc: "Trả tiền mặt hoặc chuyển khoản khi nhận hàng" };
+const SEPAY_PAYMENT = { id: "SEPAY", label: "Chuyển khoản QR qua SePay", desc: "Thanh toán trên trang SePay Sandbox" };
+const FUTURE_PAYMENTS = [
   { id: "VNPAY", label: "VNPay (ATM / Visa / QR)", desc: "Sắp ra mắt", disabled: true },
   { id: "MOMO", label: "Ví MoMo", desc: "Sắp ra mắt", disabled: true },
 ];
+
+function isCartConflict(error) {
+  return error.status === 409 && (
+    ["PRICE_CHANGED", "OUT_OF_STOCK"].includes(error.code)
+    || error.message?.startsWith("PRICE_OR_STOCK_CHANGED")
+    || ["Product unavailable or stock changed", "Product is no longer available", "Cart is empty"].includes(error.message)
+  );
+}
 
 function StepCard({ index, step, title, summary, onEdit, children }) {
   const done = step > index;
@@ -81,6 +90,11 @@ export default function CheckoutPage() {
   const profile = USE_MOCK ? mockProfile : user;
   const { data: addresses = [] } = useAddresses(USE_MOCK);
   const { create: createAddress } = useAddressActions();
+  const paymentOptions = useQuery({ queryKey: ["checkout-payment-options"], queryFn: orderApi.paymentOptions });
+  const sepayAvailable = paymentOptions.data?.sepay === true;
+  const payments = [COD_PAYMENT, ...(sepayAvailable ? [SEPAY_PAYMENT] : []), ...FUTURE_PAYMENTS];
+  const [pendingCheckout, setPendingCheckout] = useState(null);
+  const placingRef = useRef(false);
 
   const [step, setStep] = useState(0);
   const [contact, setContact] = useState({ fullName: "", phone: "", email: "" });
@@ -96,6 +110,7 @@ export default function CheckoutPage() {
   const [placeError, setPlaceError] = useState("");
   const [addressErrors, setAddressErrors] = useState({});
   const [checkedAt, setCheckedAt] = useState(null);
+  const paymentLabel = payment === "SEPAY" ? SEPAY_PAYMENT.label : payments.find((option) => option.id === payment)?.label;
 
   useEffect(() => {
     if (profile) setContact((c) => ({ fullName: c.fullName || profile.fullName, phone: c.phone || profile.phone || "", email: profile.email }));
@@ -113,18 +128,6 @@ export default function CheckoutPage() {
 
   const ship = SHIPPING.find((s) => s.id === shipping);
   const address = useMemo(() => (newAddress && !addressId ? newAddress : addresses.find((a) => a.id === addressId)), [newAddress, addressId, addresses]);
-
-  if (isLoading) return <PageLoader />;
-  if (!cart?.items?.length)
-    return (
-      <div className={styles.page}>
-        <Alert tone="info" title="Giỏ hàng trống" action={<Button size="sm" to="/products">Mua sắm</Button>}>
-          Thêm sản phẩm vào giỏ trước khi thanh toán.
-        </Alert>
-      </div>
-    );
-
-  const count = cart.items.reduce((s, i) => s + i.quantity, 0);
 
   const submitContact = () => {
     const e = {};
@@ -152,7 +155,7 @@ export default function CheckoutPage() {
   const revalidate = async () => {
     const preview = await orderApi.preview();
     setCheckedAt(new Date());
-    const before = Object.fromEntries(cart.items.map((i) => [i.productId, i]));
+    const before = Object.fromEntries((cart?.items || []).map((i) => [i.productId, i]));
     const diffs = preview.items
       .map((i) => {
         const b = before[i.productId];
@@ -170,25 +173,99 @@ export default function CheckoutPage() {
   };
 
   const placeOrder = async () => {
+    const recovering = !cart?.items?.length && pendingCheckout;
+    if (placingRef.current || (!recovering && (!agree || !address || confirmedTotal == null))) return;
+
+    const body = recovering ? pendingCheckout.body : {
+      shippingAddress: { recipientName: address.recipientName, phone: address.phone, street: address.street, ward: address.ward, province: address.province },
+      paymentMethod: payment,
+      confirmedTotal,
+    };
+    const isSepay = body.paymentMethod === "SEPAY";
+    const fingerprint = JSON.stringify(body);
+    const previous = pendingCheckout;
+    const retry = isSepay && previous?.fingerprint === fingerprint;
+    if (isSepay && !sepayAvailable && !retry) {
+      setPlaceError("SePay đang tạm thời không khả dụng. Vui lòng chọn lại phương thức thanh toán.");
+      return;
+    }
+
+    placingRef.current = true;
     setPlaceError("");
     setPlacing(true);
     try {
-      if (!(await revalidate())) return;
-      const order = await orderApi.place({
-        shippingAddress: { recipientName: address.recipientName, phone: address.phone, street: address.street, ward: address.ward, province: address.province },
-        paymentMethod: payment,
-        confirmedTotal,
-      });
-      qc.setQueryData(CART_KEY, { items: [], total: 0 });
+      // A replay must reach /orders even if the first request already emptied the cart.
+      if (!retry && !(await revalidate())) return;
+      const checkoutKey = isSepay ? (retry ? previous.key : crypto.randomUUID()) : undefined;
+      if (isSepay && !retry) setPendingCheckout({ body, fingerprint, key: checkoutKey });
+      const order = await orderApi.place(body, checkoutKey);
+      if (!order?.orderId) throw new Error("Chưa nhận được thông tin đơn hàng. Vui lòng thử lại.");
+      setPendingCheckout(null);
+
+      if (!retry || order.checkout) {
+        qc.setQueryData(CART_KEY, { items: [], total: 0 });
+      }
+      qc.invalidateQueries({ queryKey: CART_KEY });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["order", order.orderId] });
+
+      if (order.paymentMethod === "SEPAY") {
+        if (order.checkout) {
+          try {
+            submitSepayForm(order.checkout);
+            return;
+          } catch {
+            navigate(`/checkout/result/${order.orderId}`, {
+              replace: true,
+              state: { handoffFailed: true },
+            });
+            return;
+          }
+        }
+        navigate(`/account/orders/${order.orderId}`, { replace: true });
+        return;
+      }
       navigate(`/checkout/result/${order.orderId}`, { replace: true, state: { order } });
-    } catch (e) {
-      if (e.status === 409) await revalidate();
-      else setPlaceError(e.message);
+    } catch (error) {
+      if (isCartConflict(error)) {
+        if (isSepay) setPendingCheckout(null);
+        try {
+          if (!(await revalidate())) return;
+        } catch {
+          // Keep the checkout error if the follow-up preview also fails.
+        }
+      }
+      if (isSepay && error.status === 503) {
+        qc.invalidateQueries({ queryKey: ["checkout-payment-options"] });
+        setPlaceError("SePay đang tạm thời không khả dụng. Vui lòng thử lại hoặc chọn COD.");
+      } else {
+        setPlaceError(error.message || "Không thể gửi yêu cầu đặt hàng.");
+      }
     } finally {
+      placingRef.current = false;
       setPlacing(false);
     }
   };
+
+  if (isLoading) return <PageLoader />;
+  if (!cart?.items?.length) {
+    return (
+      <div className={styles.page}>
+        {pendingCheckout ? (
+          <Alert tone="warning" title="Chưa nhận được kết quả đặt đơn" action={
+            <Button size="sm" variant="secondary" loading={placing} onClick={placeOrder}>Kiểm tra yêu cầu đặt đơn</Button>
+          }>
+            {placeError}
+          </Alert>
+        ) : (
+          <Alert tone="info" title="Giỏ hàng trống" action={<Button size="sm" to="/products">Mua sắm</Button>}>
+            <Button size="sm" variant="ghost" to="/account/orders">Xem đơn hàng của tôi</Button>
+          </Alert>
+        )}
+      </div>
+    );
+  }
+  const count = cart.items.reduce((s, i) => s + i.quantity, 0);
 
   return (
     <div className={styles.page}>
@@ -203,7 +280,7 @@ export default function CheckoutPage() {
 
       <div className={styles.layout}>
         <div className={styles.steps}>
-          <StepCard index={0} step={step} title="Thông tin người nhận" summary={`${contact.fullName} · ${contact.phone} · ${contact.email}`} onEdit={() => setStep(0)}>
+          <StepCard index={0} step={step} title="Thông tin người nhận" summary={`${contact.fullName} · ${contact.phone} · ${contact.email}`} onEdit={placing ? undefined : () => setStep(0)}>
             <div className={styles.grid2}>
               <Input label="Họ và tên" value={contact.fullName} onChange={(e) => setContact({ ...contact, fullName: e.target.value })} error={contactErr.fullName} required />
               <Input label="Số điện thoại" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} error={contactErr.phone} required />
@@ -219,7 +296,7 @@ export default function CheckoutPage() {
             step={step}
             title="Giao hàng"
             summary={address ? `${formatAddress(address)} · ${ship.label} (${ship.desc.split(" · ")[0]}) · ${ship.fee ? formatVnd(ship.fee) : "Miễn phí"}` : ""}
-            onEdit={() => setStep(1)}
+            onEdit={placing ? undefined : () => setStep(1)}
           >
             <p className={styles.label}>Địa chỉ nhận hàng</p>
             {addresses.map((a) => (
@@ -262,18 +339,18 @@ export default function CheckoutPage() {
             </div>
           </StepCard>
 
-          <StepCard index={2} step={step} title="Phương thức thanh toán" summary={PAYMENTS.find((p) => p.id === payment)?.label} onEdit={() => setStep(2)}>
-            {PAYMENTS.map((p) => (
+          <StepCard index={2} step={step} title="Phương thức thanh toán" summary={paymentLabel} onEdit={placing ? undefined : () => setStep(2)}>
+            {payments.map((p) => (
               <OptionCard key={p.id} name="payment" checked={payment === p.id} disabled={p.disabled} onChange={() => setPayment(p.id)} title={p.label} desc={p.desc} right={<ProductImage size={36} iconSize={18} />} />
             ))}
             <div>
-              <Button onClick={() => setStep(3)}>Tiếp tục: Xác nhận đơn</Button>
+              <Button disabled={payment === "SEPAY" && !sepayAvailable} onClick={() => setStep(3)}>Tiếp tục: Xác nhận đơn</Button>
             </div>
           </StepCard>
 
           <StepCard index={3} step={step} title="Xác nhận đơn hàng">
             {placeError && (
-              <Alert tone="error" title="Đặt hàng không thành công" action={<Button size="sm" variant="secondary" onClick={placeOrder}>Thử lại</Button>}>
+              <Alert tone="error" title="Đặt hàng không thành công" action={<Button size="sm" variant="secondary" loading={placing} onClick={placeOrder}>Thử lại</Button>}>
                 {placeError} Bạn có thể thử lại hoặc đổi phương thức thanh toán.
               </Alert>
             )}
@@ -287,7 +364,7 @@ export default function CheckoutPage() {
                 {address && formatAddress(address)} · {ship.label}
               </dd>
               <dt>Thanh toán</dt>
-              <dd>{PAYMENTS.find((p) => p.id === payment)?.label}</dd>
+              <dd>{paymentLabel}</dd>
             </dl>
             <Alert tone="success">Giá, tồn kho và tương thích sẽ được kiểm tra lại ngay khi bạn bấm đặt hàng.</Alert>
             <Checkbox label="Tôi đồng ý với Điều khoản mua hàng & Chính sách đổi trả" checked={agree} onChange={() => setAgree((a) => !a)} />

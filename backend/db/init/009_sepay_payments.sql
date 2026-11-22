@@ -1,8 +1,8 @@
 BEGIN;
 
 ALTER TABLE customer_orders
-    ADD COLUMN reserved_until TIMESTAMPTZ,
-    ADD COLUMN checkout_key UUID;
+    ADD COLUMN IF NOT EXISTS reserved_until TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS checkout_key UUID;
 
 CREATE INDEX IF NOT EXISTS customer_orders_reservation_idx
     ON customer_orders (status, reserved_until);

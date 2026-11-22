@@ -105,12 +105,13 @@
 .resultIcon { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .resultSuccess { background: var(--color-status-success-bg); color: var(--color-status-success); }
 .resultPending { background: var(--color-status-warning-bg); color: var(--color-status-warning); }
+.resultClosed { background: var(--color-bg-subtle); color: var(--color-text-secondary); }
 .resultCards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-sm); width: 100%; text-align: left; }
 .resultCards > div { background: var(--color-bg-subtle); border-radius: var(--radius-md); padding: var(--spacing-sm) var(--spacing-md); font-size: 14px; color: var(--color-text-secondary); }
 .resultCards strong { display: block; color: var(--color-text-primary); margin-bottom: 4px; }
 .resultLines { width: 100%; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--spacing-xs); font-size: 14px; }
 .resultLines li { display: flex; justify-content: space-between; }
-.resultActions { display: flex; gap: var(--spacing-sm); }
+.resultActions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spacing-sm); }
 
 @media (max-width: 1024px) {
   .layout, .grid2, .resultCards { grid-template-columns: 1fr; }
