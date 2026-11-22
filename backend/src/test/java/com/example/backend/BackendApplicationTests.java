@@ -18,6 +18,7 @@ import com.example.backend.controller.SepayIpnController;
 import com.example.backend.dto.order.PlaceOrderRequest;
 import com.example.backend.dto.order.ShippingAddress;
 import com.example.backend.entity.Category;
+import com.example.backend.entity.Customer;
 import com.example.backend.entity.CustomerOrder;
 import com.example.backend.entity.OrderItem;
 import com.example.backend.entity.OrderStatus;
@@ -97,19 +98,21 @@ class BackendApplicationTests {
 				null, 50000L, 5, null, category, Map.of());
 		entityManager.persist(category);
 		entityManager.persist(user);
+		var customer = new Customer(user, null);
+		entityManager.persist(customer);
 		entityManager.persist(product);
 
-		var active = CustomerOrder.pendingSepay(user, 100000L, "An", "123", "Street", "Ward", "Province",
+		var active = CustomerOrder.pendingSepay(customer, 100000L, "An", "123", "Street", "Ward", "Province",
 				startedAt, now.plusSeconds(60), UUID.randomUUID());
-		var expired = CustomerOrder.pendingSepay(user, 100000L, "An", "123", "Street", "Ward", "Province",
+		var expired = CustomerOrder.pendingSepay(customer, 100000L, "An", "123", "Street", "Ward", "Province",
 				startedAt, now, UUID.randomUUID());
-		var confirmed = new CustomerOrder(user, 50000L, "An", "123", "Street", "Ward", "Province", startedAt);
+		var confirmed = new CustomerOrder(customer, 50000L, "An", "123", "Street", "Ward", "Province", startedAt);
 		entityManager.persist(active);
 		entityManager.persist(expired);
 		entityManager.persist(confirmed);
-		entityManager.persist(new OrderItem(active, product, 2));
-		entityManager.persist(new OrderItem(expired, product, 2));
-		entityManager.persist(new OrderItem(confirmed, product, 1));
+		entityManager.persist(new OrderItem(active, 1, product, 2));
+		entityManager.persist(new OrderItem(expired, 1, product, 2));
+		entityManager.persist(new OrderItem(confirmed, 1, product, 1));
 		var payment = Payment.pendingSepay(active, startedAt);
 		payments.saveAndFlush(payment);
 		entityManager.clear();
@@ -134,6 +137,7 @@ class BackendApplicationTests {
 				null, 50000L, 5, null, category, Map.of());
 		entityManager.persist(category);
 		entityManager.persist(user);
+		entityManager.persist(new Customer(user, null));
 		entityManager.persist(product);
 		entityManager.flush();
 		carts.add(user.getId(), product.getId(), 2);
@@ -363,11 +367,13 @@ class BackendApplicationTests {
 				null, 50000L, 5, null, category, Map.of());
 		entityManager.persist(category);
 		entityManager.persist(user);
+		var customer = new Customer(user, null);
+		entityManager.persist(customer);
 		entityManager.persist(product);
-		var order = CustomerOrder.pendingSepay(user, 100000L, "An", "123", "Street", "Ward", "Province",
+		var order = CustomerOrder.pendingSepay(customer, 100000L, "An", "123", "Street", "Ward", "Province",
 				now.minus(Duration.ofMinutes(5)), now.plus(remaining), UUID.randomUUID());
 		entityManager.persist(order);
-		entityManager.persist(new OrderItem(order, product, 2));
+		entityManager.persist(new OrderItem(order, 1, product, 2));
 		var payment = Payment.pendingSepay(order, order.getCreatedAt());
 		payments.save(payment);
 		reloadEntities();

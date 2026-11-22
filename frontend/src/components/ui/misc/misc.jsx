@@ -1,4 +1,5 @@
 /** Các mảnh UI nhỏ dùng khắp nơi: Breadcrumb, SectionHeader, ImagePlaceholder, EmptyState, Alert, QuantityStepper, Card. */
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../Icon/Icon";
 import styles from "./misc.module.css";
@@ -39,9 +40,12 @@ export function SectionHeader({ title, action, actionTo, children }) {
 export function ProductImage({ src, productId, alt = "", size, height, className = "", iconSize = 32 }) {
   const style = size ? { width: size, height: size } : height ? { height } : undefined;
   const image = src || seedProductImage(productId);
+  // Ảnh chưa được tải lên (404) thì quay về icon giữ chỗ thay vì hiện ảnh vỡ.
+  const [failed, setFailed] = useState(null);
+  const showImage = image && failed !== image;
   return (
     <div className={`${styles.image} ${className}`} style={style}>
-      {image ? <img src={image} alt={alt} /> : <Icon name="image" size={iconSize} />}
+      {showImage ? <img src={image} alt={alt} onError={() => setFailed(image)} /> : <Icon name="image" size={iconSize} />}
     </div>
   );
 }

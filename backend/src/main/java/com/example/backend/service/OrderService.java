@@ -22,31 +22,43 @@ import org.springframework.web.server.ResponseStatusException;
 public class OrderService {
     private final CartService cartService;
     private final CartItemRepository cartItems;
-    private final UserRepository users;
+    private final CustomerRepository customers;
+    private final StaffRepository staff;
     private final ProductRepository products;
     private final CustomerOrderRepository orders;
     private final OrderItemRepository orderItems;
     private final PaymentRepository payments;
+    private final OrderStatusHistoryRepository history;
     private final EntityManager entityManager;
     private final InventoryService inventory;
     private final Clock clock;
     private final SepayProperties sepayProperties;
     private final SepayCheckoutSigner signer;
 
-    public OrderService(CartService cartService, CartItemRepository cartItems, UserRepository users,
+    public OrderService(CartService cartService, CartItemRepository cartItems, CustomerRepository customers,
+                        StaffRepository staff, PaymentRepository payments, OrderStatusHistoryRepository history,
                         ProductRepository products, CustomerOrderRepository orders, OrderItemRepository orderItems,
                         EntityManager entityManager, InventoryService inventory, Clock clock,
-                        PaymentRepository payments, SepayProperties sepayProperties, SepayCheckoutSigner signer) {
-        this.cartService = cartService; this.cartItems = cartItems; this.users = users;
-        this.products = products; this.orders = orders; this.orderItems = orderItems; this.entityManager = entityManager;
+                        SepayProperties sepayProperties, SepayCheckoutSigner signer) {
+        this.cartService = cartService;
+        this.cartItems = cartItems;
+        this.customers = customers;
+        this.staff = staff;
+        this.products = products;
+        this.orders = orders;
+        this.orderItems = orderItems;
         this.payments = payments;
+        this.history = history;
+        this.entityManager = entityManager;
         this.inventory = inventory;
         this.clock = clock;
         this.sepayProperties = sepayProperties;
         this.signer = signer;
     }
+
     @Transactional
     public CartResponse preview(UUID userId) { return cartService.view(cartService.getOrCreateLocked(userId)); }
+
     @Transactional
     public OrderResponse place(UUID userId, PlaceOrderRequest request, UUID checkoutKey) {
         boolean sepay = "SEPAY".equals(request.paymentMethod());
@@ -58,16 +70,16 @@ public class OrderService {
         }
 
         Cart cart = cartService.getOrCreateLocked(userId);
-        // The cart's user lock serializes replay lookup and order creation for this customer.
+        // The customer lock serializes replay lookup and order creation.
         if (sepay) {
-            Optional<CustomerOrder> existing = orders.findByUserIdAndCheckoutKey(userId, checkoutKey);
+            Optional<CustomerOrder> existing = orders.findByCustomerIdAndCheckoutKey(userId, checkoutKey);
             if (existing.isPresent()) {
                 CustomerOrder order = existing.get();
                 if (!request.paymentMethod().equals(order.getPaymentMethod()) || order.getTotal() != request.confirmedTotal()
                         || !shippingOf(order).equals(request.shippingAddress())) {
                     throw CartService.conflict("Idempotency-Key was already used with different checkout data");
                 }
-                return detailResponse(order, orderItems.findByOrderId(order.getId()));
+                return detailResponse(order, orderItems.findByOrderIdOrderByLineNoAsc(order.getId()));
             }
             if (!sepayProperties.enabled()) {
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "SePay checkout is unavailable");
@@ -101,13 +113,12 @@ public class OrderService {
         if (sepay && total <= 0) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "SePay requires a positive amount");
         }
-
-        User user = users.findById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        Customer customer = cart.getCustomer();
         ShippingAddress a = request.shippingAddress();
         CustomerOrder order = orders.save(sepay
-                ? CustomerOrder.pendingSepay(user, total, a.recipientName(), a.phone(), a.street(), a.ward(),
+                ? CustomerOrder.pendingSepay(customer, total, a.recipientName(), a.phone(), a.street(), a.ward(),
                         a.province(), now, now.plus(sepayProperties.reservationTtl()), checkoutKey)
-                : new CustomerOrder(user, total, a.recipientName(), a.phone(), a.street(),
+                : new CustomerOrder(customer, total, a.recipientName(), a.phone(), a.street(),
                         a.ward(), a.province(), now));
         var lines = new ArrayList<OrderItem>(entries.size());
         for (int i = 0; i < entries.size(); i++) {
@@ -116,41 +127,50 @@ public class OrderService {
             if (!sepay) {
                 product.setQuantity(product.getQuantity() - quantity);
             }
-            lines.add(new OrderItem(order, product, quantity));
+            lines.add(new OrderItem(order, i + 1, product, quantity));
         }
         orderItems.saveAll(lines);
+        Payment payment = payments.save(sepay
+                ? Payment.pendingSepay(order, now)
+                : Payment.cashOnDelivery(order, now));
+        history.save(new OrderStatusHistory(order, customer.getUser(), null, order.getStatus()));
         cartItems.deleteAll(entries);
+
         if (!sepay) {
             return toResponse(order, lines);
         }
-
-        Payment payment = payments.save(Payment.pendingSepay(order, now));
         return toResponse(order, lines, payment, signer.sign(order, payment));
     }
+
     @Transactional(readOnly = true)
     public OrderPageResponse list(UUID userId, int page, int size) {
         if (page < 0 || size < 1 || size > 100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid pagination");
-        var result = orders.findByUserId(userId, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by("id"))));
-        return new OrderPageResponse(result.getContent().stream().map(o -> toResponse(o, orderItems.findByOrderId(o.getId()))).toList(), page, size, result.getTotalElements());
+        var result = orders.findByCustomerId(userId, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by("id"))));
+        return new OrderPageResponse(result.getContent().stream().map(this::toResponse).toList(), page, size, result.getTotalElements());
     }
+
     @Transactional(readOnly = true)
     public OrderResponse get(UUID userId, UUID id) {
-        CustomerOrder order = orders.findByIdAndUserId(id, userId).orElseThrow(OrderService::notFound);
-        return detailResponse(order, orderItems.findByOrderId(id));
+        CustomerOrder order = orders.findByIdAndCustomerId(id, userId).orElseThrow(OrderService::notFound);
+        return detailResponse(order, orderItems.findByOrderIdOrderByLineNoAsc(id));
     }
+
     @Transactional(readOnly = true)
     public OrderPageResponse listAdmin(int page, int size) {
         if (page < 0 || size < 1 || size > 100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid pagination");
         var result = orders.findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by("id"))));
-        return new OrderPageResponse(result.getContent().stream().map(o -> toResponse(o, orderItems.findByOrderId(o.getId()))).toList(), page, size, result.getTotalElements());
+        return new OrderPageResponse(result.getContent().stream().map(this::toResponse).toList(), page, size, result.getTotalElements());
     }
+
     @Transactional(readOnly = true)
     public OrderResponse getAdmin(UUID id) {
         CustomerOrder order = orders.findById(id).orElseThrow(OrderService::notFound);
-        return detailResponse(order, orderItems.findByOrderId(id));
+        return detailResponse(order, orderItems.findByOrderIdOrderByLineNoAsc(id));
     }
+    /** Nhân viên chuyển trạng thái; ghi nhận nhân viên xử lý (Processes) và lịch sử trạng thái. */
     @Transactional
-    public OrderResponse updateStatus(UUID id, OrderStatus next) {
+    public OrderResponse updateStatus(UUID staffId, UUID id, OrderStatus next) {
+        Staff actor = findStaff(staffId);
         CustomerOrder order = orders.findForUpdate(id).orElseThrow(OrderService::notFound);
         boolean allowed = switch (order.getStatus()) {
             case CONFIRMED -> next == OrderStatus.PROCESSING || next == OrderStatus.ON_HOLD;
@@ -159,28 +179,31 @@ public class OrderService {
             default -> false;
         };
         if (!allowed) throw CartService.conflict("Invalid order status transition");
-        order.transitionTo(next);
-        return toResponse(order, orderItems.findByOrderId(id));
+        changeStatus(order, actor.getUser(), next);
+        order.assignStaff(actor);
+        return toResponse(order);
     }
     @Transactional
     public OrderResponse requestCancellation(UUID userId, UUID id) {
+        Customer customer = CartService.lockCustomer(customers, userId);
         CustomerOrder order = orders.findOwnedForUpdate(id, userId).orElseThrow(OrderService::notFound);
         if ("SEPAY".equals(order.getPaymentMethod())) {
             throw CartService.conflict("Cần kiểm tra trạng thái thanh toán trước khi hủy đơn SePay.");
         }
         if (!EnumSet.of(OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.ON_HOLD).contains(order.getStatus()))
             throw CartService.conflict("Order cannot be cancelled in its current state");
-        order.requestCancellation();
-        return toResponse(order, orderItems.findByOrderId(id));
+        changeStatus(order, customer.getUser(), OrderStatus.CANCEL_REQUESTED);
+        return toResponse(order);
     }
     @Transactional
-    public OrderResponse decideCancellation(UUID id, boolean approve) {
+    public OrderResponse decideCancellation(UUID staffId, UUID id, boolean approve) {
+        Staff actor = findStaff(staffId);
         CustomerOrder order = orders.findForUpdate(id).orElseThrow(OrderService::notFound);
         if (order.getStatus() != OrderStatus.CANCEL_REQUESTED) throw CartService.conflict("No pending cancellation request");
         if (approve && "SEPAY".equals(order.getPaymentMethod())) {
             throw CartService.conflict("Đơn SePay đã thanh toán cần được cửa hàng xử lý thủ công.");
         }
-        List<OrderItem> lines = orderItems.findByOrderId(id);
+        List<OrderItem> lines = orderItems.findByOrderIdOrderByLineNoAsc(id);
         if (approve) {
             for (OrderItem line : lines.stream().sorted(Comparator.comparing(i -> i.getProduct().getId())).toList()) {
                 Product product = products.findForUpdate(line.getProduct().getId()).orElseThrow(OrderService::notFound);
@@ -188,10 +211,31 @@ public class OrderService {
                 try { product.setQuantity(Math.addExact(product.getQuantity(), line.getQuantity())); }
                 catch (ArithmeticException ex) { throw CartService.conflict("Stock quantity exceeds supported limit"); }
             }
-            order.approveCancellation();
-        } else order.rejectCancellation();
+            changeStatus(order, actor.getUser(), OrderStatus.CANCELLED);
+        } else {
+            // Trạng thái trước yêu cầu hủy được lấy từ lịch sử thay vì lưu trên đơn.
+            OrderStatus previous = history.findFirstByOrderIdAndNewStatusOrderByCreatedAtDesc(id, OrderStatus.CANCEL_REQUESTED)
+                    .map(OrderStatusHistory::getPreviousStatus)
+                    .orElseThrow(() -> CartService.conflict("Cannot determine status before cancellation request"));
+            changeStatus(order, actor.getUser(), previous);
+        }
+        order.assignStaff(actor);
         return toResponse(order, lines);
     }
+
+    private void changeStatus(CustomerOrder order, User actor, OrderStatus next) {
+        OrderStatus previous = order.getStatus();
+        order.transitionTo(next);
+        history.save(new OrderStatusHistory(order, actor, previous, next));
+    }
+    private Staff findStaff(UUID staffId) {
+        return staff.findById(staffId).orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Staff account required"));
+    }
+
+    private OrderResponse toResponse(CustomerOrder o) {
+        return toResponse(o, orderItems.findByOrderIdOrderByLineNoAsc(o.getId()));
+    }
+
     private OrderResponse detailResponse(CustomerOrder order, List<OrderItem> lines) {
         Payment payment = "SEPAY".equals(order.getPaymentMethod())
                 ? payments.findByOrder_IdAndTypeAndStatus(order.getId(), PaymentType.PAYMENT, PaymentStatus.PENDING)

@@ -1,5 +1,6 @@
 package com.example.backend.repository;
 import com.example.backend.entity.OrderItem;
+import com.example.backend.entity.OrderItemId;
 import com.example.backend.entity.OrderStatus;
 
 import java.time.Instant;
@@ -9,7 +10,9 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
+public interface OrderItemRepository extends JpaRepository<OrderItem, OrderItemId> {
+    List<OrderItem> findByOrderIdOrderByLineNoAsc(UUID orderId);
+
     List<OrderItem> findByOrderId(UUID orderId);
 
     interface ReservedQuantity {

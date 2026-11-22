@@ -5,14 +5,14 @@ import static org.mockito.Mockito.*;
 
 import com.example.backend.entity.Cart;
 import com.example.backend.entity.CartItem;
+import com.example.backend.entity.Customer;
 import com.example.backend.entity.OrderStatus;
 import com.example.backend.entity.Product;
-import com.example.backend.entity.User;
 import com.example.backend.repository.CartItemRepository;
 import com.example.backend.repository.CartRepository;
+import com.example.backend.repository.CustomerRepository;
 import com.example.backend.repository.OrderItemRepository;
 import com.example.backend.repository.ProductRepository;
-import com.example.backend.repository.UserRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -26,13 +26,13 @@ import org.springframework.web.server.ResponseStatusException;
 class CartServiceTest {
     @Test
     void readsAndValidatesCartAgainstAvailableStock() {
-        UserRepository users = mock(UserRepository.class);
+        CustomerRepository customers = mock(CustomerRepository.class);
         CartRepository carts = mock(CartRepository.class);
         CartItemRepository items = mock(CartItemRepository.class);
         ProductRepository products = mock(ProductRepository.class);
         OrderItemRepository orderItems = mock(OrderItemRepository.class);
         Instant now = Instant.parse("2026-11-20T08:00:00Z");
-        CartService service = new CartService(users, carts, items, products,
+        CartService service = new CartService(customers, carts, items, products,
                 new InventoryService(orderItems), Clock.fixed(now, ZoneOffset.UTC));
 
         UUID userId = UUID.randomUUID();
@@ -41,8 +41,8 @@ class CartServiceTest {
         Cart cart = mock(Cart.class);
         CartItem item = mock(CartItem.class);
         Product product = mock(Product.class);
-        when(users.findForUpdate(userId)).thenReturn(Optional.of(mock(User.class)));
-        when(carts.findByUserId(userId)).thenReturn(Optional.of(cart));
+        when(customers.findForUpdate(userId)).thenReturn(Optional.of(mock(Customer.class)));
+        when(carts.findByCustomerId(userId)).thenReturn(Optional.of(cart));
         when(cart.getId()).thenReturn(cartId);
         when(items.findByCartId(cartId)).thenReturn(List.of(item));
         when(items.findByCartIdAndProductId(cartId, productId)).thenReturn(Optional.of(item));

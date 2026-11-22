@@ -23,7 +23,7 @@ class ComboServiceTest {
         ComboRepository combos = mock(ComboRepository.class);
         ComboItemRepository items = mock(ComboItemRepository.class);
         CartService cart = mock(CartService.class);
-        ComboService service = new ComboService(combos, items, new CompatibilityService(), cart);
+        ComboService service = new ComboService(combos, items, TestCompatibilityRules.service(), cart);
         Combo combo = new Combo("Gaming", null, "GAMING");
         Product cpu = product("CPU", Map.of("socket", "AM5"));
         Product board = product("MAINBOARD", Map.of("socket", "LGA1700"));
@@ -42,7 +42,7 @@ class ComboServiceTest {
     void calculatesTotalAndReportsUnavailableProduct() {
         ComboRepository combos = mock(ComboRepository.class);
         ComboItemRepository items = mock(ComboItemRepository.class);
-        ComboService service = new ComboService(combos, items, new CompatibilityService(), mock(CartService.class));
+        ComboService service = new ComboService(combos, items, TestCompatibilityRules.service(), mock(CartService.class));
         Combo combo = new Combo("Study", null, "STUDY");
         Product cpu = product("CPU", Map.of());
         when(combos.findByIdAndActiveTrue(combo.getId())).thenReturn(Optional.of(combo));

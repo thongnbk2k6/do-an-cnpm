@@ -3,8 +3,12 @@ package com.example.backend.service;
 import com.example.backend.dto.product.*;
 import com.example.backend.entity.Category;
 import com.example.backend.entity.Product;
+import com.example.backend.entity.SpecDefinition;
+import com.example.backend.entity.SpecDefinitionId;
+import com.example.backend.entity.SpecValueType;
 import com.example.backend.repository.CategoryRepository;
 import com.example.backend.repository.ProductRepository;
+import com.example.backend.repository.SpecDefinitionRepository;
 import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
 import java.util.Locale;
@@ -23,8 +27,9 @@ import org.springframework.web.server.ResponseStatusException;
 public class ProductService {
     private final ProductRepository products;
     private final CategoryRepository categories;
-    public ProductService(ProductRepository products, CategoryRepository categories) {
-        this.products = products; this.categories = categories;
+    private final SpecDefinitionRepository specDefinitions;
+    public ProductService(ProductRepository products, CategoryRepository categories, SpecDefinitionRepository specDefinitions) {
+        this.products = products; this.categories = categories; this.specDefinitions = specDefinitions;
     }
 
     @Transactional(readOnly = true)
@@ -58,7 +63,12 @@ public class ProductService {
                 String term = "%" + keyword.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
                 predicates.add(cb.like(cb.lower(root.get("name")), term, '\\'));
             }
-            if (category != null && !category.isBlank()) predicates.add(cb.equal(cb.upper(root.get("category").get("code")), category.trim().toUpperCase(Locale.ROOT)));
+            if (category != null && !category.isBlank()) {
+                // Cho phép nhiều category cách nhau bằng dấu phẩy, ví dụ nhóm Gear: KEYBOARD,MOUSE,HEADSET.
+                var codes = java.util.Arrays.stream(category.split(",")).map(String::trim).filter(c -> !c.isEmpty())
+                        .map(c -> c.toUpperCase(Locale.ROOT)).toList();
+                if (!codes.isEmpty()) predicates.add(cb.upper(root.get("category").get("code")).in(codes));
+            }
             if (brand != null && !brand.isBlank()) predicates.add(cb.equal(cb.lower(root.get("brand")), brand.trim().toLowerCase(Locale.ROOT)));
             if (minPrice != null) predicates.add(cb.ge(root.get("price"), minPrice));
             if (maxPrice != null) predicates.add(cb.le(root.get("price"), maxPrice));
@@ -78,8 +88,8 @@ public class ProductService {
         if (products.existsBySku(sku)) throw new ResponseStatusException(HttpStatus.CONFLICT, "SKU already exists");
         Category category = categories.findById(request.categoryId()).orElseThrow(ProductService::categoryNotFound);
         Product product = new Product(UUID.randomUUID(), sku, request.name().trim(), request.brand().trim(),
-                request.description(), request.price(), request.quantity(), request.imageUrl(), category,
-                request.specifications() == null ? Map.of() : request.specifications());
+                request.description(), request.price(), request.quantity(), request.imageUrl(), category);
+        applySpecifications(product, request.specifications() == null ? Map.of() : request.specifications());
         try { return ProductResponse.from(products.saveAndFlush(product)); }
         catch (DataIntegrityViolationException ex) { throw new ResponseStatusException(HttpStatus.CONFLICT, "Product could not be created", ex); }
     }
@@ -93,8 +103,13 @@ public class ProductService {
         if (r.description() != null) p.setDescription(r.description());
         if (r.price() != null) p.setPrice(r.price());
         if (r.imageUrl() != null) p.setImageUrl(r.imageUrl());
-        if (r.categoryId() != null) p.setCategory(categories.findById(r.categoryId()).orElseThrow(ProductService::categoryNotFound));
-        if (r.specifications() != null) p.setSpecifications(r.specifications());
+        Map<String, Object> specs = r.specifications();
+        if (r.categoryId() != null && !r.categoryId().equals(p.getCategory().getId())) {
+            // SpecDefinition phụ thuộc category: đổi category thì gán lại thông số theo category mới.
+            if (specs == null) specs = p.getSpecifications();
+            p.setCategory(categories.findById(r.categoryId()).orElseThrow(ProductService::categoryNotFound));
+        }
+        if (specs != null) applySpecifications(p, specs);
         return ProductResponse.from(p);
     }
 
@@ -115,6 +130,24 @@ public class ProductService {
                     "Không thể xóa sản phẩm đã được sử dụng trong giỏ hàng, đơn hàng, cấu hình hoặc lịch sử kho. Hãy ngừng bán sản phẩm.", ex);
         }
     }
+    /**
+     * Gán thông số qua SpecDefinition của category. Key chưa có định nghĩa sẽ được tạo mới với kiểu suy ra từ giá trị
+     * để form quản trị hiện tại vẫn dùng được; giá trị sai kiểu so với định nghĩa đã có trả 400.
+     */
+    private void applySpecifications(Product product, Map<String, Object> specs) {
+        for (String key : specs.keySet()) {
+            if (key == null || !key.matches("[A-Za-z0-9_]{1,60}")) throw bad("Invalid specification key: " + key);
+        }
+        try {
+            product.applySpecifications(specs, key -> specDefinitions
+                    .findById(new SpecDefinitionId(product.getCategory().getId(), key))
+                    .orElseGet(() -> specDefinitions.save(new SpecDefinition(product.getCategory(), key,
+                            SpecValueType.infer(specs.get(key)), null, false))));
+        } catch (IllegalArgumentException ex) {
+            throw bad(ex.getMessage());
+        }
+    }
+    private static ResponseStatusException bad(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, message); }
     private static ResponseStatusException notFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"); }
     private static ResponseStatusException categoryNotFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"); }
 }

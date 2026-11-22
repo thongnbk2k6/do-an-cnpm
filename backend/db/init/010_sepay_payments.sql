@@ -1,45 +1,40 @@
 BEGIN;
 
 ALTER TABLE customer_orders
-    ADD COLUMN IF NOT EXISTS reserved_until TIMESTAMPTZ,
-    ADD COLUMN IF NOT EXISTS checkout_key UUID;
+    ADD COLUMN checkout_key UUID,
+    ADD COLUMN payment_method VARCHAR(10) NOT NULL DEFAULT 'COD'
+        CHECK (payment_method IN ('COD', 'SEPAY'));
 
 CREATE INDEX IF NOT EXISTS customer_orders_reservation_idx
     ON customer_orders (status, reserved_until);
 
-CREATE UNIQUE INDEX IF NOT EXISTS customer_orders_user_checkout_key_uidx
-    ON customer_orders (user_id, checkout_key)
+CREATE UNIQUE INDEX IF NOT EXISTS customer_orders_customer_checkout_key_uidx
+    ON customer_orders (customer_id, checkout_key)
     WHERE checkout_key IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS order_items_product_order_idx
     ON order_items (product_id, order_id);
 
-CREATE TABLE IF NOT EXISTS payments (
-    id UUID PRIMARY KEY,
-    order_id UUID NOT NULL REFERENCES customer_orders(id),
-    type VARCHAR(10) NOT NULL CHECK (type IN ('PAYMENT', 'REFUND')),
-    method VARCHAR(10) NOT NULL CHECK (method IN ('COD', 'SEPAY')),
-    amount BIGINT NOT NULL CHECK (amount >= 0),
-    status VARCHAR(20) NOT NULL
+ALTER TABLE payments
+    ADD COLUMN provider_order_id VARCHAR(128),
+    ADD COLUMN provider_transaction_id VARCHAR(128) UNIQUE,
+    ADD COLUMN provider_terminal_at TIMESTAMPTZ,
+    ADD COLUMN refund_evidence_ref VARCHAR(128),
+    ADD COLUMN refund_confirmed_by UUID REFERENCES users(id),
+    ADD COLUMN applied_to_order BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ADD COLUMN completed_at TIMESTAMPTZ,
+    ADD CONSTRAINT payments_provider_reference_key UNIQUE (provider_reference),
+    ADD CONSTRAINT payments_method_check CHECK (method IN ('COD', 'SEPAY')),
+    ADD CONSTRAINT payments_status_check
         CHECK (status IN ('PENDING', 'SUCCESS', 'FAILED', 'CANCELLED', 'EXPIRED')),
-    original_payment_id UUID REFERENCES payments(id),
-    provider_reference VARCHAR(64) UNIQUE,
-    provider_order_id VARCHAR(128),
-    provider_transaction_id VARCHAR(128) UNIQUE,
-    provider_terminal_at TIMESTAMPTZ,
-    refund_evidence_ref VARCHAR(128),
-    refund_confirmed_by UUID REFERENCES users(id),
-    applied_to_order BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    completed_at TIMESTAMPTZ,
-    CHECK (
+    ADD CONSTRAINT payments_original_payment_check CHECK (
         (type = 'PAYMENT' AND original_payment_id IS NULL)
         OR (type = 'REFUND' AND original_payment_id IS NOT NULL)
     ),
-    CHECK (
+    ADD CONSTRAINT payments_applied_to_order_check CHECK (
         NOT applied_to_order OR (type = 'PAYMENT' AND status = 'SUCCESS')
-    )
-);
+    );
 
 CREATE INDEX IF NOT EXISTS payments_order_idx ON payments (order_id);
 

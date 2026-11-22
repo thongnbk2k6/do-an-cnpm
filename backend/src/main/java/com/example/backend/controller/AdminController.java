@@ -42,7 +42,7 @@ public class AdminController {
     public OrderPageResponse orders(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) { return orders.listAdmin(page, size); }
     @GetMapping("/orders/{id}") public OrderResponse order(@PathVariable UUID id) { return orders.getAdmin(id); }
     @PatchMapping("/orders/{id}/status")
-    public OrderResponse status(@PathVariable UUID id, @Valid @RequestBody OrderStatusRequest request) { return orders.updateStatus(id, request.status()); }
+    public OrderResponse status(@AuthenticationPrincipal UUID staffId, @PathVariable UUID id, @Valid @RequestBody OrderStatusRequest request) { return orders.updateStatus(staffId, id, request.status()); }
     @GetMapping("/reports/sales")
     public List<AdminService.SalesStatusReport> sales(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) { return admin.sales(from, to); }

@@ -14,20 +14,26 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class CartService {
-    private final UserRepository users;
+    private final CustomerRepository customers;
     private final CartRepository carts;
     private final CartItemRepository items;
     private final ProductRepository products;
     private final InventoryService inventory;
     private final Clock clock;
-    public CartService(UserRepository users, CartRepository carts, CartItemRepository items, ProductRepository products,
-                       InventoryService inventory, Clock clock) {
-        this.users = users; this.carts = carts; this.items = items; this.products = products;
+
+    public CartService(CustomerRepository customers, CartRepository carts, CartItemRepository items,
+            ProductRepository products, InventoryService inventory, Clock clock) {
+        this.customers = customers; 
+        this.carts = carts; 
+        this.items = items; 
+        this.products = products;
         this.inventory = inventory;
         this.clock = clock;
     }
+
     @Transactional
     public CartResponse get(UUID userId) { return view(getOrCreateLocked(userId)); }
+
     @Transactional
     public CartResponse add(UUID userId, UUID productId, int quantity) {
         if (quantity < 1) throw badQuantity();
@@ -41,6 +47,7 @@ public class CartService {
         items.flush();
         return view(cart);
     }
+
     @Transactional
     public CartResponse update(UUID userId, UUID productId, int quantity) {
         if (quantity < 1) throw badQuantity();
@@ -54,6 +61,7 @@ public class CartService {
         items.flush();
         return view(cart);
     }
+    
     @Transactional
     public CartResponse remove(UUID userId, UUID productId) {
         Cart cart = getOrCreateLocked(userId);
@@ -62,9 +70,14 @@ public class CartService {
         items.flush();
         return view(cart);
     }
+    /** Chỉ Customer có giỏ hàng; tài khoản Staff/Owner không mua hàng được (403). */
     Cart getOrCreateLocked(UUID userId) {
-        User user = users.findForUpdate(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-        return carts.findByUserId(userId).orElseGet(() -> carts.saveAndFlush(new Cart(user)));
+        Customer customer = lockCustomer(customers, userId);
+        return carts.findByCustomerId(userId).orElseGet(() -> carts.saveAndFlush(new Cart(customer)));
+    }
+    static Customer lockCustomer(CustomerRepository customers, UUID userId) {
+        return customers.findForUpdate(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Only customer accounts can shop"));
     }
     CartResponse view(Cart cart) {
         List<CartItem> entries = items.findByCartId(cart.getId()).stream()

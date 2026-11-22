@@ -1,10 +1,11 @@
 package com.example.backend.repository;
 import com.example.backend.entity.CartItem;
+import com.example.backend.entity.CartItemId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
-public interface CartItemRepository extends JpaRepository<CartItem, UUID> {
+public interface CartItemRepository extends JpaRepository<CartItem, CartItemId> {
     List<CartItem> findByCartId(UUID cartId);
     Optional<CartItem> findByCartIdAndProductId(UUID cartId, UUID productId);
 }

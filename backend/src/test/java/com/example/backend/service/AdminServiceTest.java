@@ -7,7 +7,7 @@ import static org.mockito.Mockito.*;
 import com.example.backend.dto.admin.InventoryAdjustmentRequest;
 import com.example.backend.entity.OrderStatus;
 import com.example.backend.entity.Product;
-import com.example.backend.entity.User;
+import com.example.backend.entity.Staff;
 import com.example.backend.repository.*;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
@@ -35,17 +35,19 @@ class AdminServiceTest {
     private void assertAdjustmentRejected(int change, HttpStatus expectedStatus) {
         ProductRepository products = mock(ProductRepository.class);
         UserRepository users = mock(UserRepository.class);
+        StaffRepository staff = mock(StaffRepository.class);
         InventoryAdjustmentRepository history = mock(InventoryAdjustmentRepository.class);
         CustomerOrderRepository orders = mock(CustomerOrderRepository.class);
         PasswordEncoder passwords = mock(PasswordEncoder.class);
         EntityManager em = mock(EntityManager.class);
         OrderItemRepository orderItems = mock(OrderItemRepository.class);
         Instant now = Instant.parse("2026-11-20T08:00:00Z");
-        AdminService service = new AdminService(products, users, history, orders, passwords, em,
+        AdminService service = new AdminService(products, users, staff, mock(CustomerRepository.class),
+                history, orders, passwords, em,
                 new InventoryService(orderItems), Clock.fixed(now, ZoneOffset.UTC));
         UUID staffId = UUID.randomUUID(), productId = UUID.randomUUID();
         Product product = mock(Product.class);
-        when(users.findById(staffId)).thenReturn(Optional.of(mock(User.class)));
+        when(staff.findById(staffId)).thenReturn(Optional.of(mock(Staff.class)));
         when(products.findForUpdate(productId)).thenReturn(Optional.of(product));
         when(product.getQuantity()).thenReturn(2);
         var reservation = mock(OrderItemRepository.ReservedQuantity.class);

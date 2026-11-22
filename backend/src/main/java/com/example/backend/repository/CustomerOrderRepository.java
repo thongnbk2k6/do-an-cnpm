@@ -11,11 +11,11 @@ import org.springframework.data.repository.query.Param;
 import java.time.Instant;
 import java.util.List;
 public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, UUID> {
-    Page<CustomerOrder> findByUserId(UUID userId, Pageable pageable);
+    Page<CustomerOrder> findByCustomerId(UUID customerId, Pageable pageable);
     @Query("select o.status, count(o), sum(o.total) from CustomerOrder o where o.createdAt >= :start and o.createdAt < :end group by o.status")
     List<Object[]> summarizeByStatus(@Param("start") Instant start, @Param("end") Instant end);
-    Optional<CustomerOrder> findByIdAndUserId(UUID id, UUID userId);
-    Optional<CustomerOrder> findByUserIdAndCheckoutKey(UUID userId, UUID checkoutKey);
+    Optional<CustomerOrder> findByIdAndCustomerId(UUID id, UUID customerId);
+    Optional<CustomerOrder> findByCustomerIdAndCheckoutKey(UUID customerId, UUID checkoutKey);
     @Query("""
             select o.id from CustomerOrder o
             where o.paymentMethod = 'SEPAY' and o.status = :status and o.reservedUntil <= :now
@@ -27,6 +27,6 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, UU
     @Query("select o from CustomerOrder o where o.id = :id")
     Optional<CustomerOrder> findForUpdate(@Param("id") UUID id);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select o from CustomerOrder o where o.id = :id and o.user.id = :userId")
-    Optional<CustomerOrder> findOwnedForUpdate(@Param("id") UUID id, @Param("userId") UUID userId);
+    @Query("select o from CustomerOrder o where o.id = :id and o.customer.id = :customerId")
+    Optional<CustomerOrder> findOwnedForUpdate(@Param("id") UUID id, @Param("customerId") UUID customerId);
 }

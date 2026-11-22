@@ -27,8 +27,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, SepayIpnController.PATH).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/products", "/api/v1/products/*",
                                 "/api/v1/combos", "/api/v1/combos/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ai/constraints", "/api/v1/ai/builds").permitAll()
                         .requestMatchers("/api/v1/admin/reports", "/api/v1/admin/reports/**", "/api/v1/admin/staff", "/api/v1/admin/staff/**").hasRole("OWNER")
                         .requestMatchers("/api/v1/admin/**").hasAnyRole("STAFF", "OWNER")
+                        // Theo EERD chỉ Customer có Cart/Order/PCBuild: tài khoản Staff/Owner không mua hàng được.
+                        .requestMatchers("/api/v1/cart", "/api/v1/cart/**", "/api/v1/checkout/**",
+                                "/api/v1/orders", "/api/v1/orders/**", "/api/v1/builds", "/api/v1/builds/**").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/combos/*/cart").hasRole("CUSTOMER")
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(
                         (request, response, ex) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED)))

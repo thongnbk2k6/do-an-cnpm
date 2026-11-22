@@ -34,6 +34,10 @@ export function specSummary(product) {
     PSU: [s.wattage && `${s.wattage}W`, s.efficiency],
     CASE: [Array.isArray(s.formFactors) ? s.formFactors.join("/") : s.formFactors, s.maxGpuLengthMm && `GPU ≤ ${s.maxGpuLengthMm}mm`],
     COOLER: [s.type, s.heightMm && `${s.heightMm}mm`, s.maxTdpW && `≤ ${s.maxTdpW}W`],
+    MONITOR: [s.sizeInch && `${s.sizeInch}"`, s.resolution, s.refreshHz && `${s.refreshHz}Hz`, s.panel],
+    KEYBOARD: [s.layout, s.switchType, s.connection],
+    MOUSE: [s.dpi && `${s.dpi} DPI`, s.weightG && `${s.weightG}g`, s.connection],
+    HEADSET: [s.connection, s.surround, s.microphone && "Có mic"],
   }[product?.category];
   const list = (parts || Object.values(s).slice(0, 3)).filter((v) => v !== undefined && v !== null && v !== false && v !== "");
   return list.join(" · ");
@@ -73,6 +77,24 @@ export const SPEC_LABELS = {
   interface: "Giao tiếp",
   readMBps: "Đọc (MB/s)",
   writeMBps: "Ghi (MB/s)",
+  rpm: "Tốc độ quay (rpm)",
+  casLatency: "CAS Latency",
+  radiatorMm: "Kích thước rad (mm)",
+  sizeInch: "Kích thước (inch)",
+  resolution: "Độ phân giải",
+  refreshHz: "Tần số quét (Hz)",
+  panel: "Tấm nền",
+  responseMs: "Phản hồi (ms)",
+  layout: "Layout",
+  switchType: "Switch",
+  connection: "Kết nối",
+  rgb: "LED RGB",
+  dpi: "DPI",
+  weightG: "Trọng lượng (g)",
+  sensor: "Cảm biến",
+  driverMm: "Driver (mm)",
+  microphone: "Micro",
+  surround: "Âm thanh",
 };
 
 export function formatSpecValue(value) {

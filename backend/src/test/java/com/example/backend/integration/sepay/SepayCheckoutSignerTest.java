@@ -3,6 +3,7 @@ package com.example.backend.integration.sepay;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.example.backend.entity.Customer;
 import com.example.backend.entity.CustomerOrder;
 import com.example.backend.entity.Payment;
 import com.example.backend.entity.Role;
@@ -74,7 +75,8 @@ class SepayCheckoutSignerTest {
     }
 
     private static CustomerOrder pendingOrder() {
-        var customer = new User(UUID.randomUUID(), "test@example.test", "Test Customer", "fixture", Role.CUSTOMER);
+        var user = new User(UUID.randomUUID(), "test@example.test", "Test Customer", "fixture", Role.CUSTOMER);
+        var customer = new Customer(user, null);
         return CustomerOrder.pendingSepay(customer, 50000, "An", "123", "Street", "Ward", "Province",
                 NOW, NOW.plus(Duration.ofMinutes(15)), UUID.randomUUID());
     }

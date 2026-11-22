@@ -43,7 +43,7 @@ public class SepayAttempts {
 
     @Transactional(readOnly = true)
     public Attempt snapshot(UUID userId, UUID orderId) {
-        CustomerOrder order = orders.findByIdAndUserId(orderId, userId).orElseThrow(SepayAttempts::notFound);
+        CustomerOrder order = orders.findByIdAndCustomerId(orderId, userId).orElseThrow(SepayAttempts::notFound);
         requirePendingOrder(order, clock.instant());
         Payment payment = openPayment(orderId).orElseThrow(SepayAttempts::attemptChanged);
         return new Attempt(orderId, payment.getId(), payment.getProviderReference());

@@ -11,6 +11,7 @@ const HomePage = lazy(() => import("../features/catalog/pages/HomePage/HomePage"
 const ProductListPage = lazy(() => import("../features/catalog/pages/ProductListPage/ProductListPage"));
 const ProductDetailPage = lazy(() => import("../features/catalog/pages/ProductDetailPage/ProductDetailPage"));
 const ComparePage = lazy(() => import("../features/catalog/pages/ComparePage/ComparePage"));
+const PrebuiltPage = lazy(() => import("../features/prebuilt/pages/PrebuiltPage/PrebuiltPage"));
 // Auth (A)
 const LoginPage = lazy(() => import("../features/auth/pages/LoginPage"));
 const RegisterPage = lazy(() => import("../features/auth/pages/RegisterPage"));
@@ -56,6 +57,7 @@ export default function AppRoutes() {
         <Route path="products" element={<ProductListPage />} /> {/* CUS-02 */}
         <Route path="products/:id" element={<ProductDetailPage />} /> {/* CUS-03 */}
         <Route path="compare" element={<ComparePage />} /> {/* CUS-04 */}
+        <Route path="prebuilt" element={<PrebuiltPage />} /> {/* PC lắp sẵn (combo) */}
 
         <Route path="builder" element={<BuilderPage />} /> {/* BLD-01 */}
         <Route path="builder/ai" element={<AiBuilderPage />} /> {/* BLD-02 */}

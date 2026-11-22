@@ -19,6 +19,7 @@ import { ReactComponent as Game } from "../../../assets/icons/game.svg";
 import { ReactComponent as Gpu } from "../../../assets/icons/gpu.svg";
 import { ReactComponent as Grid } from "../../../assets/icons/grid.svg";
 import { ReactComponent as Grip } from "../../../assets/icons/grip.svg";
+import { ReactComponent as Headphones } from "../../../assets/icons/headphones.svg";
 import { ReactComponent as Heart } from "../../../assets/icons/heart.svg";
 import { ReactComponent as Help } from "../../../assets/icons/help.svg";
 import { ReactComponent as Image } from "../../../assets/icons/image.svg";
@@ -28,7 +29,9 @@ import { ReactComponent as List } from "../../../assets/icons/list.svg";
 import { ReactComponent as Lock } from "../../../assets/icons/lock.svg";
 import { ReactComponent as Mail } from "../../../assets/icons/mail.svg";
 import { ReactComponent as Minus } from "../../../assets/icons/minus.svg";
+import { ReactComponent as Keyboard } from "../../../assets/icons/keyboard.svg";
 import { ReactComponent as Monitor } from "../../../assets/icons/monitor.svg";
+import { ReactComponent as Mouse } from "../../../assets/icons/mouse.svg";
 import { ReactComponent as More } from "../../../assets/icons/more.svg";
 import { ReactComponent as Motherboard } from "../../../assets/icons/motherboard.svg";
 import { ReactComponent as Office } from "../../../assets/icons/office.svg";
@@ -71,7 +74,9 @@ export const icons = {
   gpu: Gpu,
   grid: Grid,
   grip: Grip,
+  headphones: Headphones,
   heart: Heart,
+  keyboard: Keyboard,
   help: Help,
   image: Image,
   info: Info,
@@ -81,6 +86,7 @@ export const icons = {
   mail: Mail,
   minus: Minus,
   monitor: Monitor,
+  mouse: Mouse,
   more: More,
   motherboard: Motherboard,
   office: Office,

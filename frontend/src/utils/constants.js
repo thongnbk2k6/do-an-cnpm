@@ -8,17 +8,37 @@ export const CATEGORY_META = {
   PSU: { label: "Nguồn máy tính", short: "Nguồn", icon: "psu", required: true },
   CASE: { label: "Vỏ case", short: "Vỏ case", icon: "case", required: true },
   COOLER: { label: "Tản nhiệt", short: "Tản nhiệt", icon: "fan", required: false },
+  MONITOR: { label: "Màn hình", short: "Màn hình", icon: "monitor", required: false },
+  KEYBOARD: { label: "Bàn phím", short: "Bàn phím", icon: "keyboard", required: false },
+  MOUSE: { label: "Chuột", short: "Chuột", icon: "mouse", required: false },
+  HEADSET: { label: "Tai nghe", short: "Tai nghe", icon: "headphones", required: false },
 };
 
 /** Thứ tự slot trong PC Builder. */
 export const BUILD_SLOTS = ["CPU", "MAINBOARD", "RAM", "GPU", "STORAGE", "PSU", "CASE", "COOLER"];
 
-/** Danh mục ngoài catalog chính (hiển thị menu như Figma, chưa có dữ liệu). */
+/** Các category gộp vào mục "Gear" trên menu (backend nhận nhiều category cách nhau bằng dấu phẩy). */
+export const GEAR_CATEGORIES = ["KEYBOARD", "MOUSE", "HEADSET"];
+export const GEAR_QUERY = GEAR_CATEGORIES.join(",");
+
+/** Category có thể thêm vào PC Builder (gear và màn hình thì không). */
+export const isBuildCategory = (code) => BUILD_SLOTS.includes(code);
+
+/** Mục menu không ứng với đúng một category: nhóm Gear và PC lắp sẵn (combo). */
 export const EXTRA_MENU = [
-  { code: "MONITOR", label: "Màn hình", icon: "monitor" },
-  { code: "GEAR", label: "Gear (phím, chuột, tai nghe)", icon: "game" },
-  { code: "PREBUILT", label: "PC lắp sẵn", icon: "office" },
+  { code: "GEAR", label: "Gear (phím, chuột, tai nghe)", short: "Gear", icon: "game", to: `/products?category=${GEAR_QUERY}` },
+  { code: "PREBUILT", label: "PC lắp sẵn", short: "PC lắp sẵn", icon: "office", to: "/prebuilt" },
 ];
+
+/** Combo.useCase (enum Purpose backend) -> nhãn. */
+export const USE_CASE_LABEL = {
+  OFFICE: "Văn phòng",
+  DEV: "Học tập & Lập trình",
+  GAMING: "Gaming",
+  STREAMING: "Streaming",
+  WORKSTATION: "Đồ họa",
+  AI: "AI / Deep Learning",
+};
 
 /** OrderStatus enum backend -> nhãn + tone của Badge. */
 export const ORDER_STATUS = {

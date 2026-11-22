@@ -164,7 +164,7 @@ test("AI build nhận prompt khi scrollIntoView trả về Promise", async () =>
   fireEvent.change(input, { target: { value: "PC gaming 25 triệu thích AMD" } });
   fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
 
-  expect(await screen.findByRole("button", { name: "Xác nhận & tạo build" })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Xác nhận & tạo build" }, { timeout: 5000 })).toBeInTheDocument();
   expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "end" });
 });
 

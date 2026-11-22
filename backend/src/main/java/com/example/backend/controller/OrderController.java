@@ -54,7 +54,9 @@ public class OrderController {
         return sepayReconciliation.cancelOrder(userId, id);
     }
 
-    @PostMapping("/admin/orders/{id}/cancellation-decisions") public OrderResponse decide(@PathVariable UUID id, @Valid @RequestBody CancellationDecisionRequest request) { return service.decideCancellation(id, request.approved()); }
-
+    @PostMapping("/admin/orders/{id}/cancellation-decisions") public OrderResponse decide(@AuthenticationPrincipal UUID staffId, @PathVariable UUID id, @Valid @RequestBody CancellationDecisionRequest request) { 
+        return service.decideCancellation(staffId, id, request.approved()); 
+    }
+    
     public record RetryPaymentRequest(@NotNull UUID previousPaymentId) {}
 }

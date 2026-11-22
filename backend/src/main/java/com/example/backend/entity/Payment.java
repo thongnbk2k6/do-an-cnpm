@@ -84,6 +84,18 @@ public class Payment {
         return payment;
     }
 
+    public static Payment cashOnDelivery(CustomerOrder order, Instant now) {
+        Payment payment = new Payment();
+        payment.id = UUID.randomUUID();
+        payment.order = order;
+        payment.type = PaymentType.PAYMENT;
+        payment.method = "COD";
+        payment.amount = order.getTotal();
+        payment.status = PaymentStatus.PENDING;
+        payment.createdAt = Objects.requireNonNull(now, "createdAt");
+        return payment;
+    }
+
     public void recordCapture(String sepayOrderId, String transactionId, boolean applied, Instant now) {
         if (type != PaymentType.PAYMENT || !"SEPAY".equals(method) || providerTransactionId != null
                 || (applied && status != PaymentStatus.PENDING)) {

@@ -5,6 +5,7 @@ import { ProductImage } from "../../../../components/ui/misc/misc";
 import { formatVnd, specSummary } from "../../../../utils/format";
 import { useAddToCart } from "../../../cart/hooks/useCart";
 import { useAddToBuild } from "../../../builder/hooks/useBuilder";
+import { isBuildCategory } from "../../../../utils/constants";
 import styles from "./ProductCard.module.css";
 
 /**
@@ -39,10 +40,17 @@ export default function ProductCard({ product }) {
         </p>
       )}
       <div className={styles.actions}>
-        <button className={styles.addBuild} onClick={() => build.add(product)} disabled={build.isPending && build.pendingId === product.id}>
-          {build.isPending && build.pendingId === product.id ? <Spinner size={14} /> : <Icon name="plus" size={14} />}
-          Thêm vào build
-        </button>
+        {isBuildCategory(product.category) ? (
+          <button className={styles.addBuild} onClick={() => build.add(product)} disabled={build.isPending && build.pendingId === product.id}>
+            {build.isPending && build.pendingId === product.id ? <Spinner size={14} /> : <Icon name="plus" size={14} />}
+            Thêm vào build
+          </button>
+        ) : (
+          <button className={styles.addBuild} onClick={() => cart.add(product.id)} disabled={outOfStock || (cart.isPending && cart.pendingId === product.id)}>
+            {cart.isPending && cart.pendingId === product.id ? <Spinner size={14} /> : <Icon name="cart" size={14} />}
+            Thêm vào giỏ
+          </button>
+        )}
         <button
           className={styles.cartBtn}
           onClick={() => cart.add(product.id)}

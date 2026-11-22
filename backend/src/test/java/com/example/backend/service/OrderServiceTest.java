@@ -34,15 +34,15 @@ class OrderServiceTest {
     private void assertCheckoutRejected(long confirmedTotal, long reservedQuantity, String reason) {
         CartService carts = mock(CartService.class);
         CartItemRepository cartItems = mock(CartItemRepository.class);
-        UserRepository users = mock(UserRepository.class);
         ProductRepository products = mock(ProductRepository.class);
         CustomerOrderRepository orders = mock(CustomerOrderRepository.class);
         OrderItemRepository orderItems = mock(OrderItemRepository.class);
         EntityManager entityManager = mock(EntityManager.class);
         Instant now = Instant.parse("2026-11-20T08:00:00Z");
-        OrderService service = new OrderService(carts, cartItems, users, products, orders, orderItems, entityManager,
-                new InventoryService(orderItems), Clock.fixed(now, ZoneOffset.UTC),
-                mock(PaymentRepository.class), mock(SepayProperties.class), mock(SepayCheckoutSigner.class));
+        OrderService service = new OrderService(carts, cartItems, mock(CustomerRepository.class),
+                mock(StaffRepository.class), mock(PaymentRepository.class), mock(OrderStatusHistoryRepository.class),
+                products, orders, orderItems, entityManager, new InventoryService(orderItems),
+                Clock.fixed(now, ZoneOffset.UTC), mock(SepayProperties.class), mock(SepayCheckoutSigner.class));
         UUID userId = UUID.randomUUID(), cartId = UUID.randomUUID(), productId = UUID.randomUUID();
         Cart cart = mock(Cart.class);
         CartItem item = mock(CartItem.class);
