@@ -30,10 +30,6 @@ const SHIPPING = [
 ];
 const COD_PAYMENT = { id: "COD", label: "Thanh toán khi nhận hàng (COD)", desc: "Trả tiền mặt hoặc chuyển khoản khi nhận hàng" };
 const SEPAY_PAYMENT = { id: "SEPAY", label: "Chuyển khoản QR qua SePay", desc: "Thanh toán trên trang SePay Sandbox" };
-const FUTURE_PAYMENTS = [
-  { id: "VNPAY", label: "VNPay (ATM / Visa / QR)", desc: "Sắp ra mắt", disabled: true },
-  { id: "MOMO", label: "Ví MoMo", desc: "Sắp ra mắt", disabled: true },
-];
 
 function isCartConflict(error) {
   return error.status === 409 && (
@@ -92,7 +88,7 @@ export default function CheckoutPage() {
   const { create: createAddress } = useAddressActions();
   const paymentOptions = useQuery({ queryKey: ["checkout-payment-options"], queryFn: orderApi.paymentOptions });
   const sepayAvailable = paymentOptions.data?.sepay === true;
-  const payments = [COD_PAYMENT, ...(sepayAvailable ? [SEPAY_PAYMENT] : []), ...FUTURE_PAYMENTS];
+  const payments = sepayAvailable ? [COD_PAYMENT, SEPAY_PAYMENT] : [COD_PAYMENT];
   const [pendingCheckout, setPendingCheckout] = useState(null);
   const placingRef = useRef(false);
 
@@ -110,7 +106,7 @@ export default function CheckoutPage() {
   const [placeError, setPlaceError] = useState("");
   const [addressErrors, setAddressErrors] = useState({});
   const [checkedAt, setCheckedAt] = useState(null);
-  const paymentLabel = payment === "SEPAY" ? SEPAY_PAYMENT.label : payments.find((option) => option.id === payment)?.label;
+  const paymentLabel = payment === "SEPAY" ? SEPAY_PAYMENT.label : COD_PAYMENT.label;
 
   useEffect(() => {
     if (profile) setContact((c) => ({ fullName: c.fullName || profile.fullName, phone: c.phone || profile.phone || "", email: profile.email }));
@@ -341,7 +337,7 @@ export default function CheckoutPage() {
 
           <StepCard index={2} step={step} title="Phương thức thanh toán" summary={paymentLabel} onEdit={placing ? undefined : () => setStep(2)}>
             {payments.map((p) => (
-              <OptionCard key={p.id} name="payment" checked={payment === p.id} disabled={p.disabled} onChange={() => setPayment(p.id)} title={p.label} desc={p.desc} right={<ProductImage size={36} iconSize={18} />} />
+              <OptionCard key={p.id} name="payment" checked={payment === p.id} onChange={() => setPayment(p.id)} title={p.label} desc={p.desc} right={<ProductImage size={36} iconSize={18} />} />
             ))}
             <div>
               <Button disabled={payment === "SEPAY" && !sepayAvailable} onClick={() => setStep(3)}>Tiếp tục: Xác nhận đơn</Button>

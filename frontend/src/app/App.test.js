@@ -80,7 +80,9 @@ async function openOrderReview() {
 
 test("khách: đăng nhập → thêm vào giỏ → checkout → đặt hàng COD", async () => {
   await openCheckoutPaymentStep();
-  expect(screen.queryByRole("radio", { name: /Chuyển khoản QR qua SePay/ })).not.toBeInTheDocument();
+  expect(screen.getAllByRole("radio")).toEqual([
+    screen.getByRole("radio", { name: /Thanh toán khi nhận hàng \(COD\)/ }),
+  ]);
   await openOrderReview();
   fireEvent.click(screen.getByRole("button", { name: /Đặt hàng ·/ }));
 
@@ -112,7 +114,12 @@ test("khách: gửi lại đơn SePay với cùng khóa nếu mất phản hồi
 
   try {
     await openCheckoutPaymentStep();
-    fireEvent.click(await screen.findByRole("radio", { name: /Chuyển khoản QR qua SePay/ }));
+    const sepay = await screen.findByRole("radio", { name: /Chuyển khoản QR qua SePay/ });
+    expect(screen.getAllByRole("radio")).toEqual([
+      screen.getByRole("radio", { name: /Thanh toán khi nhận hàng \(COD\)/ }),
+      sepay,
+    ]);
+    fireEvent.click(sepay);
     await openOrderReview();
     fireEvent.click(screen.getByRole("button", { name: /Đặt hàng ·/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Thử lại" }));

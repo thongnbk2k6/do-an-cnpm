@@ -68,9 +68,11 @@ Quy tắc: **page → hook (React Query) → `api/*Api.js` → `httpClient`**. P
 | Quên mật khẩu            | `POST /auth/forgot-password`                 | `api/authApi.js`                  |
 | Build bằng AI            | `POST /ai/builds`                            | `api/buildApi.js` (`aiBuildApi`)  |
 | Audit log                | `GET /admin/audit`                           | `api/adminApi.js`                 |
-| Mã giảm giá, phí ship, VNPay/MoMo | — (UI hiển thị, đang khoá)          | `OrderSummary.jsx`, `CheckoutPage.jsx` |
+| Mã giảm giá, phí ship    | — (UI hiển thị, đang khoá)                    | `OrderSummary.jsx`, `CheckoutPage.jsx` |
 | Mã đơn dễ đọc, lý do hủy | field `code`, `cancelReason` trong OrderResponse (FE fallback `#<8 ký tự uuid>`) | `utils/format.js` |
 
 Checkout với backend thật nhận địa chỉ nhập trực tiếp cho từng đơn; địa chỉ chưa được lưu vào sổ địa chỉ.
+
+Checkout hỗ trợ COD và SePay. SePay xuất hiện khi backend trả `sepay: true` từ `GET /checkout/payment-options`.
 
 Kiểm tra tương thích: kết quả chính thức lấy từ `BuildResponse.compatibility`; `features/builder/compatibility.js` chỉ dùng để **lọc** linh kiện phía client (socket, loại RAM, công suất nguồn, kích thước case/tản).
