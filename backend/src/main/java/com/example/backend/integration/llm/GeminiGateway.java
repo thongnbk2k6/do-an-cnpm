@@ -16,7 +16,7 @@ public class GeminiGateway implements LlmGateway {
     private final String model;
 
     public GeminiGateway(@Value("${llm.gemini.api-key}") String apiKey,
-                         @Value("${llm.gemini.model:gemini-2.5-flash}") String model,
+                         @Value("${llm.gemini.model:gemini-3.1-flash-lite}") String model,
                          @Value("${llm.timeout-ms:10000}") int timeoutMs) {
         this.client = LlmHttp.client("https://generativelanguage.googleapis.com/v1beta", timeoutMs);
         this.apiKey = apiKey;
@@ -38,7 +38,7 @@ public class GeminiGateway implements LlmGateway {
                     .body(Map.class);
             return LlmHttp.textAt(res, "candidates", 0, "content", "parts", 0, "text");
         } catch (RestClientException e) {          // gồm cả timeout và HTTP 4xx/5xx
-            throw new LlmException("Gemini call failed", e);
+            throw new LlmException("Gemini call failed (model " + model + "): " + LlmHttp.describe(e), e);
         }
     }
 }

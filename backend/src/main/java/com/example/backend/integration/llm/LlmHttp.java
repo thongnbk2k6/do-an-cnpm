@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 final class LlmHttp {
     private LlmHttp() {}
@@ -14,6 +16,21 @@ final class LlmHttp {
         factory.setConnectTimeout(Duration.ofSeconds(3));
         factory.setReadTimeout(Duration.ofMillis(timeoutMs));   // NFR-03: 10 giây
         return RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
+    }
+
+    /**
+     * Mô tả ngắn lý do gọi LLM thất bại để ghi log: mã HTTP + body lỗi của provider (vd. 404 model không tồn tại),
+     * hoặc message gốc nếu là timeout / lỗi mạng. Không chứa API key (key chỉ nằm trong header request).
+     */
+    static String describe(RestClientException e) {
+        if (e instanceof RestClientResponseException r) {
+            String body = r.getResponseBodyAsString().replaceAll("\\s+", " ").trim();
+            if (body.length() > 300) body = body.substring(0, 300) + "…";
+            return "HTTP " + r.getStatusCode().value() + " " + body;
+        }
+        Throwable root = e;
+        while (root.getCause() != null) root = root.getCause();
+        return root.getClass().getSimpleName() + ": " + root.getMessage();
     }
 
     /** Đi theo đường dẫn key/index trong Map/List do Jackson parse ra; sai cấu trúc thì ném LlmException. */

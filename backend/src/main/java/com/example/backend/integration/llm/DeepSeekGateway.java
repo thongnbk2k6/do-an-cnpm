@@ -41,7 +41,7 @@ public class DeepSeekGateway implements LlmGateway {
                     .body(Map.class);
             return LlmHttp.textAt(res, "choices", 0, "message", "content");
         } catch (RestClientException e) {
-            throw new LlmException("DeepSeek call failed", e);
+            throw new LlmException("DeepSeek call failed (model " + model + "): " + LlmHttp.describe(e), e);
         }
     }
 }

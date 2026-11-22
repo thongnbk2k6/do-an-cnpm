@@ -1,5 +1,6 @@
 package com.example.backend.dto.ai;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
@@ -41,6 +42,7 @@ public record AiConstraints(
         return List.copyOf(result);
     }
 
+    @JsonIgnore
     public boolean isComplete() {
         return missing().isEmpty();
     }

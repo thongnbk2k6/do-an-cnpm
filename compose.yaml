@@ -23,6 +23,11 @@ services:
       DB_USERNAME: smartpc
       DB_PASSWORD: ${DB_PASSWORD:-smartpc_local_password}
       JWT_SECRET: ${JWT_SECRET:-bG9jYWwtZGV2ZWxvcG1lbnQtc2VjcmV0LWNoYW5nZS1tZS0zMi1ieXRlcy1taW5pbXVt}
+      # AI Builder: đặt trong file .env ở thư mục gốc (không commit). Không có key thì AI luôn fallback sang Guided Form.
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Đổi model không cần build lại: đặt GEMINI_MODEL trong .env (mặc định gemini-3.1-flash-lite).
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
