@@ -10,7 +10,7 @@ import { useAllProducts } from "../../hooks/useCatalog";
 import { useAddToCart } from "../../../cart/hooks/useCart";
 import { useAddToBuild } from "../../../builder/hooks/useBuilder";
 import { compareStore, useCompare, MAX_COMPARE } from "../../compareStore";
-import { CATEGORY_META } from "../../../../utils/constants";
+import { CATEGORY_META, isBuildCategory } from "../../../../utils/constants";
 import { formatSpecValue, formatVnd, SPEC_LABELS } from "../../../../utils/format";
 import styles from "./ComparePage.module.css";
 
@@ -97,9 +97,11 @@ export default function ComparePage() {
                   <Badge status="success">Còn hàng</Badge>
                 )}
                 <div className={styles.actions}>
-                  <Button variant="secondary" size="sm" icon="plus" block onClick={() => build.add(p)}>
-                    Build
-                  </Button>
+                  {isBuildCategory(p.category) && (
+                    <Button variant="secondary" size="sm" icon="plus" block onClick={() => build.add(p)}>
+                      Build
+                    </Button>
+                  )}
                   <Button size="sm" icon="cart" onClick={() => cart.add(p.id)} disabled={out} aria-label="Thêm vào giỏ" />
                 </div>
               </div>

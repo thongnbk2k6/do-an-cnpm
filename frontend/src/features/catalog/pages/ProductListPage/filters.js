@@ -28,6 +28,15 @@ export const SPEC_FILTERS = {
   PSU: [{ key: "wattage", label: "Công suất (W)" }, { key: "efficiency", label: "Chuẩn hiệu suất" }],
   CASE: [{ key: "type", label: "Loại case" }],
   COOLER: [{ key: "type", label: "Loại tản" }],
+  MONITOR: [
+    { key: "sizeInch", label: "Kích thước (inch)" },
+    { key: "resolution", label: "Độ phân giải" },
+    { key: "refreshHz", label: "Tần số quét (Hz)" },
+    { key: "panel", label: "Tấm nền" },
+  ],
+  KEYBOARD: [{ key: "layout", label: "Layout" }, { key: "connection", label: "Kết nối" }],
+  MOUSE: [{ key: "connection", label: "Kết nối" }],
+  HEADSET: [{ key: "connection", label: "Kết nối" }, { key: "surround", label: "Âm thanh" }],
 };
 
 /** Tạo danh sách option {value,label,count} cho 1 filter từ dữ liệu sản phẩm. */

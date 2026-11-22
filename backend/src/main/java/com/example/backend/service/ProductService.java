@@ -63,7 +63,12 @@ public class ProductService {
                 String term = "%" + keyword.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
                 predicates.add(cb.like(cb.lower(root.get("name")), term, '\\'));
             }
-            if (category != null && !category.isBlank()) predicates.add(cb.equal(cb.upper(root.get("category").get("code")), category.trim().toUpperCase(Locale.ROOT)));
+            if (category != null && !category.isBlank()) {
+                // Cho phép nhiều category cách nhau bằng dấu phẩy, ví dụ nhóm Gear: KEYBOARD,MOUSE,HEADSET.
+                var codes = java.util.Arrays.stream(category.split(",")).map(String::trim).filter(c -> !c.isEmpty())
+                        .map(c -> c.toUpperCase(Locale.ROOT)).toList();
+                if (!codes.isEmpty()) predicates.add(cb.upper(root.get("category").get("code")).in(codes));
+            }
             if (brand != null && !brand.isBlank()) predicates.add(cb.equal(cb.lower(root.get("brand")), brand.trim().toLowerCase(Locale.ROOT)));
             if (minPrice != null) predicates.add(cb.ge(root.get("price"), minPrice));
             if (maxPrice != null) predicates.add(cb.le(root.get("price"), maxPrice));

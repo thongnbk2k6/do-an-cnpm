@@ -13,7 +13,7 @@ import { useAddToCart } from "../../../cart/hooks/useCart";
 import { useAddToBuild, useCurrentBuildSelection } from "../../../builder/hooks/useBuilder";
 import { incompatibilityReason } from "../../../builder/compatibility";
 import { compareStore, useCompare, MAX_COMPARE } from "../../compareStore";
-import { CATEGORY_META } from "../../../../utils/constants";
+import { CATEGORY_META, isBuildCategory } from "../../../../utils/constants";
 import { formatSpecValue, formatVnd, SPEC_LABELS, specSummary } from "../../../../utils/format";
 import styles from "./ProductDetailPage.module.css";
 
@@ -126,8 +126,8 @@ export default function ProductDetailPage() {
             ))}
           </ul>
 
-          {/* Tương thích với build hiện tại */}
-          <div className={styles.compat}>
+          {/* Tương thích với build hiện tại (chỉ với linh kiện lắp vào PC Builder) */}
+          {isBuildCategory(product.category) && <div className={styles.compat}>
             <div className={styles.compatHead}>
               <strong>Tương thích với build hiện tại</strong>
               {build && (
@@ -146,7 +146,7 @@ export default function ProductDetailPage() {
             ) : (
               <p className="caption text-tertiary">Chưa có build? → bấm “Thêm vào build” để bắt đầu build với sản phẩm này.</p>
             )}
-          </div>
+          </div>}
 
           {outOfStock ? (
             <div className={styles.oos}>
@@ -155,17 +155,21 @@ export default function ProductDetailPage() {
                 <Button variant="secondary" icon="bell" onClick={() => toast.success("Sẽ báo cho bạn khi có hàng")}>
                   Báo khi có hàng
                 </Button>
-                <Button variant="outline" icon="plus" onClick={() => addBuild.add(product)}>
-                  Vẫn thêm vào build
-                </Button>
+                {isBuildCategory(product.category) && (
+                  <Button variant="outline" icon="plus" onClick={() => addBuild.add(product)}>
+                    Vẫn thêm vào build
+                  </Button>
+                )}
               </div>
             </div>
           ) : (
             <div className={styles.actions}>
               <QuantityStepper value={qty} max={product.availableQuantity} onChange={setQty} />
-              <Button variant="secondary" icon="plus" onClick={() => addBuild.add(product)} loading={addBuild.isPending}>
-                Thêm vào build
-              </Button>
+              {isBuildCategory(product.category) && (
+                <Button variant="secondary" icon="plus" onClick={() => addBuild.add(product)} loading={addBuild.isPending}>
+                  Thêm vào build
+                </Button>
+              )}
               <Button className={styles.grow} onClick={() => cart.add(product.id, qty)} loading={cart.isPending}>
                 Thêm vào giỏ
               </Button>

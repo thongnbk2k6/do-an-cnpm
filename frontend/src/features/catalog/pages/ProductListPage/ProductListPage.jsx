@@ -11,7 +11,7 @@ import CompareBar from "../../components/CompareBar/CompareBar";
 import { useAllProducts, useCategories } from "../../hooks/useCatalog";
 import { useCurrentBuildSelection } from "../../../builder/hooks/useBuilder";
 import { incompatibilityReason } from "../../../builder/compatibility";
-import { SORT_OPTIONS } from "../../../../utils/constants";
+import { EXTRA_MENU, SORT_OPTIONS } from "../../../../utils/constants";
 import { SPEC_FILTERS, buildOptions, matchesSpec } from "./filters";
 import styles from "./ProductListPage.module.css";
 
@@ -32,7 +32,7 @@ function FilterGroup({ title, children, defaultOpen = true }) {
 
 /**
  * CUS-02 Danh sách / kết quả tìm kiếm / không có kết quả.
- * Query string: ?category=CPU&keyword=&brand=AMD,Intel&inStock=true&minPrice=&maxPrice=&sort=price,asc&spec.socket=AM5&compatible=1
+ * Query string: ?category=CPU (hoặc nhóm: KEYBOARD,MOUSE,HEADSET)&keyword=&brand=AMD,Intel&inStock=true&minPrice=&maxPrice=&sort=price,asc&spec.socket=AM5&compatible=1
  * Lọc keyword/category/giá ở backend; brand + spec + tương thích lọc client-side (catalog nhỏ).
  */
 export default function ProductListPage() {
@@ -57,7 +57,10 @@ export default function ProductListPage() {
   });
   const { selected, hasSelection, build } = useCurrentBuildSelection();
 
-  const specFilters = SPEC_FILTERS[category] || [];
+  // Nhóm nhiều category (VD Gear) không có bộ lọc spec chung; chọn một loại con để lọc theo spec.
+  const groupCodes = category.includes(",") ? category.split(",").filter(Boolean) : [];
+  const groupMenu = groupCodes.length ? EXTRA_MENU.find((m) => m.to === `/products?category=${category}`) : null;
+  const specFilters = groupCodes.length ? [] : SPEC_FILTERS[category] || [];
   const specValues = Object.fromEntries(specFilters.map((f) => [f.key, params.get(`spec.${f.key}`)?.split(",").filter(Boolean) || []]));
 
   const base = useMemo(() => query.data || [], [query.data]);
@@ -88,7 +91,12 @@ export default function ProductListPage() {
   };
   const toggleIn = (list, value) => (list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
 
-  const categoryName = category ? categories.find((c) => c.code === category)?.name || category : "Tất cả sản phẩm";
+  const nameOf = (code) => categories.find((c) => c.code === code)?.name || code;
+  const categoryName = !category
+    ? "Tất cả sản phẩm"
+    : groupCodes.length
+      ? groupMenu?.label || groupCodes.map(nameOf).join(", ")
+      : nameOf(category);
   const title = keyword ? `Kết quả cho “${keyword}”` : categoryName;
 
   const activeChips = [
@@ -139,6 +147,22 @@ export default function ProductListPage() {
                 Đang so với: “{build?.name}” ({build?.items.length}/8 linh kiện)
               </p>
             </div>
+          )}
+
+          {groupCodes.length > 0 && (
+            <FilterGroup title="Loại">
+              {groupCodes.map((code) => (
+                <Checkbox
+                  key={code}
+                  type="radio"
+                  name="category"
+                  label={nameOf(code)}
+                  count={base.filter((p) => p.category === code).length}
+                  checked={false}
+                  onChange={() => update({ category: code })}
+                />
+              ))}
+            </FilterGroup>
           )}
 
           {!category && (

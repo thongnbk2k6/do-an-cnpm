@@ -7,13 +7,18 @@ import { PageLoader } from "../../../../components/ui/Spinner/Spinner";
 import CategoryMenu from "../../../../components/layout/CategoryMenu/CategoryMenu";
 import { ProductGrid } from "../../components/ProductCard/ProductCard";
 import { useProducts } from "../../hooks/useCatalog";
-import { CATEGORY_META, EXTRA_MENU } from "../../../../utils/constants";
+import { CATEGORY_META, EXTRA_MENU, GEAR_CATEGORIES, GEAR_QUERY } from "../../../../utils/constants";
 import styles from "./HomePage.module.css";
 
 const SLIDES = ["Slider: Build PC – tặng màn 240Hz", "Build with AI – cấu hình chuẩn trong 30 giây", "Trả góp 0% cho linh kiện cao cấp"];
 const SIDE_BANNERS = ["Sinh viên giảm thêm 1%", "Trả góp 0%", "Tra cứu bảo hành"];
 const SUB_BANNERS = ["Linh kiện giảm đến 30%", "Build with AI – thử ngay"];
-const PROMO_STRIP = ["Combo CPU + Main", "Tuần lễ VGA", "Gear giá sốc", "PC lắp sẵn"];
+const PROMO_STRIP = [
+  { label: "Combo CPU + Main", to: "/products?category=CPU" },
+  { label: "Tuần lễ VGA", to: "/products?category=GPU" },
+  { label: "Gear giá sốc", to: `/products?category=${GEAR_QUERY}` },
+  { label: "PC lắp sẵn", to: "/prebuilt" },
+];
 const NEWS = ["Chọn nguồn bao nhiêu W là đủ?", "DDR4 hay DDR5 khi build PC 2026?", "Cấu hình gaming 25 triệu tối ưu", "Lắp PC lần đầu: 10 lỗi hay gặp"];
 const COMPONENT_TABS = ["CPU", "MAINBOARD", "GPU", "RAM"];
 
@@ -85,8 +90,8 @@ export default function HomePage() {
 
       <section className={styles.strip}>
         {PROMO_STRIP.map((b) => (
-          <Link key={b} to="/products" className={styles.banner}>
-            {b}
+          <Link key={b.label} to={b.to} className={styles.banner}>
+            {b.label}
           </Link>
         ))}
       </section>
@@ -157,16 +162,16 @@ export default function HomePage() {
       <section className={styles.block}>
         <SectionHeader title="Danh mục sản phẩm" action="Xem tất cả" actionTo="/products" />
         <div className={styles.catGrid}>
-          {Object.entries(CATEGORY_META).map(([code, m]) => (
+          {Object.entries(CATEGORY_META).filter(([code]) => !GEAR_CATEGORIES.includes(code)).map(([code, m]) => (
             <Link key={code} to={`/products?category=${code}`} className={styles.catItem}>
               <Icon name={m.icon} size={28} />
               <span>{m.short}</span>
             </Link>
           ))}
           {EXTRA_MENU.map((m) => (
-            <Link key={m.code} to="/products" className={styles.catItem}>
+            <Link key={m.code} to={m.to} className={styles.catItem}>
               <Icon name={m.icon} size={28} />
-              <span>{m.label.split(" (")[0]}</span>
+              <span>{m.short}</span>
             </Link>
           ))}
         </div>
