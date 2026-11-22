@@ -1,5 +1,6 @@
 package com.example.backend.repository;
 import com.example.backend.entity.CustomerOrder;
+import com.example.backend.entity.OrderStatus;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,6 +16,13 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, UU
     List<Object[]> summarizeByStatus(@Param("start") Instant start, @Param("end") Instant end);
     Optional<CustomerOrder> findByIdAndUserId(UUID id, UUID userId);
     Optional<CustomerOrder> findByUserIdAndCheckoutKey(UUID userId, UUID checkoutKey);
+    @Query("""
+            select o.id from CustomerOrder o
+            where o.paymentMethod = 'SEPAY' and o.status = :status and o.reservedUntil <= :now
+            order by o.reservedUntil asc, o.id asc
+            """)
+    List<UUID> findExpiredSepayOrderIds(@Param("status") OrderStatus status, @Param("now") Instant now,
+                                       Pageable pageable);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from CustomerOrder o where o.id = :id")
     Optional<CustomerOrder> findForUpdate(@Param("id") UUID id);

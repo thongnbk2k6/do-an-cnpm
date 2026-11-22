@@ -8,5 +8,6 @@ export const orderApi = {
   }),
   list: (params) => http.get("/orders", { params }),
   get: (id) => http.get(`/orders/${id}`),
+  retryPayment: (id, previousPaymentId) => http.post(`/orders/${id}/payment-attempts`, { previousPaymentId }),
   requestCancel: (id, reason) => http.post(`/orders/${id}/cancellations`, { reason }),
 };

@@ -2,13 +2,17 @@ package com.example.backend;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.example.backend.controller.SepayIpnController;
 import com.example.backend.dto.order.PlaceOrderRequest;
@@ -23,16 +27,21 @@ import com.example.backend.entity.PaymentType;
 import com.example.backend.entity.Product;
 import com.example.backend.entity.Role;
 import com.example.backend.entity.User;
+import com.example.backend.integration.sepay.SepayRestClient;
+import com.example.backend.integration.sepay.SepayWire;
 import com.example.backend.repository.PaymentRepository;
+import com.example.backend.security.JwtService;
 import com.example.backend.service.CartService;
 import com.example.backend.service.InventoryService;
 import com.example.backend.service.OrderService;
+import com.example.backend.service.SepayExpiryJob;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +50,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,6 +77,9 @@ class BackendApplicationTests {
 	@Autowired OrderService orders;
 	@Autowired MockMvc mvc;
 	@Autowired JdbcTemplate jdbc;
+	@Autowired JwtService jwt;
+	@Autowired SepayExpiryJob expiryJob;
+	@MockitoBean SepayRestClient gateway;
 
 	@Test
 	void contextLoads() {
@@ -212,6 +225,12 @@ class BackendApplicationTests {
 	@Transactional
 	void sepayIpnRecordsLateCaptureAndCreatesOnePendingRefund() throws Exception {
 		var fixture = pendingSepayOrder(Duration.ofMinutes(-1));
+		expiryJob.expireOrders();
+		reloadEntities();
+		assertEquals(OrderStatus.CANCELLED, entityManager.find(CustomerOrder.class, fixture.orderId()).getStatus());
+		assertEquals(PaymentStatus.EXPIRED, paymentFor(fixture).getStatus());
+		assertEquals(Map.of(), inventory.reservedQuantities(List.of(fixture.productId()), clock.instant()));
+
 		String event = ipnBody(fixture, "ORDER_PAID", "100000");
 		sendIpn(IPN_SECRET, event).andExpect(status().isOk());
 		reloadEntities();
@@ -234,6 +253,107 @@ class BackendApplicationTests {
 		assertEquals(List.of("CAPTURE_NOT_APPLIED"), reviewReasons(charge.getId()));
 	}
 
+	@Test
+	@Transactional
+	void retriesSePayWithSameInvoiceUntilGatewayConfirmsClosure() throws Exception {
+		var fixture = pendingSepayOrder(Duration.ofMinutes(15));
+		UUID original = paymentFor(fixture).getId();
+		Instant reservedUntil = entityManager.find(CustomerOrder.class, fixture.orderId()).getReservedUntil();
+		when(gateway.find(fixture.invoice())).thenReturn(Optional.empty())
+				.thenReturn(Optional.of(gatewayOrder(fixture, "AUTHENTICATION_NOT_NEEDED", List.of())));
+		when(gateway.closeAndRead(fixture.invoice()))
+				.thenReturn(Optional.of(gatewayOrder(fixture, "CANCELED", List.of())));
+
+		retryPayment(fixture, original).andExpect(status().isOk())
+				.andExpect(jsonPath("$.paymentId").value(original.toString()))
+				.andExpect(jsonPath("$.checkout.action").value("https://pay-sandbox.sepay.vn/v1/checkout/init"));
+		retryPayment(fixture, original).andExpect(status().isOk());
+		reloadEntities();
+
+		Payment old = paymentFor(fixture);
+		Payment replacement = payments.findByOrder_IdAndTypeAndStatus(
+				fixture.orderId(), PaymentType.PAYMENT, PaymentStatus.PENDING).orElseThrow();
+		assertEquals(PaymentStatus.CANCELLED, old.getStatus());
+		assertNotEquals(old.getProviderReference(), replacement.getProviderReference());
+		assertEquals(reservedUntil, entityManager.find(CustomerOrder.class, fixture.orderId()).getReservedUntil());
+		retryPayment(fixture, original).andExpect(status().isConflict());
+		verify(gateway).closeAndRead(fixture.invoice());
+	}
+
+	@Test
+	@Transactional
+	void cancelsUnpaidSepayOrderOnlyAfterTheGatewayConfirmsClosure() throws Exception {
+		var fixture = pendingSepayOrder(Duration.ofMinutes(15));
+		when(gateway.find(fixture.invoice()))
+				.thenReturn(Optional.of(gatewayOrder(fixture, "AUTHENTICATION_NOT_NEEDED", List.of())));
+		when(gateway.closeAndRead(fixture.invoice()))
+				.thenReturn(Optional.of(gatewayOrder(fixture, "CANCELLED", List.of())));
+
+		orderAction(fixture, "cancellations", "{}").andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("CANCELLED"))
+				.andExpect(jsonPath("$.payment.status").value("CANCELLED"));
+		reloadEntities();
+		orderAction(fixture, "cancellations", "{}").andExpect(status().isOk());
+
+		assertEquals(5, entityManager.find(Product.class, fixture.productId()).getQuantity());
+		assertEquals(Map.of(), inventory.reservedQuantities(List.of(fixture.productId()), clock.instant()));
+		verify(gateway).closeAndRead(fixture.invoice());
+	}
+
+	@Test
+	@Transactional
+	void keepsOrderPendingWhenClosingIsUncertainAndDoesNotReissueItsForm() throws Exception {
+		var fixture = pendingSepayOrder(Duration.ofMinutes(15));
+		UUID paymentId = paymentFor(fixture).getId();
+		when(gateway.find(fixture.invoice()))
+				.thenReturn(Optional.of(gatewayOrder(fixture, "AUTHENTICATION_NOT_NEEDED", List.of())))
+				.thenReturn(Optional.empty());
+		when(gateway.closeAndRead(fixture.invoice())).thenReturn(Optional.empty());
+
+		orderAction(fixture, "cancellations", "{}").andExpect(status().isBadGateway());
+		reloadEntities();
+		retryPayment(fixture, paymentId).andExpect(status().isConflict());
+		assertEquals(OrderStatus.PENDING_PAYMENT, entityManager.find(CustomerOrder.class, fixture.orderId()).getStatus());
+		assertEquals(PaymentStatus.PENDING, paymentFor(fixture).getStatus());
+		assertEquals(1, payments.findByOrder_IdOrderByCreatedAtDesc(fixture.orderId()).size());
+	}
+
+	@Test
+	@Transactional
+	void reconcilesAnApprovedPaymentIfCaptureWinsTheRaceWithCancellation() throws Exception {
+		var fixture = pendingSepayOrder(Duration.ofMinutes(15));
+		var approved = new SepayWire.Transaction(fixture.transactionId(), "PAYMENT", "APPROVED",
+				"VND", "100000", "BANK_TRANSFER");
+		when(gateway.find(fixture.invoice()))
+				.thenReturn(Optional.of(gatewayOrder(fixture, "AUTHENTICATION_NOT_NEEDED", List.of())));
+		when(gateway.closeAndRead(fixture.invoice()))
+				.thenReturn(Optional.of(gatewayOrder(fixture, "CAPTURED", List.of(approved))));
+
+		orderAction(fixture, "cancellations", "{}").andExpect(status().isConflict());
+		reloadEntities();
+		assertEquals(OrderStatus.CONFIRMED, entityManager.find(CustomerOrder.class, fixture.orderId()).getStatus());
+		assertTrue(paymentFor(fixture).isAppliedToOrder());
+		assertEquals(3, entityManager.find(Product.class, fixture.productId()).getQuantity());
+		assertEquals(1, payments.findByOrder_IdOrderByCreatedAtDesc(fixture.orderId()).size());
+	}
+
+	private ResultActions retryPayment(SepayIpnFixture fixture, UUID paymentId) throws Exception {
+		return orderAction(fixture, "payment-attempts", "{\"previousPaymentId\": \"%s\"}".formatted(paymentId));
+	}
+
+	private ResultActions orderAction(SepayIpnFixture fixture, String action, String body) throws Exception {
+		String token = jwt.generateAccessToken(entityManager.find(User.class, fixture.userId()));
+		return mvc.perform(post("/api/v1/orders/{id}/" + action, fixture.orderId())
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON).content(body));
+	}
+
+	private static SepayWire.Order gatewayOrder(SepayIpnFixture fixture, String status,
+			List<SepayWire.Transaction> transactions) {
+		return new SepayWire.Order("PAY-" + fixture.orderId(), fixture.invoice(),
+				status, "VND", "100000.00", transactions);
+	}
+
 	private SepayIpnFixture pendingSepayOrder(Duration remaining) {
 		Instant now = clock.instant();
 		String suffix = UUID.randomUUID().toString();
@@ -251,7 +371,7 @@ class BackendApplicationTests {
 		var payment = Payment.pendingSepay(order, order.getCreatedAt());
 		payments.save(payment);
 		reloadEntities();
-		return new SepayIpnFixture(order.getId(), product.getId(), payment.getProviderReference(),
+		return new SepayIpnFixture(user.getId(), order.getId(), product.getId(), payment.getProviderReference(),
 				UUID.randomUUID().toString());
 	}
 
@@ -292,5 +412,5 @@ class BackendApplicationTests {
 				""".formatted(eventType, fixture.orderId(), fixture.invoice(), fixture.transactionId(), transactionAmount);
 	}
 
-	private record SepayIpnFixture(UUID orderId, UUID productId, String invoice, String transactionId) {}
+	private record SepayIpnFixture(UUID userId, UUID orderId, UUID productId, String invoice, String transactionId) {}
 }

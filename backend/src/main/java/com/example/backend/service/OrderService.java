@@ -165,6 +165,9 @@ public class OrderService {
     @Transactional
     public OrderResponse requestCancellation(UUID userId, UUID id) {
         CustomerOrder order = orders.findOwnedForUpdate(id, userId).orElseThrow(OrderService::notFound);
+        if ("SEPAY".equals(order.getPaymentMethod())) {
+            throw CartService.conflict("Cần kiểm tra trạng thái thanh toán trước khi hủy đơn SePay.");
+        }
         if (!EnumSet.of(OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.ON_HOLD).contains(order.getStatus()))
             throw CartService.conflict("Order cannot be cancelled in its current state");
         order.requestCancellation();
@@ -174,6 +177,9 @@ public class OrderService {
     public OrderResponse decideCancellation(UUID id, boolean approve) {
         CustomerOrder order = orders.findForUpdate(id).orElseThrow(OrderService::notFound);
         if (order.getStatus() != OrderStatus.CANCEL_REQUESTED) throw CartService.conflict("No pending cancellation request");
+        if (approve && "SEPAY".equals(order.getPaymentMethod())) {
+            throw CartService.conflict("Đơn SePay đã thanh toán cần được cửa hàng xử lý thủ công.");
+        }
         List<OrderItem> lines = orderItems.findByOrderId(id);
         if (approve) {
             for (OrderItem line : lines.stream().sorted(Comparator.comparing(i -> i.getProduct().getId())).toList()) {

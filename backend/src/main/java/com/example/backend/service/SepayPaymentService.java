@@ -63,7 +63,9 @@ public class SepayPaymentService {
             return;
         }
         CustomerOrder order = foundOrder.get();
+        entityManager.refresh(order, LockModeType.PESSIMISTIC_WRITE);
         Payment payment = payments.findByProviderReference(reference).orElseThrow();
+        entityManager.refresh(payment);
         String transactionId = transaction.id();
         Long amount = exactVnd(transaction.amount());
 
@@ -75,7 +77,10 @@ public class SepayPaymentService {
                 && eventOrder.orderId().equals(payment.getProviderOrderId())) {
             return;
         }
-        if (payment.getProviderTransactionId() != null || payments.findByProviderTransactionId(transactionId).isPresent()) {
+        boolean providerOrderChanged = payment.getProviderOrderId() != null
+                && !payment.getProviderOrderId().equals(eventOrder.orderId());
+        if (providerOrderChanged || payment.getProviderTransactionId() != null
+                || payments.findByProviderTransactionId(transactionId).isPresent()) {
             review(payment, "TRANSACTION_CONFLICT", transactionId, amount, clock.instant());
             return;
         }

@@ -52,6 +52,9 @@ public class Payment {
     @Column(name = "provider_transaction_id", length = 128)
     private String providerTransactionId;
 
+    @Column(name = "provider_terminal_at")
+    private Instant providerTerminalAt;
+
     @Column(name = "applied_to_order", nullable = false)
     private boolean appliedToOrder;
 
@@ -95,6 +98,31 @@ public class Payment {
         appliedToOrder = applied;
         status = PaymentStatus.SUCCESS;
         completedAt = now;
+        providerTerminalAt = now;
+    }
+
+    public void noteProviderOrder(String sepayOrderId) {
+        if (providerOrderId != null && !providerOrderId.equals(sepayOrderId)) {
+            throw new IllegalStateException("Provider invoice identity changed");
+        }
+        providerOrderId = Objects.requireNonNull(sepayOrderId, "providerOrderId");
+    }
+
+    public void markGatewayClosed(Instant now) {
+        finishPending(PaymentStatus.CANCELLED, now);
+        providerTerminalAt = now;
+    }
+
+    public void markExpired(Instant now) {
+        finishPending(PaymentStatus.EXPIRED, now);
+    }
+
+    private void finishPending(PaymentStatus next, Instant now) {
+        if (type != PaymentType.PAYMENT || status != PaymentStatus.PENDING) {
+            throw new IllegalStateException("Expected an open payment attempt");
+        }
+        completedAt = Objects.requireNonNull(now, "completedAt");
+        status = next;
     }
 
     public static Payment pendingRefund(Payment charge, Instant now) {

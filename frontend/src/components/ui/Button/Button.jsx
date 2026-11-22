@@ -13,6 +13,7 @@ export default function Button({
   variant = "primary",
   size = "md",
   icon,
+  iconOnly = false,
   iconRight,
   loading = false,
   block = false,
@@ -23,7 +24,7 @@ export default function Button({
   type = "button",
   ...rest
 }) {
-  const cls = [styles.btn, styles[variant], styles[size], block ? styles.block : "", className].join(" ");
+  const cls = [styles.btn, styles[variant], styles[size], iconOnly ? styles.iconOnly : "", block ? styles.block : "", className].join(" ");
   const iconSize = size === "sm" ? 14 : 18;
   const content = (
     <>

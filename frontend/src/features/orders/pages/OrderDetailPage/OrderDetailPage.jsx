@@ -10,7 +10,8 @@ import { useToast } from "../../../../components/ui/Toast/ToastContext";
 import { formatAddress } from "../../../account/components/AddressForm/AddressForm";
 import { formatDateTime, formatVnd, orderCode } from "../../../../utils/format";
 import OrderStatusBadge from "../../components/OrderStatusBadge";
-import { TIMELINE, canCancel, timelineIndex, useCancelOrder, useMyOrder } from "../../hooks/useOrders";
+import SepayOrderActions from "../../components/SepayOrderActions";
+import { TIMELINE, canCancel, timelineIndex, useCancelOrder, useMyOrder, useSepayOrderExpired } from "../../hooks/useOrders";
 import { paymentMethodLabel, paymentStatus } from "../../paymentStatus";
 import { useAllProducts } from "../../../catalog/hooks/useCatalog";
 import styles from "../orders.module.css";
@@ -27,6 +28,7 @@ export default function OrderDetailPage() {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState(REASONS[0]);
   const [note, setNote] = useState("");
+  const expired = useSepayOrderExpired(order);
 
   if (isLoading) return <PageLoader />;
   if (!order || error?.status === 404 || error?.status === 403) {
@@ -35,6 +37,7 @@ export default function OrderDetailPage() {
   const step = timelineIndex(order.status);
   const closed = ["CANCELLED", "REFUND_PENDING", "REFUNDED"].includes(order.status);
   const payment = paymentStatus(order);
+  const pendingSepay = order.paymentMethod === "SEPAY" && order.status === "PENDING_PAYMENT" && !expired;
   const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
 
   return (
@@ -43,13 +46,14 @@ export default function OrderDetailPage() {
         <div>
           <div className={styles.title}>
             <h1 className="h1">Đơn {orderCode(order)}</h1>
-            <OrderStatusBadge status={order.status} />
+            <OrderStatusBadge status={expired ? "EXPIRED" : order.status} />
           </div>
           <p className="body-sm text-secondary">
             Đặt lúc {formatDateTime(order.createdAt)} · {paymentMethodLabel(order.paymentMethod)}
           </p>
         </div>
         <div className={styles.headActions}>
+          {pendingSepay && order.payment?.paymentId && <SepayOrderActions order={order} />}
           <Button variant="secondary" onClick={() => toast.info("Hotline hỗ trợ: 1900.xxxx", { description: `Cung cấp mã đơn ${orderCode(order)} khi liên hệ.` })}>
             Liên hệ hỗ trợ
           </Button>
@@ -61,11 +65,23 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
-      {order.status === "PENDING_PAYMENT" ? (
-        <Alert tone="warning" title="Đang chờ xác nhận thanh toán" action={
-          <Button size="sm" variant="secondary" loading={isFetching} onClick={() => refetch()}>Tải lại trạng thái</Button>
+      {expired ? (
+        <Alert tone="warning" title="Đã hết hạn thanh toán" action={<Button size="sm" to="/products">Đặt đơn mới</Button>}>
+          Bạn có thể đặt lại để kiểm tra giá và tồn kho hiện tại.
+        </Alert>
+      ) : order.status === "PENDING_PAYMENT" ? (
+        <Alert tone="warning" title="Chờ thanh toán" action={
+          <Button
+            iconOnly
+            variant="secondary"
+            icon="refresh"
+            aria-label="Làm mới trạng thái thanh toán"
+            title="Làm mới trạng thái thanh toán"
+            loading={isFetching}
+            onClick={() => refetch()}
+          />
         }>
-          {error ? "Chưa thể cập nhật trạng thái mới nhất của đơn hàng." : "Cửa hàng sẽ xử lý đơn sau khi SePay xác nhận khoản thanh toán."}
+          {error ? "Chưa thể cập nhật trạng thái mới nhất của đơn hàng." : `Giữ hàng đến ${formatDateTime(order.reservedUntil)}.`}
         </Alert>
       ) : closed ? (
         <Alert tone={order.status === "CANCELLED" ? "error" : payment.tone} title="Đơn hàng đã hủy">
@@ -125,7 +141,7 @@ export default function OrderDetailPage() {
             <strong>Thanh toán</strong>
             <dl>
               <dt>Trạng thái</dt>
-              <dd>{payment.label}</dd>
+              <dd>{expired ? "Đã hết hạn thanh toán" : payment.label}</dd>
               <dt>Tạm tính</dt>
               <dd>{formatVnd(subtotal)}</dd>
               <dt>Phí giao</dt>
