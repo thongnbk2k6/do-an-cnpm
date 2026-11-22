@@ -22,19 +22,23 @@ import org.springframework.web.server.ResponseStatusException;
 public class AdminService {
     private final ProductRepository products;
     private final UserRepository users;
+    private final StaffRepository staffMembers;
+    private final CustomerRepository customers;
     private final InventoryAdjustmentRepository adjustments;
     private final CustomerOrderRepository orders;
     private final PasswordEncoder passwords;
     private final EntityManager entityManager;
-    public AdminService(ProductRepository products, UserRepository users, InventoryAdjustmentRepository adjustments,
-                        CustomerOrderRepository orders, PasswordEncoder passwords, EntityManager entityManager) {
-        this.products = products; this.users = users; this.adjustments = adjustments; this.orders = orders;
+    public AdminService(ProductRepository products, UserRepository users, StaffRepository staffMembers, CustomerRepository customers,
+                        InventoryAdjustmentRepository adjustments, CustomerOrderRepository orders,
+                        PasswordEncoder passwords, EntityManager entityManager) {
+        this.products = products; this.users = users; this.staffMembers = staffMembers; this.customers = customers;
+        this.adjustments = adjustments; this.orders = orders;
         this.passwords = passwords; this.entityManager = entityManager;
     }
     @Transactional
     public InventoryAdjustmentResponse adjust(UUID staffId, UUID productId, InventoryAdjustmentRequest request) {
         if (request.change() == 0) throw bad("Adjustment must not be zero");
-        User staff = users.findById(staffId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        Staff staff = staffMembers.findById(staffId).orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Staff account required"));
         Product product = products.findForUpdate(productId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
         entityManager.refresh(product, LockModeType.PESSIMISTIC_WRITE);
         int before = product.getQuantity();
@@ -52,7 +56,11 @@ public class AdminService {
         String email = request.email().trim();
         if (users.existsByEmail(email)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
         User user = new User(UUID.randomUUID(), email, request.fullName().trim(), passwords.encode(request.password()), Role.STAFF);
-        try { return userResponse(users.saveAndFlush(user)); }
+        try {
+            User saved = users.saveAndFlush(user);
+            staffMembers.saveAndFlush(new Staff(saved, StaffPermission.DEFAULT_STAFF));
+            return userResponse(saved);
+        }
         catch (DataIntegrityViolationException ex) { throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use", ex); }
     }
     @Transactional(readOnly = true)
@@ -66,7 +74,20 @@ public class AdminService {
         if (role != Role.CUSTOMER && role != Role.STAFF) throw bad("Staff role must be STAFF or CUSTOMER");
         User user = users.findForUpdate(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff not found"));
         if (user.getRole() != Role.STAFF) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff not found");
+        if (role == Role.STAFF) return userResponse(user);
+        // Chuyển subtype Staff -> Customer. Khóa ngoại (user_id, role) buộc phải xóa subtype cũ trước khi đổi role,
+        // nên flush từng bước để Hibernate không gộp và sắp xếp lại thứ tự câu lệnh.
+        Staff staff = staffMembers.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff not found"));
+        try {
+            staffMembers.delete(staff);
+            staffMembers.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Nhân viên đã xử lý đơn hoặc điều chỉnh kho nên không thể chuyển thành khách hàng", ex);
+        }
         user.setRole(role);
+        users.flush();
+        customers.save(new Customer(user, null));
         return userResponse(user);
     }
     @Transactional(readOnly = true)

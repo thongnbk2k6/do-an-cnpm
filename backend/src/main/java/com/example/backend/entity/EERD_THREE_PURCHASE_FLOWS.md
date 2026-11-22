@@ -296,4 +296,10 @@ Quy tắc trong report cũ yêu cầu build đầy đủ và hợp lệ trước
 
 ## Đối chiếu với code hiện tại
 
-Đây là **thiết kế đề xuất**, không khẳng định các bảng và entity đều đã được triển khai. Project hiện có `User`, `Product`, `Category`, `Cart`, `CartItem`, `CustomerOrder` và `OrderItem`. Thông số sản phẩm hiện lưu trong `Product.specifications` dạng JSONB, khác với thiết kế `SPEC_DEFINITION` / `PRODUCT_SPEC_VALUE` ở trên; cần lựa chọn triển khai theo sơ đồ hoặc cập nhật report theo JSONB. Model trong code hiện dùng `User` và `role`, chưa có entity `Customer` và `Staff` riêng. Các phần combo, build, quản lý quy tắc và các phần mở rộng khác cần được đối chiếu khi triển khai.
+Schema trong `backend/db/init` và các entity JPA đã được triển khai theo sơ đồ trên, với các lựa chọn sau:
+
+- `USER` chuyên biệt hóa thành `CUSTOMER` / `STAFF` (OWNER là một Staff). Tính loại trừ được ép ở DB bằng khóa ngoại `(user_id, role) -> users(id, role)`; tính toàn phần do service bảo đảm (đăng ký tạo Customer, tạo nhân viên tạo Staff). Chỉ Customer có Cart, Order, PCBuild nên tài khoản Staff/Owner không mua hàng được (API trả 403).
+- Thông số lưu ở `SPEC_DEFINITION` / `PRODUCT_SPEC_VALUE` (đã bỏ cột JSONB). API vẫn trả `specifications` dạng map, giá trị được giải mã theo `value_type`. Quy tắc tương thích đọc từ `COMPATIBILITY_RULE` (kiểu `MATCH`, `AT_LEAST`).
+- Produces (RecommendationRequest 1 - N PCBuild) được hiện thực bằng khóa ngoại `recommendation_request_id` và thuộc tính `explanation` trên `pc_builds`, thay cho bảng `RECOMMENDATION_BUILD`.
+- Trạng thái trước của đơn không còn lưu trên `customer_orders` mà lấy từ `ORDER_STATUS_HISTORY`; phương thức thanh toán lấy từ `PAYMENT`.
+- `PROMOTION`, `SHIPMENT`, `NOTIFICATION`, `AUDIT_LOG`, `PASSWORD_RESET_TOKEN`, `RECOMMENDATION_REQUEST` đã có bảng, entity và repository nhưng chưa có service/API sử dụng.

@@ -1,14 +1,14 @@
 package com.example.backend.entity;
 import jakarta.persistence.*;
-import java.util.UUID;
-@Entity @Table(name = "cart_items", uniqueConstraints = @UniqueConstraint(columnNames = {"cart_id", "product_id"}))
+/** Quan hệ Contains (Cart M - N Product, thuộc tính quantity). */
+@Entity @Table(name = "cart_items") @IdClass(CartItemId.class)
 public class CartItem {
-    @Id private UUID id;
-    @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "cart_id", nullable = false) private Cart cart;
-    @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "product_id", nullable = false) private Product product;
+    @Id @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "cart_id", nullable = false) private Cart cart;
+    @Id @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "product_id", nullable = false) private Product product;
     @Column(nullable = false) private int quantity;
     protected CartItem() {}
-    public CartItem(Cart cart, Product product, int quantity) { this.id = UUID.randomUUID(); this.cart = cart; this.product = product; this.quantity = quantity; }
+    public CartItem(Cart cart, Product product, int quantity) { this.cart = cart; this.product = product; this.quantity = quantity; }
+    public Cart getCart() { return cart; }
     public Product getProduct() { return product; }
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) { this.quantity = quantity; }

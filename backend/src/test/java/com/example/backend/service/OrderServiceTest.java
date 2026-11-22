@@ -18,12 +18,12 @@ class OrderServiceTest {
     void rejectsChangedTotalBeforeCreatingOrderOrReducingStock() {
         CartService carts = mock(CartService.class);
         CartItemRepository cartItems = mock(CartItemRepository.class);
-        UserRepository users = mock(UserRepository.class);
         ProductRepository products = mock(ProductRepository.class);
         CustomerOrderRepository orders = mock(CustomerOrderRepository.class);
         OrderItemRepository orderItems = mock(OrderItemRepository.class);
         EntityManager entityManager = mock(EntityManager.class);
-        OrderService service = new OrderService(carts, cartItems, users, products, orders, orderItems, entityManager);
+        OrderService service = new OrderService(carts, cartItems, mock(CustomerRepository.class), mock(StaffRepository.class), products, orders,
+                orderItems, mock(PaymentRepository.class), mock(OrderStatusHistoryRepository.class), entityManager);
         UUID userId = UUID.randomUUID(), cartId = UUID.randomUUID(), productId = UUID.randomUUID();
         Cart cart = mock(Cart.class);
         CartItem item = mock(CartItem.class);

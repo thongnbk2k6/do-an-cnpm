@@ -7,7 +7,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PCBuildRepository extends JpaRepository<PCBuild, UUID> {
-    List<PCBuild> findByUserId(UUID userId);
+    List<PCBuild> findByCustomerId(UUID customerId);
 
-    Optional<PCBuild> findByIdAndUserId(UUID id, UUID userId);
+    Optional<PCBuild> findByIdAndCustomerId(UUID id, UUID customerId);
 }

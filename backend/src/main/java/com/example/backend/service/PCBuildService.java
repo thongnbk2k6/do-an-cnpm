@@ -2,13 +2,13 @@ package com.example.backend.service;
 
 import com.example.backend.dto.cart.CartResponse;
 import com.example.backend.entity.BuildItem;
+import com.example.backend.entity.Customer;
 import com.example.backend.entity.PCBuild;
 import com.example.backend.entity.Product;
-import com.example.backend.entity.User;
 import com.example.backend.repository.BuildItemRepository;
 import com.example.backend.repository.PCBuildRepository;
 import com.example.backend.repository.ProductRepository;
-import com.example.backend.repository.UserRepository;
+import com.example.backend.repository.CustomerRepository;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -22,17 +22,17 @@ import org.springframework.web.server.ResponseStatusException;
 public class PCBuildService {
     private final PCBuildRepository builds;
     private final BuildItemRepository buildItems;
-    private final UserRepository users;
+    private final CustomerRepository customers;
     private final ProductRepository products;
     private final CompatibilityService compatibilityService;
     private final CartService cartService;
 
     public PCBuildService(PCBuildRepository builds, BuildItemRepository buildItems,
-                          UserRepository users, ProductRepository products,
+                          CustomerRepository customers, ProductRepository products,
                           CompatibilityService compatibilityService, CartService cartService) {
         this.builds = builds;
         this.buildItems = buildItems;
-        this.users = users;
+        this.customers = customers;
         this.products = products;
         this.compatibilityService = compatibilityService;
         this.cartService = cartService;
@@ -41,8 +41,8 @@ public class PCBuildService {
     @Transactional
     public BuildResponse create(UUID userId, String name, Long targetBudget) {
         validateBuildInfo(name, targetBudget);
-        User user = lockUser(userId);
-        PCBuild build = builds.save(new PCBuild(user, name, targetBudget));
+        Customer customer = lockUser(userId);
+        PCBuild build = builds.save(new PCBuild(customer, name, targetBudget));
         return toResponse(build, List.of());
     }
 
@@ -81,7 +81,7 @@ public class PCBuildService {
 
     @Transactional(readOnly = true)
     public List<BuildResponse> list(UUID userId) {
-        return builds.findByUserId(userId).stream()
+        return builds.findByCustomerId(userId).stream()
                 .map(build -> toResponse(build, buildItems.findByBuildId(build.getId())))
                 .toList();
     }
@@ -149,13 +149,12 @@ public class PCBuildService {
         return result;
     }
 
-    private User lockUser(UUID userId) {
-        return users.findForUpdate(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
+    private Customer lockUser(UUID userId) {
+        return CartService.lockCustomer(customers, userId);
     }
 
     private PCBuild findOwnedBuild(UUID userId, UUID buildId) {
-        return builds.findByIdAndUserId(buildId, userId)
+        return builds.findByIdAndCustomerId(buildId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Build not found"));
     }
 

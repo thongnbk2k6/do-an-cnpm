@@ -20,5 +20,5 @@ public class OrderController {
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) { return service.list(userId, page, size); }
     @GetMapping("/orders/{id}") public OrderResponse get(@AuthenticationPrincipal UUID userId, @PathVariable UUID id) { return service.get(userId, id); }
     @PostMapping("/orders/{id}/cancellations") public OrderResponse cancel(@AuthenticationPrincipal UUID userId, @PathVariable UUID id) { return service.requestCancellation(userId, id); }
-    @PostMapping("/admin/orders/{id}/cancellation-decisions") public OrderResponse decide(@PathVariable UUID id, @Valid @RequestBody CancellationDecisionRequest request) { return service.decideCancellation(id, request.approved()); }
+    @PostMapping("/admin/orders/{id}/cancellation-decisions") public OrderResponse decide(@AuthenticationPrincipal UUID staffId, @PathVariable UUID id, @Valid @RequestBody CancellationDecisionRequest request) { return service.decideCancellation(staffId, id, request.approved()); }
 }

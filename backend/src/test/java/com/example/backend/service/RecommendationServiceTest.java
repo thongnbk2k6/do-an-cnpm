@@ -29,7 +29,7 @@ class RecommendationServiceTest {
     // ------------------------------------------------------------------ extract (bước 4)
 
     private RecommendationService withLlm(LlmGateway llm) {
-        return new RecommendationService(llm, JsonMapper.builder().build(), repository, new CompatibilityService());
+        return new RecommendationService(llm, JsonMapper.builder().build(), repository, TestCompatibilityRules.service());
     }
 
     private ExtractRequest prompt(String text) {

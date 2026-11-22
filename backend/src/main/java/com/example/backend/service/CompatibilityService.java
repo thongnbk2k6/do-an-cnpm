@@ -1,84 +1,106 @@
 package com.example.backend.service;
 
+import com.example.backend.entity.CompatibilityRule;
 import com.example.backend.entity.Product;
+import com.example.backend.repository.CompatibilityRuleRepository;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 
+/**
+ * Kiểm tra tương thích theo các CompatibilityRule đang bật trong DB.
+ * Hỗ trợ hai kiểu rule trong parameters:
+ *   MATCH    - spec của left bằng spec của right (không phân biệt hoa thường)
+ *   AT_LEAST - spec số của left lớn hơn hoặc bằng spec số của right
+ * Rule chỉ được xét khi build có đủ cả hai loại linh kiện. Thiếu dữ liệu trả UNKNOWN;
+ * vi phạm trả về severity của rule (WARNING/ERROR/INFO); đạt trả PASS.
+ */
 @Service
 public class CompatibilityService {
+    private final CompatibilityRuleRepository rules;
+
+    public CompatibilityService(CompatibilityRuleRepository rules) {
+        this.rules = rules;
+    }
+
     public List<CompatibilityResult> check(List<Product> products) {
-        Product cpu = findByCategory(products, "CPU");
-        Product mainboard = findByCategory(products, "MAINBOARD");
-        Product ram = findByCategory(products, "RAM");
-        Product gpu = findByCategory(products, "GPU");
-        Product psu = findByCategory(products, "PSU");
         List<CompatibilityResult> results = new ArrayList<>();
-        compare(results, "CPU_MAINBOARD_SOCKET", cpu, mainboard, "socket", "Socket CPU và mainboard");
-        compare(results, "RAM_MAINBOARD_TYPE", ram, mainboard, "ramType", "Loại RAM và mainboard");
-        checkPsuWattage(results, gpu, psu);
+        for (CompatibilityRule rule : rules.findByActiveTrueOrderByNameAsc()) {
+            CompatibilityResult result = evaluate(rule, products);
+            if (result != null) results.add(result);
+        }
         return List.copyOf(results);
     }
 
-    /** Công suất nguồn phải đạt mức khuyến nghị của GPU. */
-    private void checkPsuWattage(List<CompatibilityResult> results, Product gpu, Product psu) {
-        if (gpu == null || psu == null) return;
-        Integer required = readInt(gpu, "recommendedPsuW");
-        Integer actual = readInt(psu, "wattage");
-        if (required == null || actual == null) {
-            results.add(new CompatibilityResult("PSU_WATTAGE", "UNKNOWN",
-                    "Chưa đủ thông tin để kiểm tra công suất nguồn."));
-        } else if (actual < required) {
-            results.add(new CompatibilityResult("PSU_WATTAGE", "WARNING",
-                    "Nguồn " + actual + "W thấp hơn mức khuyến nghị " + required + "W của GPU."));
-        } else {
-            results.add(new CompatibilityResult("PSU_WATTAGE", "PASS",
-                    "Nguồn " + actual + "W đủ cho GPU (khuyến nghị " + required + "W)."));
-        }
+    private CompatibilityResult evaluate(CompatibilityRule rule, List<Product> products) {
+        Map<String, Object> params = rule.getParameters();
+        Side left = Side.of(params.get("left"));
+        Side right = Side.of(params.get("right"));
+        if (left == null || right == null) return null;
+        Product first = findByCategory(products, left.category());
+        Product second = findByCategory(products, right.category());
+        if (first == null || second == null) return null;
+
+        String label = String.valueOf(params.getOrDefault("label", rule.getName()));
+        String unit = params.get("unit") == null ? "" : params.get("unit").toString();
+        String failure = rule.getSeverity().name();
+        String type = String.valueOf(params.get("type"));
+        return switch (type) {
+            case "MATCH" -> {
+                String a = readText(first, left.spec());
+                String b = readText(second, right.spec());
+                if (a == null || b == null) yield unknown(rule, label);
+                if (!a.equals(b)) yield new CompatibilityResult(rule.getName(), failure, label + " không khớp: " + a + " / " + b + ".");
+                yield new CompatibilityResult(rule.getName(), "PASS", label + " khớp: " + a + ".");
+            }
+            case "AT_LEAST" -> {
+                BigDecimal a = readNumber(first, left.spec());
+                BigDecimal b = readNumber(second, right.spec());
+                if (a == null || b == null) yield unknown(rule, label);
+                String shownA = a.stripTrailingZeros().toPlainString() + unit;
+                String shownB = b.stripTrailingZeros().toPlainString() + unit;
+                if (a.compareTo(b) < 0) yield new CompatibilityResult(rule.getName(), failure, label + " không đạt: " + shownA + " < " + shownB + ".");
+                yield new CompatibilityResult(rule.getName(), "PASS", label + " đạt: " + shownA + " ≥ " + shownB + ".");
+            }
+            default -> null;
+        };
     }
 
-    private Integer readInt(Product product, String key) {
-        Map<String, Object> specifications = product.getSpecifications();
-        if (specifications == null) return null;
-        Object value = specifications.get(key);
-        if (value instanceof Number number) return number.intValue();
+    private static CompatibilityResult unknown(CompatibilityRule rule, String label) {
+        return new CompatibilityResult(rule.getName(), "UNKNOWN", "Chưa đủ thông tin để kiểm tra " + label + ".");
+    }
+
+    private static Product findByCategory(List<Product> products, String categoryCode) {
+        return products.stream()
+                .filter(product -> categoryCode.equalsIgnoreCase(product.getCategory().getCode()))
+                .findFirst().orElse(null);
+    }
+
+    private static String readText(Product product, String key) {
+        Object value = product.getSpecifications().get(key);
+        if (value == null) return null;
+        String text = value.toString().trim();
+        return text.isEmpty() ? null : text.toUpperCase(Locale.ROOT);
+    }
+
+    private static BigDecimal readNumber(Product product, String key) {
+        Object value = product.getSpecifications().get(key);
         if (value == null) return null;
         try {
-            return Integer.parseInt(value.toString().trim());
+            return new BigDecimal(value.toString().trim());
         } catch (NumberFormatException e) {
             return null;
         }
     }
 
-    private Product findByCategory(List<Product> products, String categoryCode) {
-        return products.stream()
-                .filter(product -> categoryCode.equals(product.getCategory().getCode()))
-                .findFirst().orElse(null);
-    }
-
-    private void compare(List<CompatibilityResult> results, String rule, Product first,
-                         Product second, String specKey, String description) {
-        if (first == null || second == null) return;
-        String firstValue = readSpec(first, specKey);
-        String secondValue = readSpec(second, specKey);
-        if (firstValue == null || secondValue == null) {
-            results.add(new CompatibilityResult(rule, "UNKNOWN",
-                    "Chưa đủ thông tin để kiểm tra " + description + "."));
-        } else if (!firstValue.equals(secondValue)) {
-            results.add(new CompatibilityResult(rule, "WARNING",
-                    description + " không khớp: " + firstValue + " / " + secondValue + "."));
-        } else {
-            results.add(new CompatibilityResult(rule, "PASS", description + " khớp: " + firstValue + "."));
+    private record Side(String category, String spec) {
+        static Side of(Object raw) {
+            if (!(raw instanceof Map<?, ?> map) || map.get("category") == null || map.get("spec") == null) return null;
+            return new Side(map.get("category").toString(), map.get("spec").toString());
         }
-    }
-
-    private String readSpec(Product product, String key) {
-        Map<String, Object> specifications = product.getSpecifications();
-        if (specifications == null || specifications.get(key) == null) return null;
-        String value = specifications.get(key).toString().trim();
-        return value.isEmpty() ? null : value.toUpperCase(Locale.ROOT);
     }
 
     public record CompatibilityResult(String rule, String status, String message) {}

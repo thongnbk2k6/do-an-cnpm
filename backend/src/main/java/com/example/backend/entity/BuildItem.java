@@ -1,24 +1,18 @@
 package com.example.backend.entity;
 
 import jakarta.persistence.*;
-import java.util.UUID;
 
+/** Quan hệ Includes (PCBuild M - N Product, thuộc tính quantity). */
 @Entity
-@Table(
-        name = "build_items",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uk_build_item_build_product",
-                columnNames = {"build_id", "product_id"}
-        )
-)
+@Table(name = "build_items")
+@IdClass(BuildItemId.class)
 public class BuildItem {
     @Id
-    private UUID id;
-
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "build_id", nullable = false)
     private PCBuild build;
 
+    @Id
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
@@ -32,13 +26,11 @@ public class BuildItem {
         if (quantity < 1) {
             throw new IllegalArgumentException("Quantity must be positive");
         }
-        this.id = UUID.randomUUID();
         this.build = build;
         this.product = product;
         this.quantity = quantity;
     }
 
-    public UUID getId() { return id; }
     public PCBuild getBuild() { return build; }
     public Product getProduct() { return product; }
     public int getQuantity() { return quantity; }

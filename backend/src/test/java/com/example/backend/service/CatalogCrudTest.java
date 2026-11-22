@@ -8,6 +8,7 @@ import com.example.backend.entity.Category;
 import com.example.backend.entity.Product;
 import com.example.backend.repository.CategoryRepository;
 import com.example.backend.repository.ProductRepository;
+import com.example.backend.repository.SpecDefinitionRepository;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class CatalogCrudTest {
         doThrow(new DataIntegrityViolationException("foreign key")).when(products).flush();
 
         var error = assertThrows(ResponseStatusException.class,
-                () -> new ProductService(products, mock(CategoryRepository.class)).delete(id));
+                () -> new ProductService(products, mock(CategoryRepository.class), mock(SpecDefinitionRepository.class)).delete(id));
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
     }

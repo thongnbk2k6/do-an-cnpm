@@ -22,6 +22,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
     Page<Product> findByQuantityLessThanEqual(int quantity, Pageable pageable);
 
     /** Toàn bộ sản phẩm AI được phép chọn: active và còn hàng (FR-AI-03, NFR-29). */
-    @Query("select p from Product p join fetch p.category where p.active = true and p.quantity > 0")
+    @Query("select distinct p from Product p join fetch p.category left join fetch p.specValues v left join fetch v.definition"
+            + " where p.active = true and p.quantity > 0")
     List<Product> findAllActiveInStock();
 }
