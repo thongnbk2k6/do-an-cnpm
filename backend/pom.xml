@@ -128,6 +128,15 @@
 					</execution>
 				</executions>
 			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<!-- UTC: PostgreSQL từ chối múi giờ Windows "Asia/Saigon".
+					     allowAttachSelf: Mockito tự gắn agent vào JVM test (trên Windows hay lỗi self-attach). -->
+					<argLine>-Duser.timezone=UTC -Djdk.attach.allowAttachSelf=true</argLine>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
 

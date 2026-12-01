@@ -54,6 +54,12 @@ public class OrderController {
         return sepayReconciliation.cancelOrder(userId, id);
     }
 
+    /** Khách xác nhận đã nhận hàng: DELIVERED → COMPLETED. */
+    @PostMapping("/orders/{id}/receipt-confirmations")
+    public OrderResponse confirmReceipt(@AuthenticationPrincipal UUID userId, @PathVariable UUID id) {
+        return service.confirmReceipt(userId, id);
+    }
+
     @PostMapping("/admin/orders/{id}/cancellation-decisions") public OrderResponse decide(@AuthenticationPrincipal UUID staffId, @PathVariable UUID id, @Valid @RequestBody CancellationDecisionRequest request) { 
         return service.decideCancellation(staffId, id, request.approved()); 
     }

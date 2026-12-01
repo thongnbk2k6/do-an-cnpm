@@ -25,7 +25,9 @@ public class CustomerOrder {
     @Column(nullable = false, length = 120) private String province;
     @Column(name = "checkout_key") private UUID checkoutKey;
     @Column(name = "payment_method", nullable = false, length = 20) private String paymentMethod;
-    
+    @Column(name = "delivered_at") private Instant deliveredAt;
+    @Column(name = "completed_at") private Instant completedAt;
+
     protected CustomerOrder() {}
     
     public CustomerOrder(Customer customer, long total, String recipientName, String phone, String street, String ward, String province, Instant now) {
@@ -72,9 +74,25 @@ public class CustomerOrder {
     public Instant getReservedUntil() { return reservedUntil; }
     public UUID getCheckoutKey() { return checkoutKey; }
     public String getPaymentMethod() { return paymentMethod; }
+    public Instant getDeliveredAt() { return deliveredAt; }
+    public Instant getCompletedAt() { return completedAt; }
     public void setReservedUntil(Instant reservedUntil) { this.reservedUntil = reservedUntil; }
     public void applyPromotion(Promotion promotion) { this.promotion = promotion; }
     /** Nhân viên xử lý đơn (quan hệ Processes). */
     public void assignStaff(Staff staff) { this.staff = staff; }
     public void transitionTo(OrderStatus next) { status = next; }
+
+    /** SHIPPING → DELIVERED, ghi thời điểm giao để job tự hoàn tất tính hạn. */
+    public void markDelivered(Instant now) {
+        if (status != OrderStatus.SHIPPING) throw new IllegalStateException("Order is not being shipped");
+        deliveredAt = Objects.requireNonNull(now, "deliveredAt");
+        status = OrderStatus.DELIVERED;
+    }
+
+    /** DELIVERED → COMPLETED (khách xác nhận hoặc hệ thống tự hoàn tất). */
+    public void markCompleted(Instant now) {
+        if (status != OrderStatus.DELIVERED) throw new IllegalStateException("Order has not been delivered");
+        completedAt = Objects.requireNonNull(now, "completedAt");
+        status = OrderStatus.COMPLETED;
+    }
 }

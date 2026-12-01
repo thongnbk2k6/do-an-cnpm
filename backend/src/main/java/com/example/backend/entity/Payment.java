@@ -129,6 +129,22 @@ public class Payment {
         finishPending(PaymentStatus.EXPIRED, now);
     }
 
+    /** Shipper giao thành công và đã thu tiền mặt: COD PENDING → SUCCESS. */
+    public void markCodCollected(Instant now) {
+        requireCod();
+        finishPending(PaymentStatus.SUCCESS, now);
+    }
+
+    /** Hàng hoàn về, không thu được tiền: COD PENDING → CANCELLED. */
+    public void cancelCod(Instant now) {
+        requireCod();
+        finishPending(PaymentStatus.CANCELLED, now);
+    }
+
+    private void requireCod() {
+        if (!"COD".equals(method)) throw new IllegalStateException("Expected a COD payment");
+    }
+
     private void finishPending(PaymentStatus next, Instant now) {
         if (type != PaymentType.PAYMENT || status != PaymentStatus.PENDING) {
             throw new IllegalStateException("Expected an open payment attempt");

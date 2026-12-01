@@ -1252,6 +1252,72 @@ paths:
         schema:
           type: string
       x-access-requirement: Chủ đơn; chi tiết cho phép nhân viên có quyền phù hợp.
+  /orders/{orderId}/receipt-confirmations:
+    post:
+      tags:
+      - orders
+      operationId: api_83
+      summary: Xác nhận đã nhận hàng
+      description: Chủ đơn xác nhận đã nhận hàng; DELIVERED → COMPLETED. Nếu khách
+        không xác nhận, hệ thống tự hoàn tất sau app.orders.auto-complete-after.
+      x-api-id: API-83
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: commerce
+      responses:
+        '200':
+          description: Đơn ở trạng thái COMPLETED, có completedAt.
+        '404':
+          description: Không tìm thấy đơn của khách.
+        '409':
+          description: Đơn chưa ở trạng thái DELIVERED.
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Chủ đơn (CUSTOMER).
+  /admin/notifications/receipt-confirmations:
+    get:
+      tags:
+      - fulfillment
+      operationId: api_85
+      summary: Đơn khách vừa xác nhận đã nhận hàng
+      description: Chỉ gồm lần chính khách xác nhận (API-83), không gồm lần hệ thống
+        tự hoàn tất. Mới nhất trước.
+      x-api-id: API-85
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: fulfillment
+      parameters:
+      - name: since
+        in: query
+        required: false
+        description: Mốc thời gian ISO-8601; mặc định 7 ngày trước.
+        schema:
+          type: string
+          format: date-time
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Danh sách thông báo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReceiptConfirmation'
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên (STAFF, OWNER).
   /admin/products:
     get:
       tags:
@@ -1764,17 +1830,28 @@ paths:
       - fulfillment
       operationId: api_70
       summary: Tạo vận đơn
-      description: API-70. Planned operation. See docs/api-design.md. Request/response
-        DTOs are pending team review.
+      description: Tạo vận đơn cho đơn ở PROCESSING; đơn chuyển READY_TO_SHIP. Mỗi
+        đơn chỉ có một vận đơn.
       x-api-id: API-70
-      x-implementation-status: planned
+      x-implementation-status: implemented
       x-contract-status: draft
       x-module: fulfillment
       x-source: 2.4.5 OrderFulfillmentService, PaymentService
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateShipmentRequest'
       responses:
-        '200':
-          description: Intended success response. Schema and examples TODO before
-            implementation.
+        '201':
+          description: Đơn sau khi tạo vận đơn (OrderResponse có shipment).
+        '400':
+          description: Thiếu hoặc quá dài carrier / trackingNumber.
+        '404':
+          description: Không tìm thấy đơn.
+        '409':
+          description: Đơn không ở PROCESSING hoặc đã có vận đơn.
         default:
           $ref: '#/components/responses/ApiError'
       parameters:
@@ -1785,23 +1862,68 @@ paths:
           type: string
       x-access-requirement: Nhân viên có quyền xử lý tương ứng; phân quyền COD/refund
         phải chốt riêng.
+    patch:
+      tags:
+      - fulfillment
+      operationId: api_84
+      summary: Sửa hãng / mã vận đơn
+      description: Sửa vận đơn nhập nhầm, chỉ khi đơn ở READY_TO_SHIP (trước khi shipper
+        lấy hàng).
+      x-api-id: API-84
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: fulfillment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateShipmentRequest'
+      responses:
+        '200':
+          description: Đơn sau khi sửa vận đơn.
+        '409':
+          description: Đơn không ở READY_TO_SHIP.
+        default:
+          $ref: '#/components/responses/ApiError'
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      x-access-requirement: Nhân viên (STAFF, OWNER).
   /admin/orders/{orderId}/delivery-syncs:
     post:
       tags:
       - fulfillment
       operationId: api_71
       summary: Đồng bộ trạng thái giao hàng
-      description: API-71. Planned operation. See docs/api-design.md. Request/response
-        DTOs are pending team review.
+      description: 'Áp dụng một sự kiện giao hàng. PICKED_UP: READY_TO_SHIP → SHIPPING.
+        DELIVERED: SHIPPING → DELIVERED (COD: payment SUCCESS). FAILED: SHIPPING → DELIVERY_FAILED.
+        RETRY: DELIVERY_FAILED → SHIPPING. RETURNED: DELIVERY_FAILED → RETURNED (COD,
+        payment CANCELLED) hoặc REFUND_PENDING (SePay, tạo payment hoàn tiền); cộng
+        lại tồn kho.'
       x-api-id: API-71
-      x-implementation-status: planned
+      x-implementation-status: implemented
       x-contract-status: draft
       x-module: fulfillment
       x-source: 2.4.5 OrderFulfillmentService, PaymentService
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliverySyncRequest'
       responses:
         '200':
-          description: Intended success response. Schema and examples TODO before
-            implementation.
+          description: Đơn sau khi áp dụng sự kiện.
+        '400':
+          description: Thiếu hoặc sai event.
+        '404':
+          description: Không tìm thấy đơn.
+        '409':
+          description: Sự kiện không hợp lệ với trạng thái hiện tại.
         default:
           $ref: '#/components/responses/ApiError'
       parameters:
@@ -2147,6 +2269,67 @@ components:
               message:
                 type: string
         timestamp:
+          type: string
+          format: date-time
+    OrderStatus:
+      type: string
+      enum: [PENDING_PAYMENT, CONFIRMED, PROCESSING, ON_HOLD, CANCEL_REQUESTED, CANCELLED,
+        READY_TO_SHIP, SHIPPING, DELIVERY_FAILED, DELIVERED, COMPLETED, RETURNED, REFUND_PENDING,
+        REFUNDED]
+    CreateShipmentRequest:
+      type: object
+      required: [carrier, trackingNumber]
+      properties:
+        carrier:
+          type: string
+          maxLength: 80
+          example: GHN
+        trackingNumber:
+          type: string
+          maxLength: 120
+          example: GHN123456
+    DeliverySyncRequest:
+      type: object
+      required: [event]
+      properties:
+        event:
+          type: string
+          enum: [PICKED_UP, DELIVERED, FAILED, RETRY, RETURNED]
+    ShipmentView:
+      type: object
+      description: Có trong OrderResponse.shipment khi đơn đã có vận đơn. Các mốc thời
+        gian bị lược khi chưa có.
+      properties:
+        carrier:
+          type: string
+        trackingNumber:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, IN_TRANSIT, DELIVERY_FAILED, DELIVERED, RETURNED]
+        failedAttempts:
+          type: integer
+        shippedAt:
+          type: string
+          format: date-time
+        deliveredAt:
+          type: string
+          format: date-time
+        returnedAt:
+          type: string
+          format: date-time
+    ReceiptConfirmation:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        recipientName:
+          type: string
+        total:
+          type: integer
+          format: int64
+        confirmedAt:
           type: string
           format: date-time
   responses:
