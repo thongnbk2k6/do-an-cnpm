@@ -6,21 +6,44 @@ import Badge from "../../../../components/ui/Badge/Badge";
 import Modal from "../../../../components/ui/Modal/Modal";
 import { Alert, Card, ProductImage } from "../../../../components/ui/misc/misc";
 import { PageLoader } from "../../../../components/ui/Spinner/Spinner";
+import { useToast } from "../../../../components/ui/Toast/ToastContext";
 import { AdminPageHeader } from "../../../../components/layout/AdminLayout/AdminLayout";
 import { adminApi } from "../../../../api/adminApi";
 import { useAllProducts } from "../../../catalog/hooks/useCatalog";
 import { formatAddress } from "../../../account/components/AddressForm/AddressForm";
 import { formatDateTime, formatVnd, orderCode } from "../../../../utils/format";
+import { AUTO_COMPLETE_DAYS, CARRIERS, SHIPMENT_STATUS } from "../../../../utils/constants";
 import OrderStatusBadge from "../../../orders/components/OrderStatusBadge";
 import { paymentMethodLabel, paymentStatus } from "../../../orders/paymentStatus";
 import { useAdminMutation, useAdminOrder } from "../../hooks/useAdmin";
 import styles from "../../components/admin.module.css";
 
-/** Chuyển trạng thái hợp lệ tiếp theo theo OrderStatus backend. */
+/** Chuyển trạng thái trước khi giao (API-69). Các bước giao hàng đi qua API-70/71. */
 const TRANSITIONS = {
-  CONFIRMED: [{ to: "PROCESSING", label: "→ Đang chuẩn bị / giao", primary: true }, { to: "ON_HOLD", label: "Tạm giữ" }],
+  CONFIRMED: [{ to: "PROCESSING", label: "→ Bắt đầu chuẩn bị hàng", primary: true }, { to: "ON_HOLD", label: "Tạm giữ" }],
   ON_HOLD: [{ to: "PROCESSING", label: "→ Tiếp tục xử lý", primary: true }],
   PROCESSING: [{ to: "ON_HOLD", label: "Tạm giữ" }],
+};
+
+/** Sự kiện giao hàng hợp lệ (API-71) theo trạng thái đơn. */
+const DELIVERY_EVENTS = {
+  READY_TO_SHIP: [{ event: "PICKED_UP", label: "Shipper đã lấy hàng", primary: true }],
+  SHIPPING: [
+    { event: "DELIVERED", label: "Giao thành công", primary: true },
+    { event: "FAILED", label: "Giao thất bại", variant: "danger" },
+  ],
+  DELIVERY_FAILED: [
+    { event: "RETRY", label: "Giao lại", primary: true },
+    { event: "RETURNED", label: "Nhận hàng hoàn về kho", variant: "secondary", confirm: true },
+  ],
+};
+
+const EVENT_MESSAGES = {
+  PICKED_UP: "Đơn đã chuyển sang Đang giao",
+  DELIVERED: "Đã ghi nhận giao thành công",
+  FAILED: "Đã ghi nhận giao thất bại",
+  RETRY: "Đơn đã được giao lại",
+  RETURNED: "Đã nhận hàng hoàn và cộng lại tồn kho",
 };
 
 /** ADM-08 Chi tiết đơn (Ready to fulfill / Hold – out of stock / Shipped / Duyệt hủy). */
@@ -28,17 +51,24 @@ export default function AdminOrderDetailPage() {
   const { orderId } = useParams();
   const { data: order, isLoading } = useAdminOrder(orderId);
   const { data: products = [] } = useAllProducts();
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const [tracking, setTracking] = useState("");
+  const [returnOpen, setReturnOpen] = useState(false);
+  const [editingShipment, setEditingShipment] = useState(false);
   const setStatus = useAdminMutation(({ status }) => adminApi.updateOrderStatus(orderId, status), "Đã cập nhật trạng thái đơn");
   const decide = useAdminMutation((approved) => adminApi.decideCancellation(orderId, approved), "Đã xử lý yêu cầu hủy");
+  const createShipment = useAdminMutation((body) => adminApi.createShipment(orderId, body), "Đã tạo vận đơn");
+  const updateShipment = useAdminMutation((body) => adminApi.updateShipment(orderId, body), "Đã cập nhật vận đơn");
+  const sync = useAdminMutation((event) => adminApi.syncDelivery(orderId, event));
+  const toast = useToast();
 
   if (isLoading || !order) return <PageLoader />;
   const stockOf = (id) => products.find((p) => p.id === id)?.availableQuantity;
   const shortage = order.items.filter((i) => (stockOf(i.productId) ?? 0) < 0);
   const actions = TRANSITIONS[order.status] || [];
+  const events = DELIVERY_EVENTS[order.status] || [];
   const payment = paymentStatus(order);
   const usesSepay = order.paymentMethod === "SEPAY";
+  const runEvent = (event, options) =>
+    sync.mutate(event, { onSuccess: () => toast.success(EVENT_MESSAGES[event]), ...options });
 
   return (
     <>
@@ -72,6 +102,14 @@ export default function AdminOrderDetailPage() {
         </Alert>
       )}
       {order.status === "ON_HOLD" && <Alert tone="error" title="Đơn đang tạm giữ">Kiểm tra tồn kho / thanh toán rồi tiếp tục xử lý hoặc liên hệ khách.</Alert>}
+      {order.status === "DELIVERY_FAILED" && (
+        <Alert tone="error" title={`Giao thất bại (${order.shipment?.failedAttempts ?? 1} lần)`}>
+          Liên hệ khách để hẹn giao lại, hoặc nhận hàng hoàn khi hàng đã về kho.
+        </Alert>
+      )}
+      {order.status === "REFUND_PENDING" && (
+        <Alert tone="warning" title="Chờ hoàn tiền">Hàng đã hoàn về kho. Đơn SePay đã thanh toán cần được hoàn tiền cho khách.</Alert>
+      )}
       {shortage.length > 0 && <Alert tone="error">Thiếu hàng: {shortage.map((i) => i.productName).join(", ")}</Alert>}
 
       <div className={styles.detail}>
@@ -135,53 +173,146 @@ export default function AdminOrderDetailPage() {
             </p>
             <p className="body-sm text-secondary">{formatAddress(order.shippingAddress)}</p>
           </Card>
+          {order.shipment && (
+            <Card>
+              <h2 className="h3" style={{ marginBottom: 8 }}>
+                Vận đơn
+              </h2>
+              {editingShipment ? (
+                <ShipmentForm
+                  initial={order.shipment}
+                  submitLabel="Lưu vận đơn"
+                  loading={updateShipment.isPending}
+                  onCancel={() => setEditingShipment(false)}
+                  onSubmit={(body) => updateShipment.mutate(body, { onSuccess: () => setEditingShipment(false) })}
+                />
+              ) : (
+                <>
+                  <dl className={styles.shipment}>
+                    <dt>Đơn vị</dt>
+                    <dd>{order.shipment.carrier}</dd>
+                    <dt>Mã vận đơn</dt>
+                    <dd><strong>{order.shipment.trackingNumber}</strong></dd>
+                    <dt>Trạng thái</dt>
+                    <dd>{SHIPMENT_STATUS[order.shipment.status] || order.shipment.status}</dd>
+                    {order.shipment.failedAttempts > 0 && (<><dt>Giao thất bại</dt><dd>{order.shipment.failedAttempts} lần</dd></>)}
+                    {order.shipment.shippedAt && (<><dt>Lấy hàng</dt><dd>{formatDateTime(order.shipment.shippedAt)}</dd></>)}
+                    {order.shipment.deliveredAt && (<><dt>Đã giao</dt><dd>{formatDateTime(order.shipment.deliveredAt)}</dd></>)}
+                    {order.shipment.returnedAt && (<><dt>Hoàn về kho</dt><dd>{formatDateTime(order.shipment.returnedAt)}</dd></>)}
+                    {order.completedAt && (<><dt>Hoàn thành</dt><dd>{formatDateTime(order.completedAt)}</dd></>)}
+                  </dl>
+                  {order.status === "READY_TO_SHIP" && (
+                    <Button size="sm" variant="ghost" icon="pen" onClick={() => setEditingShipment(true)}>
+                      Sửa vận đơn
+                    </Button>
+                  )}
+                </>
+              )}
+            </Card>
+          )}
           <Card>
             <h2 className="h3" style={{ marginBottom: 8 }}>
               Xử lý giao hàng
             </h2>
-            {actions.length ? (
+            {actions.length || events.length || order.status === "PROCESSING" ? (
               <div className={styles.stack}>
-                <p className="body-sm text-secondary">Trạng thái hợp lệ tiếp theo:</p>
+                {order.status === "PROCESSING" && (
+                  <>
+                    <p className="body-sm text-secondary">Đóng gói xong thì tạo vận đơn để bàn giao đơn vị vận chuyển.</p>
+                    <ShipmentForm submitLabel="Tạo vận đơn" loading={createShipment.isPending} onSubmit={(body) => createShipment.mutate(body)} />
+                  </>
+                )}
+                {events.map((e) => (
+                  <Button
+                    key={e.event}
+                    variant={e.primary ? "primary" : e.variant || "secondary"}
+                    block
+                    loading={sync.isPending && sync.variables === e.event}
+                    disabled={sync.isPending}
+                    onClick={() => (e.confirm ? setReturnOpen(true) : runEvent(e.event))}
+                  >
+                    {e.label}
+                  </Button>
+                ))}
+                {actions.length > 0 && <p className="body-sm text-secondary">Trạng thái hợp lệ tiếp theo:</p>}
                 {actions.map((a) => (
                   <Button key={a.to} variant={a.primary ? "primary" : "secondary"} block loading={setStatus.isPending && setStatus.variables?.status === a.to} onClick={() => setStatus.mutate({ status: a.to })}>
                     {a.label}
                   </Button>
                 ))}
-                <label className="body-sm" htmlFor="tracking">
-                  Mã vận đơn
-                </label>
-                <input id="tracking" className={styles.select} value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="Nhập sau khi bàn giao GHN" />
-                {!usesSepay && <Button variant="secondary" block onClick={() => setCancelOpen(true)}>Hủy đơn</Button>}
               </div>
+            ) : order.status === "DELIVERED" ? (
+              <p className="body-sm text-secondary">
+                <Icon name="info" size={14} style={{ display: "inline", verticalAlign: "-2px" }} /> Chờ khách xác nhận đã nhận hàng; đơn tự hoàn thành sau {AUTO_COMPLETE_DAYS} ngày.
+              </p>
             ) : (
               <p className="body-sm text-secondary">
                 <Icon name="info" size={14} style={{ display: "inline", verticalAlign: "-2px" }} /> Không có thao tác cho trạng thái này.
               </p>
             )}
           </Card>
-          <p className="caption text-tertiary">Mọi chuyển trạng thái ghi Audit log; đơn của khách (ORD-02) cập nhật ngay.</p>
+          <p className="caption text-tertiary">Mọi chuyển trạng thái ghi lịch sử đơn; đơn của khách (ORD-02) cập nhật ngay.</p>
         </div>
       </div>
 
       <Modal
-        open={cancelOpen}
-        onClose={() => setCancelOpen(false)}
-        title={`Hủy đơn ${orderCode(order)}?`}
+        open={returnOpen}
+        onClose={() => setReturnOpen(false)}
+        title={`Nhận hàng hoàn đơn ${orderCode(order)}?`}
         icon="alert"
-        tone="error"
+        tone="warning"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setCancelOpen(false)}>
+            <Button variant="secondary" onClick={() => setReturnOpen(false)}>
               Không
             </Button>
-            <Button variant="danger" loading={setStatus.isPending} onClick={() => setStatus.mutate({ status: "CANCELLED" }, { onSuccess: () => setCancelOpen(false) })}>
-              Hủy đơn
+            <Button loading={sync.isPending} onClick={() => runEvent("RETURNED", { onSettled: () => setReturnOpen(false) })}>
+              Xác nhận đã nhận hàng hoàn
             </Button>
           </>
         }
       >
-        Đơn sẽ chuyển sang “Đã hủy” và khách hàng sẽ thấy trạng thái này ngay.
+        Chỉ xác nhận khi hàng đã thực sự về kho. Tồn kho sẽ được cộng lại
+        {usesSepay ? "; đơn SePay đã thanh toán chuyển sang Chờ hoàn tiền." : "; thanh toán COD được hủy."}
       </Modal>
     </>
+  );
+}
+
+/** Form hãng vận chuyển + mã vận đơn (API-70 tạo, API-84 sửa). */
+function ShipmentForm({ initial, submitLabel, loading, onSubmit, onCancel }) {
+  const [carrier, setCarrier] = useState(initial?.carrier || CARRIERS[0]);
+  const [trackingNumber, setTrackingNumber] = useState(initial?.trackingNumber || "");
+  const valid = carrier.trim() && trackingNumber.trim();
+  const submit = (e) => {
+    e.preventDefault();
+    if (valid) onSubmit({ carrier: carrier.trim(), trackingNumber: trackingNumber.trim() });
+  };
+  return (
+    <form className={styles.stack} onSubmit={submit}>
+      <label className="body-sm" htmlFor="carrier">
+        Đơn vị vận chuyển
+      </label>
+      <input id="carrier" className={styles.select} list="carrier-options" maxLength={80} value={carrier} onChange={(e) => setCarrier(e.target.value)} />
+      <datalist id="carrier-options">
+        {CARRIERS.map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
+      <label className="body-sm" htmlFor="tracking">
+        Mã vận đơn
+      </label>
+      <input id="tracking" className={styles.select} maxLength={120} value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} placeholder="VD: GHN123456789" />
+      <div style={{ display: "flex", gap: 8 }}>
+        {onCancel && (
+          <Button type="button" variant="secondary" onClick={onCancel}>
+            Hủy
+          </Button>
+        )}
+        <Button type="submit" block disabled={!valid} loading={loading}>
+          {submitLabel}
+        </Button>
+      </div>
+    </form>
   );
 }

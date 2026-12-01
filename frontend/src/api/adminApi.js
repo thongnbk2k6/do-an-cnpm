@@ -26,6 +26,16 @@ export const adminApi = {
   updateOrderStatus: (id, status) => http.patch(`/admin/orders/${id}/status`, { status }),
   decideCancellation: (id, approved) => http.post(`/admin/orders/${id}/cancellation-decisions`, { approved }),
 
+  // Vận chuyển
+  /** API-70: { carrier, trackingNumber } — PROCESSING → READY_TO_SHIP. */
+  createShipment: (id, body) => http.post(`/admin/orders/${id}/shipments`, body),
+  /** API-84: sửa hãng / mã vận đơn khi còn READY_TO_SHIP. */
+  updateShipment: (id, body) => http.patch(`/admin/orders/${id}/shipments`, body),
+  /** API-71: event = PICKED_UP | DELIVERED | FAILED | RETRY | RETURNED. */
+  syncDelivery: (id, event) => http.post(`/admin/orders/${id}/delivery-syncs`, { event }),
+  /** API-85: [{ orderId, recipientName, total, confirmedAt }]. */
+  receiptConfirmations: (params) => http.get("/admin/notifications/receipt-confirmations", { params }),
+
   // Báo cáo
   salesReport: ({ from, to }) => http.get("/admin/reports/sales", { params: { from, to } }),
 

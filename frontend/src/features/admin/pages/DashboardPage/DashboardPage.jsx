@@ -13,7 +13,9 @@ import { isoDate, useAdminOrders, useInventoryReport, useSalesReport } from "../
 import styles from "../../components/admin.module.css";
 
 const RANGES = [7, 30, 90];
-const CONFIRMED_SALE_STATUSES = new Set(["CONFIRMED", "PROCESSING", "ON_HOLD", "DELIVERED"]);
+const CONFIRMED_SALE_STATUSES = new Set([
+  "CONFIRMED", "PROCESSING", "ON_HOLD", "READY_TO_SHIP", "SHIPPING", "DELIVERY_FAILED", "DELIVERED", "COMPLETED",
+]);
 
 /** ADM-01 Dashboard (Owner) + ADM-10 Reports. Staff vào thẳng Đơn hàng. */
 export default function DashboardPage() {

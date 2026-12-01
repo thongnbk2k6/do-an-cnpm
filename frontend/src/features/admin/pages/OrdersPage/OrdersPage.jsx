@@ -8,15 +8,18 @@ import { PageLoader } from "../../../../components/ui/Spinner/Spinner";
 import { AdminPageHeader } from "../../../../components/layout/AdminLayout/AdminLayout";
 import { formatDateTime, formatVnd, orderCode } from "../../../../utils/format";
 import OrderStatusBadge from "../../../orders/components/OrderStatusBadge";
-import { useAllAdminOrders } from "../../hooks/useAdmin";
+import { useAllAdminOrders, useReceiptConfirmations } from "../../hooks/useAdmin";
 import styles from "../../components/admin.module.css";
 
 const PAGE_SIZE = 10;
-/** Tab "Cần xử lý" = đơn mới chờ xác nhận + yêu cầu hủy + tạm giữ. */
+const TODO = ["CONFIRMED", "CANCEL_REQUESTED", "ON_HOLD", "PROCESSING", "READY_TO_SHIP", "DELIVERY_FAILED"];
+/** Tab "Cần xử lý" = đơn đang chờ nhân viên làm bước tiếp theo. */
 const TABS = [
-  { value: "TODO", label: "Cần xử lý", match: (s) => ["CONFIRMED", "CANCEL_REQUESTED", "ON_HOLD"].includes(s) },
+  { value: "TODO", label: "Cần xử lý", match: (s) => TODO.includes(s) },
   { value: "PENDING_PAYMENT", label: "Chờ thanh toán", match: (s) => s === "PENDING_PAYMENT" },
-  { value: "PROCESSING", label: "Đang chuẩn bị / giao", match: (s) => s === "PROCESSING" },
+  { value: "SHIPPING", label: "Đang giao", match: (s) => ["READY_TO_SHIP", "SHIPPING"].includes(s) },
+  { value: "DONE", label: "Đã giao / Hoàn thành", match: (s) => ["DELIVERED", "COMPLETED"].includes(s) },
+  { value: "RETURNED", label: "Hoàn hàng", match: (s) => ["DELIVERY_FAILED", "RETURNED", "REFUND_PENDING", "REFUNDED"].includes(s) },
   { value: "CANCELLED", label: "Đã hủy", match: (s) => s === "CANCELLED" },
   { value: "ALL", label: "Tất cả", match: () => true },
 ];
@@ -24,9 +27,15 @@ const NEXT_ACTION = {
   CONFIRMED: "Xác nhận & chuẩn bị hàng",
   CANCEL_REQUESTED: "Duyệt yêu cầu hủy",
   ON_HOLD: "Kiểm tra – đang tạm giữ",
-  PROCESSING: "Bàn giao vận chuyển",
+  PROCESSING: "Đóng gói & tạo vận đơn",
+  READY_TO_SHIP: "Bàn giao shipper",
+  SHIPPING: "Chờ kết quả giao",
+  DELIVERY_FAILED: "Giao lại hoặc nhận hàng hoàn",
+  DELIVERED: "Chờ khách xác nhận",
+  REFUND_PENDING: "Hoàn tiền cho khách",
   CANCELLED: "—",
 };
+const ALERT_STATUSES = ["CANCEL_REQUESTED", "ON_HOLD", "DELIVERY_FAILED"];
 
 /** ADM-07 Đơn hàng (tab Cần xử lý). */
 export default function OrdersPage() {
@@ -35,6 +44,7 @@ export default function OrdersPage() {
   const [keyword, setKeyword] = useState("");
   const [page, setPage] = useState(1);
   const { data, isLoading } = useAllAdminOrders();
+  const { data: confirmations = [] } = useReceiptConfirmations();
 
   const all = useMemo(() => data?.items || [], [data]);
   const rows = useMemo(() => {
@@ -57,6 +67,24 @@ export default function OrdersPage() {
   return (
     <>
       <AdminPageHeader title="Đơn hàng" actions={<Button variant="secondary" onClick={exportCsv}>Xuất CSV</Button>} />
+      {confirmations.length > 0 && (
+        <div className={styles.notice}>
+          <Icon name="bell" size={16} />
+          <div>
+            <strong>Khách vừa xác nhận đã nhận hàng</strong>
+            <ul>
+              {confirmations.slice(0, 5).map((c) => (
+                <li key={c.orderId}>
+                  <button type="button" onClick={() => navigate(`/admin/orders/${c.orderId}`)}>
+                    {c.recipientName} · {formatVnd(c.total)}
+                  </button>{" "}
+                  <span className="text-tertiary">{formatDateTime(c.confirmedAt)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
       <Tabs
         value={tab}
         onChange={(v) => {
@@ -89,7 +117,7 @@ export default function OrdersPage() {
           </thead>
           <tbody>
             {paged.map((o) => (
-              <tr key={o.orderId} className={`${styles.clickable} ${o.status === "CANCEL_REQUESTED" || o.status === "ON_HOLD" ? styles.alert : ""}`} onClick={() => navigate(`/admin/orders/${o.orderId}`)}>
+              <tr key={o.orderId} className={`${styles.clickable} ${ALERT_STATUSES.includes(o.status) ? styles.alert : ""}`} onClick={() => navigate(`/admin/orders/${o.orderId}`)}>
                 <td>
                   <strong>{orderCode(o)}</strong>
                 </td>
@@ -116,7 +144,7 @@ export default function OrdersPage() {
         </table>
       </div>
       <div className={styles.footer}>
-        <span className="caption">Tab “Cần xử lý” = đơn mới chờ xác nhận, yêu cầu hủy, đơn tạm giữ. Bấm 1 dòng → chi tiết.</span>
+        <span className="caption">Tab “Cần xử lý” = đơn đang chờ nhân viên làm bước tiếp theo (xác nhận, đóng gói, bàn giao, giao lại). Bấm 1 dòng → chi tiết.</span>
         <Pagination page={page} totalPages={Math.ceil(rows.length / PAGE_SIZE)} onChange={setPage} />
       </div>
     </>

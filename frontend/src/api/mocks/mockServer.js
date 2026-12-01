@@ -585,6 +585,77 @@ on("POST", "/admin/orders/:id/cancellation-decisions", ({ headers, p, body }) =>
   persist();
   return o;
 });
+/* ---- Vận chuyển (API-70/71/83/84/85), giả lập theo luồng backend ShipmentService ---- */
+const DELIVERY_EVENTS = {
+  PICKED_UP: { from: "READY_TO_SHIP", to: "SHIPPING", shipment: "IN_TRANSIT" },
+  DELIVERED: { from: "SHIPPING", to: "DELIVERED", shipment: "DELIVERED" },
+  FAILED: { from: "SHIPPING", to: "DELIVERY_FAILED", shipment: "DELIVERY_FAILED" },
+  RETRY: { from: "DELIVERY_FAILED", to: "SHIPPING", shipment: "IN_TRANSIT" },
+  RETURNED: { from: "DELIVERY_FAILED", to: "RETURNED", shipment: "RETURNED" },
+};
+function staffOrder(headers, id) {
+  requireStaff(currentUser(headers));
+  const o = db.orders.find((x) => x.orderId === id);
+  if (!o) throw new HttpError(404, "Không tìm thấy đơn hàng.");
+  return o;
+}
+function requireTracking(body) {
+  if (!body?.carrier?.trim() || !body?.trackingNumber?.trim()) throw new HttpError(400, "Cần nhập đơn vị vận chuyển và mã vận đơn.");
+}
+on("POST", "/admin/orders/:id/shipments", ({ headers, p, body }) => {
+  const o = staffOrder(headers, p.id);
+  requireTracking(body);
+  if (o.status !== "PROCESSING" || o.shipment) throw new HttpError(409, "Chỉ tạo vận đơn cho đơn đang chuẩn bị.");
+  o.shipment = { carrier: body.carrier.trim(), trackingNumber: body.trackingNumber.trim(), status: "PENDING", failedAttempts: 0 };
+  o.status = "READY_TO_SHIP";
+  persist();
+  return o;
+});
+on("PATCH", "/admin/orders/:id/shipments", ({ headers, p, body }) => {
+  const o = staffOrder(headers, p.id);
+  requireTracking(body);
+  if (o.status !== "READY_TO_SHIP") throw new HttpError(409, "Chỉ sửa vận đơn trước khi shipper lấy hàng.");
+  Object.assign(o.shipment, { carrier: body.carrier.trim(), trackingNumber: body.trackingNumber.trim() });
+  persist();
+  return o;
+});
+on("POST", "/admin/orders/:id/delivery-syncs", ({ headers, p, body }) => {
+  const o = staffOrder(headers, p.id);
+  const rule = DELIVERY_EVENTS[body?.event];
+  if (!rule) throw new HttpError(400, "Sự kiện giao hàng không hợp lệ.");
+  if (o.status !== rule.from || !o.shipment) throw new HttpError(409, "Sự kiện không hợp lệ với trạng thái hiện tại.");
+  const now = new Date().toISOString();
+  o.status = rule.to;
+  o.shipment.status = rule.shipment;
+  if (body.event === "PICKED_UP") o.shipment.shippedAt = now;
+  if (body.event === "FAILED") o.shipment.failedAttempts += 1;
+  if (body.event === "DELIVERED") o.deliveredAt = o.shipment.deliveredAt = now;
+  if (body.event === "RETURNED") {
+    o.shipment.returnedAt = now;
+    o.items.forEach((i) => (findProduct(i.productId).availableQuantity += i.quantity));
+    if (o.paymentMethod === "SEPAY") o.status = "REFUND_PENDING";
+  }
+  persist();
+  return o;
+});
+on("POST", "/orders/:id/receipt-confirmations", ({ headers, p }) => {
+  const o = db.orders.find((x) => x.orderId === p.id && x.userId === currentUser(headers).id);
+  if (!o) throw new HttpError(404, "Không tìm thấy đơn hàng.");
+  if (o.status !== "DELIVERED") throw new HttpError(409, "Đơn hàng chưa được giao.");
+  o.status = "COMPLETED";
+  o.completedAt = new Date().toISOString();
+  o.receiptConfirmedByCustomer = true;
+  persist();
+  return o;
+});
+on("GET", "/admin/notifications/receipt-confirmations", ({ headers }) => {
+  requireStaff(currentUser(headers));
+  return db.orders
+    .filter((o) => o.receiptConfirmedByCustomer)
+    .sort((a, b) => b.completedAt.localeCompare(a.completedAt))
+    .map((o) => ({ orderId: o.orderId, recipientName: o.shippingAddress?.recipientName, total: o.total, confirmedAt: o.completedAt }));
+});
+
 on("GET", "/admin/reports/sales", ({ headers }) => {
   requireStaff(currentUser(headers));
   const by = {};
