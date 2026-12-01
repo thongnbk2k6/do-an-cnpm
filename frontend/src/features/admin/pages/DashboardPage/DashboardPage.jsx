@@ -13,6 +13,7 @@ import { isoDate, useAdminOrders, useInventoryReport, useSalesReport } from "../
 import styles from "../../components/admin.module.css";
 
 const RANGES = [7, 30, 90];
+const CONFIRMED_SALE_STATUSES = new Set(["CONFIRMED", "PROCESSING", "ON_HOLD", "DELIVERED"]);
 
 /** ADM-01 Dashboard (Owner) + ADM-10 Reports. Staff vào thẳng Đơn hàng. */
 export default function DashboardPage() {
@@ -25,11 +26,11 @@ export default function DashboardPage() {
 
   const allOrders = useMemo(() => orders.data?.items || [], [orders.data]);
   const recent = allOrders.slice(0, 5);
-  const revenue = (sales.data || []).filter((r) => r.status !== "CANCELLED").reduce((s, r) => s + r.orderValue, 0);
+  const orderValue = (sales.data || []).filter((r) => CONFIRMED_SALE_STATUSES.has(r.status)).reduce((s, r) => s + r.orderValue, 0);
   const count = (sales.data || []).reduce((s, r) => s + r.orderCount, 0);
   const pending = allOrders.filter((o) => ["CONFIRMED", "CANCEL_REQUESTED", "ON_HOLD"].includes(o.status)).length;
 
-  /** Doanh thu theo ngày (tính từ danh sách đơn). */
+  /** Giá trị đơn đã xác nhận theo ngày (tính từ danh sách đơn). */
   const byDay = useMemo(() => {
     const n = Math.min(days, 14);
     const list = Array.from({ length: n }, (_, i) => {
@@ -37,7 +38,7 @@ export default function DashboardPage() {
       return { key: isoDate(d), label: d.getDate(), value: 0 };
     });
     allOrders.forEach((o) => {
-      if (o.status === "CANCELLED") return;
+      if (!CONFIRMED_SALE_STATUSES.has(o.status)) return;
       const slot = list.find((x) => x.key === o.createdAt.slice(0, 10));
       if (slot) slot.value += o.total;
     });
@@ -67,7 +68,7 @@ export default function DashboardPage() {
         }
       />
       <div className={styles.stats}>
-        <StatTile label={`Doanh thu (${days} ngày)`} value={formatVnd(revenue)} delta="Không tính đơn đã hủy" />
+        <StatTile label={`Giá trị đơn đã xác nhận (${days} ngày)`} value={formatVnd(orderValue)} />
         <StatTile label="Đơn hàng mới" value={count} delta={`${days} ngày gần đây`} />
         <StatTile label="Đơn cần xử lý" value={pending} delta="Chờ xác nhận / duyệt hủy" warn={pending > 0} />
         <StatTile label="Sắp hết hàng" value={`${lowStock.data?.totalItems ?? 0} SKU`} delta="Ngưỡng ≤ 5 sản phẩm" warn />
@@ -76,10 +77,10 @@ export default function DashboardPage() {
       <div className={styles.row2}>
         <Card>
           <div className={styles.cardHead}>
-            <h2 className="h3">Doanh thu theo ngày</h2>
+            <h2 className="h3">Giá trị đơn đã xác nhận theo ngày</h2>
           </div>
-          {revenue === 0 ? (
-            <EmptyState icon="calendar" title="Chưa có dữ liệu" description="Chưa có đơn hàng trong khoảng thời gian này." />
+          {orderValue === 0 ? (
+            <EmptyState icon="calendar" title="Chưa có đơn hàng đã xác nhận trong khoảng thời gian này." />
           ) : (
             <div className={styles.bars}>
               {byDay.map((d) => (

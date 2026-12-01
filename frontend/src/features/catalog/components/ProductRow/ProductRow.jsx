@@ -7,6 +7,7 @@ import { useToast } from "../../../../components/ui/Toast/ToastContext";
 import { formatVnd, specSummary } from "../../../../utils/format";
 import { useAddToCart } from "../../../cart/hooks/useCart";
 import { useAddToBuild } from "../../../builder/hooks/useBuilder";
+import { isBuildCategory } from "../../../../utils/constants";
 import { compareStore, useCompare, MAX_COMPARE } from "../../compareStore";
 import styles from "./ProductRow.module.css";
 
@@ -45,9 +46,11 @@ export default function ProductRow({ product }) {
       </div>
       <div className={styles.side}>
         <span className={styles.price}>{formatVnd(product.price)}</span>
-        <Button variant="outline" size="sm" icon="plus" onClick={() => build.add(product)} loading={build.isPending && build.pendingId === product.id}>
-          Thêm vào build
-        </Button>
+        {isBuildCategory(product.category) && (
+          <Button variant="outline" size="sm" icon="plus" onClick={() => build.add(product)} loading={build.isPending && build.pendingId === product.id}>
+            Thêm vào build
+          </Button>
+        )}
         <Button size="sm" icon="cart" onClick={() => cart.add(product.id)} disabled={outOfStock}>
           Thêm vào giỏ
         </Button>

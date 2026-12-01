@@ -19,10 +19,13 @@ export const buildApi = {
 };
 
 /**
- * Build bằng AI (BLD-02).
- * TODO(backend): chưa có endpoint — body {budget, purpose: GAMING|OFFICE|WORKSTATION, preferences, prompt}
- * -> {summary, items:[{productId, category, name, price, quantity, reason}], total, compatibility}
+ * AI Builder (BLD-02) — AiBuilderController /api/v1/ai. Dùng được khi chưa đăng nhập.
+ * constraints = {budget, purpose, cpuBrand, gpuBrand, resolution, priorities[], owned[]} (xem ai/aiMapping.js)
+ * extract  {prompt, previous} -> {status: NEEDS_CONFIRMATION|NEEDS_INFO|FALLBACK, constraints, missing[], question, prompt}
+ * generate {constraints}      -> {items:[{productId, category, name, price, quantity, reason}], total, budget,
+ *                                 valid, issues:[{rule, status, message}], tradeOffs[], unmet[], summary}
  */
 export const aiBuildApi = {
-  generate: (payload) => http.post("/ai/builds", payload),
+  extract: (prompt, previous = null) => http.post("/ai/constraints", { prompt, previous }),
+  generate: (constraints) => http.post("/ai/builds", { constraints }),
 };

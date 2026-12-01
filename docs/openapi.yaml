@@ -1161,19 +1161,35 @@ paths:
       - checkout
       operationId: api_45
       summary: Tạo lần thanh toán mới hoặc thử lại
-      description: API-45. Planned operation. See docs/api-design.md. Request/response
-        DTOs are pending team review.
+      description: Thử lại thanh toán SePay cho đơn còn hạn. Backend đối chiếu hóa đơn trước
+        khi cấp form. Hạn giữ hàng của đơn giữ nguyên.
       x-api-id: API-45
-      x-implementation-status: planned
+      x-implementation-status: implemented
       x-contract-status: draft
       x-module: commerce
       x-source: 2.4.4 CheckoutService, PaymentService
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [previousPaymentId]
+              properties:
+                previousPaymentId:
+                  type: string
+                  format: uuid
       responses:
         '200':
-          description: Intended success response. Schema and examples TODO before
-            implementation.
-        default:
-          $ref: '#/components/responses/ApiError'
+          description: ID lần thanh toán và form checkout đã ký.
+        '404':
+          description: Không tìm thấy đơn của khách.
+        '409':
+          description: Lần thanh toán đã thay đổi, đơn hết hạn hoặc SePay đã ghi nhận khoản thu.
+        '502':
+          description: Chưa xác minh được trạng thái từ SePay.
+        '503':
+          description: SePay checkout đang tắt.
       parameters:
       - name: orderId
         in: path
@@ -1213,19 +1229,22 @@ paths:
       - orders
       operationId: api_48
       summary: Yêu cầu hủy đơn
-      description: API-48. Planned operation. See docs/api-design.md. Request/response
-        DTOs are pending team review.
+      description: Yêu cầu hủy đơn COD hoặc hủy đơn SePay còn hạn khi SePay xác nhận
+        đã đóng hóa đơn chưa thanh toán.
       x-api-id: API-48
-      x-implementation-status: planned
+      x-implementation-status: implemented
       x-contract-status: draft
       x-module: commerce
       x-source: 2.1.6; 2.4.5 OrderService
       responses:
         '200':
-          description: Intended success response. Schema and examples TODO before
-            implementation.
-        default:
-          $ref: '#/components/responses/ApiError'
+          description: Trạng thái đơn sau khi xử lý.
+        '404':
+          description: Không tìm thấy đơn của khách.
+        '409':
+          description: Trạng thái hiện tại không cho phép tự hủy đơn.
+        '502':
+          description: Chưa xác minh được hóa đơn SePay đã đóng.
       parameters:
       - name: orderId
         in: path
@@ -2019,27 +2038,54 @@ paths:
         default:
           $ref: '#/components/responses/ApiError'
       x-access-requirement: Người có quyền VIEW_AUDIT_LOG.
-  /integrations/payments/vnpay/ipn:
-    get:
+  /integrations/payments/sepay/ipn:
+    post:
       tags:
       - integrations
       operationId: api_81
-      summary: Nhận kết quả VNPay IPN
-      description: API-81. Planned operation. See docs/api-design.md. Request/response
-        DTOs are pending team review.
+      summary: Nhận thông báo thanh toán SePay
+      description: SePay gửi thông báo với header X-Secret-Key. Sự kiện ORDER_PAID
+        yêu cầu có transaction. Sự kiện TRANSACTION_VOID được ghi nhận để đối soát.
       x-api-id: API-81
-      x-implementation-status: planned
+      x-implementation-status: implemented
       x-contract-status: draft
       x-module: commerce
       x-source: 2.3.2; 2.3.3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [notification_type, order]
+              properties:
+                notification_type:
+                  type: string
+                  enum: [ORDER_PAID, TRANSACTION_VOID]
+                order:
+                  type: object
+                  required: [order_invoice_number]
+                  properties:
+                    order_invoice_number:
+                      type: string
+                transaction:
+                  type: object
       responses:
         '200':
-          description: Provider-specific acknowledgment. Do not substitute the first-party
-            API error envelope.
-      x-access-requirement: Provider đã được xác minh, không dùng token khách hàng.
-      security: []
-      x-provider-authentication: Required. Provider checksum/signature contract TODO;
-        empty security is not anonymous business authorization.
+          description: Đã xử lý thông báo. Response có body rỗng.
+        '400':
+          description: JSON không hợp lệ hoặc thiếu trường bắt buộc.
+        '401':
+          description: Header X-Secret-Key thiếu hoặc sai.
+        '413':
+          description: Body vượt quá giới hạn 64 KiB.
+        '422':
+          description: Loại thông báo chưa được hỗ trợ.
+        '503':
+          description: IPN secret chưa được cấu hình trên backend.
+      x-access-requirement: SePay dùng secret IPN, tách riêng với JWT của khách hàng.
+      security:
+      - SepayIpnKey: []
   /integrations/delivery/{provider}/webhook:
     post:
       tags:
@@ -2074,6 +2120,10 @@ components:
       scheme: bearer
       description: Planned access token transport; token encoding/storage/refresh
         policy still needs review.
+    SepayIpnKey:
+      type: apiKey
+      in: header
+      name: X-Secret-Key
   schemas:
     ApiError:
       type: object

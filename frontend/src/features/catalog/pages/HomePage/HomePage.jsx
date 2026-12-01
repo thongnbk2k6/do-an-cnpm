@@ -7,15 +7,55 @@ import { PageLoader } from "../../../../components/ui/Spinner/Spinner";
 import CategoryMenu from "../../../../components/layout/CategoryMenu/CategoryMenu";
 import { ProductGrid } from "../../components/ProductCard/ProductCard";
 import { useProducts } from "../../hooks/useCatalog";
-import { CATEGORY_META, EXTRA_MENU } from "../../../../utils/constants";
+import { CATEGORY_META, EXTRA_MENU, GEAR_CATEGORIES, GEAR_QUERY } from "../../../../utils/constants";
 import styles from "./HomePage.module.css";
 
-const SLIDES = ["Slider: Build PC – tặng màn 240Hz", "Build with AI – cấu hình chuẩn trong 30 giây", "Trả góp 0% cho linh kiện cao cấp"];
-const SIDE_BANNERS = ["Sinh viên giảm thêm 1%", "Trả góp 0%", "Tra cứu bảo hành"];
-const SUB_BANNERS = ["Linh kiện giảm đến 30%", "Build with AI – thử ngay"];
-const PROMO_STRIP = ["Combo CPU + Main", "Tuần lễ VGA", "Gear giá sốc", "PC lắp sẵn"];
-const NEWS = ["Chọn nguồn bao nhiêu W là đủ?", "DDR4 hay DDR5 khi build PC 2026?", "Cấu hình gaming 25 triệu tối ưu", "Lắp PC lần đầu: 10 lỗi hay gặp"];
+const SLIDES = [
+  { label: "Build PC – tặng màn 240Hz", to: "/builder", image: "/images/home/hero-build-pc.webp" },
+  { label: "Build with AI – cấu hình chuẩn trong 30 giây", to: "/builder/ai", image: "/images/home/hero-ai-builder.webp" },
+  { label: "Trả góp 0% cho linh kiện cao cấp", to: "/products", image: "/images/home/hero-installment.webp" },
+];
+
+const SIDE_BANNERS = [
+  { label: "Sinh viên giảm thêm 1%", image: "/images/home/side-student.webp" },
+  { label: "Trả góp 0%", image: "/images/home/side-finance.webp" },
+  { label: "Tra cứu bảo hành", image: "/images/home/side-warranty.webp" },
+];
+
+const SUB_BANNERS = [
+  { label: "Linh kiện giảm đến 30%", to: "/products", image: "/images/home/sub-components.webp" },
+  { label: "Build with AI – thử ngay", to: "/builder/ai", image: "/images/home/sub-ai-try.webp" },
+];
+
+const PROMO_STRIP = [
+  { label: "Combo CPU + Main", to: "/products?category=CPU", image: "/images/home/promo-cpu-main.webp" },
+  { label: "Tuần lễ VGA", to: "/products?category=GPU", image: "/images/home/promo-vga.webp" },
+  { label: "Gear giá sốc", to: `/products?category=${GEAR_QUERY}`, image: "/images/home/promo-gear.webp" },
+  { label: "PC lắp sẵn", to: "/prebuilt", image: "/images/home/promo-prebuilt.webp" },
+];
+
+const NEWS = [
+  { title: "Chọn nguồn bao nhiêu W là đủ?", image: "/images/home/news-psu.webp" },
+  { title: "DDR4 hay DDR5 khi build PC 2026?", image: "/images/home/news-ram.webp" },
+  { title: "Cấu hình gaming 25 triệu tối ưu", image: "/images/home/news-build-25m.webp" },
+  { title: "Lắp PC lần đầu: 10 lỗi hay gặp", image: "/images/home/news-pc-guide.webp" },
+];
+
 const COMPONENT_TABS = ["CPU", "MAINBOARD", "GPU", "RAM"];
+
+function BannerImage({ src, alt }) {
+  return (
+    <img
+      key={src}
+      src={src}
+      alt={alt}
+      className={styles.bannerImg}
+      onError={(e) => {
+        e.currentTarget.style.display = "none";
+      }}
+    />
+  );
+}
 
 function Countdown() {
   const [left, setLeft] = useState(2 * 3600 + 15 * 60 + 47);
@@ -58,8 +98,9 @@ export default function HomePage() {
       <section className={styles.hero}>
         <CategoryMenu className={styles.menu} />
         <div className={styles.heroMain}>
-          <Link to="/builder" className={`${styles.banner} ${styles.slider}`}>
-            <span>{SLIDES[slide]}</span>
+          <Link to={SLIDES[slide].to} className={`${styles.banner} ${styles.slider}`}>
+            <BannerImage src={SLIDES[slide].image} alt={SLIDES[slide].label} />
+            <span className={styles.bannerLabel}>{SLIDES[slide].label}</span>
             <span className={styles.dots}>
               {SLIDES.map((_, i) => (
                 <span key={i} className={i === slide ? styles.dotActive : ""} />
@@ -67,17 +108,19 @@ export default function HomePage() {
             </span>
           </Link>
           <div className={styles.subBanners}>
-            {SUB_BANNERS.map((b, i) => (
-              <Link key={b} to={i === 1 ? "/builder/ai" : "/products"} className={styles.banner}>
-                {b}
+            {SUB_BANNERS.map((b) => (
+              <Link key={b.label} to={b.to} className={styles.banner}>
+                <BannerImage src={b.image} alt={b.label} />
+                <span className={styles.bannerLabel}>{b.label}</span>
               </Link>
             ))}
           </div>
         </div>
         <div className={styles.side}>
           {SIDE_BANNERS.map((b) => (
-            <div key={b} className={styles.banner}>
-              {b}
+            <div key={b.label} className={styles.banner}>
+              <BannerImage src={b.image} alt={b.label} />
+              <span className={styles.bannerLabel}>{b.label}</span>
             </div>
           ))}
         </div>
@@ -85,8 +128,9 @@ export default function HomePage() {
 
       <section className={styles.strip}>
         {PROMO_STRIP.map((b) => (
-          <Link key={b} to="/products" className={styles.banner}>
-            {b}
+          <Link key={b.label} to={b.to} className={styles.banner}>
+            <BannerImage src={b.image} alt={b.label} />
+            <span className={styles.bannerLabel}>{b.label}</span>
           </Link>
         ))}
       </section>
@@ -157,16 +201,16 @@ export default function HomePage() {
       <section className={styles.block}>
         <SectionHeader title="Danh mục sản phẩm" action="Xem tất cả" actionTo="/products" />
         <div className={styles.catGrid}>
-          {Object.entries(CATEGORY_META).map(([code, m]) => (
+          {Object.entries(CATEGORY_META).filter(([code]) => !GEAR_CATEGORIES.includes(code)).map(([code, m]) => (
             <Link key={code} to={`/products?category=${code}`} className={styles.catItem}>
               <Icon name={m.icon} size={28} />
               <span>{m.short}</span>
             </Link>
           ))}
           {EXTRA_MENU.map((m) => (
-            <Link key={m.code} to="/products" className={styles.catItem}>
+            <Link key={m.code} to={m.to} className={styles.catItem}>
               <Icon name={m.icon} size={28} />
-              <span>{m.label.split(" (")[0]}</span>
+              <span>{m.short}</span>
             </Link>
           ))}
         </div>
@@ -177,9 +221,9 @@ export default function HomePage() {
         <SectionHeader title="Tin tức & hướng dẫn build PC" action="Xem tất cả" actionTo="/guides" />
         <div className={styles.news}>
           {NEWS.map((n) => (
-            <Link key={n} to="/guides" className={styles.newsItem}>
-              <ProductImage height={140} />
-              <p>{n}</p>
+            <Link key={n.title} to="/guides" className={styles.newsItem}>
+              <ProductImage src={n.image} alt={n.title} height={140} className={styles.newsThumb} />
+              <p>{n.title}</p>
             </Link>
           ))}
         </div>

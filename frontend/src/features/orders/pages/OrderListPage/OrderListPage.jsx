@@ -13,6 +13,7 @@ import styles from "../orders.module.css";
 const PAGE_SIZE = 5;
 const TABS = [
   { value: "ALL", label: "Tất cả" },
+  { value: "PENDING_PAYMENT", label: "Chờ thanh toán" },
   { value: "CONFIRMED", label: "Đã xác nhận" },
   { value: "PROCESSING", label: "Đang xử lý" },
   { value: "CANCEL_REQUESTED", label: "Chờ duyệt hủy" },
@@ -89,7 +90,7 @@ export default function OrderListPage() {
                   <span className="caption text-tertiary">· {formatDate(o.createdAt)}</span>
                   <span className={styles.badges}>
                     <Badge status="neutral" icon={false}>
-                      {o.paymentMethod === "COD" ? "COD" : o.paymentMethod}
+                      {o.paymentMethod === "SEPAY" ? "SePay" : o.paymentMethod}
                     </Badge>
                     <OrderStatusBadge status={o.status} />
                   </span>

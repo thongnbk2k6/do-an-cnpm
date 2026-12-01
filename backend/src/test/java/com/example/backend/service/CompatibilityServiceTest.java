@@ -10,7 +10,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class CompatibilityServiceTest {
-    private final CompatibilityService service = new CompatibilityService();
+    private final CompatibilityService service = TestCompatibilityRules.service();
 
     private Product product(String category, Map<String, Object> specifications) {
         return new Product(UUID.randomUUID(), UUID.randomUUID().toString(), category, "Brand",

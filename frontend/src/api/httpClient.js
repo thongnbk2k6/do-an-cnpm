@@ -68,16 +68,16 @@ function buildUrl(path, params) {
   return qs ? `${url}?${qs}` : url;
 }
 
-async function request(method, path, { body, params, auth = true, retry = true } = {}) {
-  const headers = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+async function request(method, path, { body, params, auth = true, retry = true, headers: requestHeaders } = {}) {
+  const headers = new Headers(requestHeaders);
+  if (body !== undefined) headers.set("Content-Type", "application/json");
   const session = tokenStore.get();
-  if (auth && session?.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
+  if (auth && session?.accessToken) headers.set("Authorization", `Bearer ${session.accessToken}`);
 
   let status;
   let data;
   if (USE_MOCK) {
-    ({ status, data } = await mockFetch(method, path, { body, params: cleanParams(params), headers }));
+    ({ status, data } = await mockFetch(method, path, { body, params: cleanParams(params), headers: Object.fromEntries(headers) }));
   } else {
     const res = await fetch(buildUrl(path, params), {
       method,
@@ -90,7 +90,7 @@ async function request(method, path, { body, params, auth = true, retry = true }
 
   if (status === 401 && auth && retry && session?.refreshToken) {
     await refreshTokens();
-    return request(method, path, { body, params, auth, retry: false });
+    return request(method, path, { body, params, auth, retry: false, headers: requestHeaders });
   }
 
   if (status < 200 || status >= 300) {

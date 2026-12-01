@@ -56,7 +56,7 @@ public class ComboService {
         }
         List<Product> products = items.stream().map(ComboItem::getProduct).toList();
         boolean hasUnresolvedIssue = compatibilityService.check(products).stream()
-                .anyMatch(result -> "WARNING".equals(result.status()) || "UNKNOWN".equals(result.status()));
+                .anyMatch(result -> !"PASS".equals(result.status()) && !"INFO".equals(result.status()));
         if (hasUnresolvedIssue) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Combo has unresolved compatibility issues");
         }

@@ -13,6 +13,7 @@ import { formatVnd } from "../../../../utils/format";
 import { currentBuildStore } from "../../hooks/useBuilder";
 import { saveGuestDraft } from "../../hooks/useWorkingBuild";
 import { EMPTY_CONSTRAINTS, constraintRows, describe, missingInfo, parsePrompt } from "../../ai/parsePrompt";
+import { fromApiConstraints, toApiConstraints } from "../../ai/aiMapping";
 import GuidedForm from "../../ai/GuidedForm";
 import styles from "../../ai/AiBuilder.module.css";
 
@@ -20,8 +21,9 @@ const SUGGESTIONS = ["PC gaming 1440p khoảng 25 triệu, chạy êm, thích AM
 const STAGES = ["Trích xuất yêu cầu", "Chọn sản phẩm còn hàng", "Kiểm tra tương thích"];
 
 /**
- * BLD-02 Build with AI: Start (empty) → Confirm constraints → Generating → Generated build | AI error/timeout → Guided Form (fallback).
- * Gõ "#error" trong câu để giả lập lỗi AI khi chạy mock.
+ * BLD-02 Build with AI: Start (empty) → Extracting (POST /ai/constraints) → Confirm constraints
+ * → Generating (POST /ai/builds) → Generated build | AI error/timeout → Guided Form (fallback).
+ * Gõ "#error" trong câu để giả lập AI lỗi khi chạy mock.
  */
 export default function AiBuilderPage() {
   const [params] = useSearchParams();
@@ -32,29 +34,51 @@ export default function AiBuilderPage() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [constraints, setConstraints] = useState(EMPTY_CONSTRAINTS);
-  const [status, setStatus] = useState("idle"); // idle | confirm | generating | done | error
+  const [status, setStatus] = useState("idle"); // idle | extracting | confirm | generating | done | error
   const [stage, setStage] = useState(0);
   const [result, setResult] = useState(null);
   const [applying, setApplying] = useState(false);
-  const simulateError = useRef(false);
   const endRef = useRef(null);
+  const busy = status === "extracting" || status === "generating";
   const started = useRef(false);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [messages, status]);
+  // Không return kết quả của scrollIntoView (có thể là Promise) để React không coi nó là hàm cleanup.
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, status]);
 
   const push = (m) => setMessages((list) => [...list, { id: Date.now() + Math.random(), ...m }]);
 
-  const send = (text) => {
+  /** Gửi câu cho backend trích ràng buộc (AI-02). `base` = ràng buộc lượt trước, dùng cho hỏi thêm / tinh chỉnh. */
+  const send = async (text, base = constraints) => {
     const t = text.trim();
-    if (!t) return;
-    if (t.includes("#error")) simulateError.current = true;
+    if (!t || busy) return;
     push({ role: "user", text: t.replace("#error", "").trim() });
     setInput("");
-    const next = parsePrompt(t, constraints);
+    setStatus("extracting");
+    let res;
+    try {
+      res = await aiBuildApi.extract(t, base === EMPTY_CONSTRAINTS ? null : toApiConstraints(base));
+    } catch {
+      res = { status: "FALLBACK" };
+    }
+    if (res.status === "FALLBACK") {
+      // FR-AI-06: giữ yêu cầu (đoán bằng regex để điền sẵn) và chuyển sang Guided Form
+      setConstraints(parsePrompt(t.replace("#error", ""), base));
+      setResult({ error: "AI đang tạm không khả dụng." });
+      setStatus("error");
+      setMode("form");
+      return;
+    }
+    const next = fromApiConstraints(res.constraints, base);
     setConstraints(next);
-    const missing = missingInfo(next);
-    if (missing.length) {
-      push({ role: "ai", type: "question", text: `Mình cần thêm ${missing.join(" và ")} để chọn cấu hình phù hợp. Bạn cho mình biết nhé?`, chips: !next.budget ? ["15 triệu", "25 triệu", "40 triệu"] : ["Chơi game", "Văn phòng", "Đồ họa"] });
+    if (res.status === "NEEDS_INFO") {
+      push({
+        role: "ai",
+        type: "question",
+        text: res.question,
+        chips: res.missing?.includes("budget") ? ["15 triệu", "25 triệu", "40 triệu"] : ["Chơi game", "Văn phòng", "Đồ họa"],
+      });
       setStatus("idle");
       return;
     }
@@ -77,18 +101,10 @@ export default function AiBuilderPage() {
     const timer = setInterval(() => setStage((s) => Math.min(s + 1, STAGES.length - 1)), 600);
     const startedAt = performance.now();
     try {
-      const data = await aiBuildApi.generate({
-        budget: c.budget,
-        purpose: c.purpose,
-        preferences: { cpuBrand: c.cpuBrand, gpuBrand: c.gpuBrand, priorities: c.priorities, owned: c.owned, required: c.required },
-        prompt: messages.filter((m) => m.role === "user").map((m) => m.text).join("\n"),
-        simulateError: simulateError.current,
-      });
-      simulateError.current = false;
+      const data = await aiBuildApi.generate(toApiConstraints(c));
       setResult({ ...data, seconds: ((performance.now() - startedAt) / 1000).toFixed(1), name: `Build ${describe(c).split(",")[0] || "AI"}` });
       setStatus("done");
     } catch (e) {
-      simulateError.current = false;
       setResult({ error: e.message });
       setStatus("error");
     } finally {
@@ -97,7 +113,7 @@ export default function AiBuilderPage() {
   };
 
   const apply = async (target) => {
-    if (!result?.items) return;
+    if (!result?.items?.length) return;
     if (!isAuthenticated) {
       saveGuestDraft({ name: result.name, targetBudget: constraints.budget, items: Object.fromEntries(result.items.map((i) => [i.category, i.productId])) });
       navigate("/builder");
@@ -228,6 +244,19 @@ export default function AiBuilderPage() {
               )
             )}
 
+            {status === "extracting" && (
+              <div className={styles.msgRow}>
+                <span className={`${styles.avatar} ${styles.avatarAi}`}>
+                  <Icon name="sparkle" size={14} />
+                </span>
+                <div className={styles.bubbleAi}>
+                  <p className={styles.genTitle}>
+                    <Spinner size={16} /> Đang đọc yêu cầu…
+                  </p>
+                </div>
+              </div>
+            )}
+
             {status === "generating" && (
               <div className={styles.msgRow}>
                 <span className={`${styles.avatar} ${styles.avatarAi}`}>
@@ -262,38 +291,81 @@ export default function AiBuilderPage() {
                   <div className={styles.result}>
                     <div className={styles.resultHead}>
                       <strong>{result.name}</strong>
-                      {result.compatibility.every((c) => c.status === "PASS") ? <Badge status="success">Tương thích · còn hàng</Badge> : <Badge status="warning">Có cảnh báo</Badge>}
+                      {result.valid ? <Badge status="success">Tương thích · còn hàng · vừa ngân sách</Badge> : <Badge status="warning">Cần xem lại</Badge>}
                       <strong className={styles.resultTotal}>{formatVnd(result.total)}</strong>
                     </div>
-                    <table className={styles.resultTable}>
-                      <tbody>
-                        {result.items.map((i) => (
-                          <tr key={i.productId}>
-                            <th>{CATEGORY_META[i.category]?.short}</th>
-                            <td>{i.name}</td>
-                            <td className={styles.right}>{formatVnd(i.price)}</td>
-                          </tr>
+
+                    {result.unmet?.length > 0 && (
+                      <Alert tone="warning">
+                        {result.unmet.map((u) => (
+                          <div key={u}>{u}</div>
                         ))}
-                      </tbody>
-                    </table>
-                    <div className={styles.why}>
-                      <strong>Vì sao chọn vậy?</strong>
-                      <p className="body-sm text-secondary">{result.summary}</p>
-                      <ul>
-                        {result.items.slice(0, 4).map((i) => (
-                          <li key={i.productId}>
-                            {CATEGORY_META[i.category]?.short}: {i.reason}
+                      </Alert>
+                    )}
+
+                    {result.items.length > 0 && (
+                      <table className={styles.resultTable}>
+                        <tbody>
+                          {result.items.map((i) => (
+                            <tr key={i.productId}>
+                              <th>{CATEGORY_META[i.category]?.short}</th>
+                              <td>{i.name}</td>
+                              <td className={styles.right}>{formatVnd(i.price)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+
+                    {result.issues?.length > 0 && (
+                      <ul className="body-sm text-secondary">
+                        {result.issues.map((i) => (
+                          <li key={i.rule}>
+                            <Icon name="alert" size={12} style={{ display: "inline" }} /> {i.message}
                           </li>
                         ))}
                       </ul>
-                    </div>
+                    )}
+
+                    {result.items.length > 0 && (
+                      <div className={styles.why}>
+                        <strong>Vì sao chọn vậy?</strong>
+                        <p className="body-sm text-secondary">{result.summary}</p>
+                        <ul>
+                          {result.items.map((i) => (
+                            <li key={i.productId}>
+                              {CATEGORY_META[i.category]?.short}: {i.reason}
+                            </li>
+                          ))}
+                        </ul>
+                        {result.tradeOffs?.length > 0 && (
+                          <>
+                            <strong>Đánh đổi</strong>
+                            <ul>
+                              {result.tradeOffs.map((t) => (
+                                <li key={t}>{t}</li>
+                              ))}
+                            </ul>
+                          </>
+                        )}
+                      </div>
+                    )}
+
                     <div className={styles.bubbleActions}>
-                      <Button onClick={() => apply("review")} loading={applying}>
-                        {isAuthenticated ? "Xem Build Review" : "Mở trong Builder"}
-                      </Button>
-                      {isAuthenticated && (
-                        <Button variant="secondary" onClick={() => apply("builder")} disabled={applying}>
-                          Chỉnh trong Manual Builder
+                      {result.items.length > 0 ? (
+                        <>
+                          <Button onClick={() => apply("review")} loading={applying}>
+                            {isAuthenticated ? "Xem Build Review" : "Mở trong Builder"}
+                          </Button>
+                          {isAuthenticated && (
+                            <Button variant="secondary" onClick={() => apply("builder")} disabled={applying}>
+                              Chỉnh trong Manual Builder
+                            </Button>
+                          )}
+                        </>
+                      ) : (
+                        <Button variant="secondary" to="/builder">
+                          Tự build thủ công
                         </Button>
                       )}
                       <Button variant="ghost" onClick={() => generate()}>
@@ -341,8 +413,8 @@ export default function AiBuilderPage() {
             }}
           >
             <Icon name="sparkle" size={18} />
-            <input id="ai-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder='Nhập thêm yêu cầu, VD: "đổi sang card NVIDIA"' disabled={status === "generating"} />
-            <button type="submit" disabled={!input.trim() || status === "generating"} aria-label="Gửi">
+            <input id="ai-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder='Nhập thêm yêu cầu, VD: "rẻ hơn 3 triệu" hoặc "đổi sang card NVIDIA"' disabled={busy} />
+            <button type="submit" disabled={!input.trim() || busy} aria-label="Gửi">
               <Icon name="send" size={18} />
             </button>
           </form>
@@ -364,7 +436,7 @@ export default function AiBuilderPage() {
               </div>
             ))}
           </div>
-          <Button block onClick={() => generate()} disabled={!!missingInfo(constraints).length || status === "generating"}>
+          <Button block onClick={() => generate()} disabled={!!missingInfo(constraints).length || busy}>
             Tạo lại build với yêu cầu này
           </Button>
           <p className={styles.note}>
@@ -377,7 +449,7 @@ export default function AiBuilderPage() {
                 key={s}
                 onClick={() => {
                   reset();
-                  setTimeout(() => send(s), 0);
+                  setTimeout(() => send(s, EMPTY_CONSTRAINTS), 0);
                 }}
               >
                 {s}

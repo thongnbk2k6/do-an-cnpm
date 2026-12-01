@@ -8,7 +8,10 @@ import styles from "./MainLayout.module.css";
 /** Layout trang khách hàng: Header + nội dung + Footer. */
 export default function MainLayout() {
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  // Không được return kết quả của scrollTo: Chrome/Edge mới trả về Promise, React sẽ gọi nó như hàm cleanup và crash.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   return (
     <div className={styles.shell}>
       <Header />

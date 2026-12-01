@@ -157,6 +157,7 @@ Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợ
 | API-45 | POST | `/orders/{orderId}/payment-attempts` | Tạo lần thanh toán mới hoặc thử lại |
 
 - **Request/response:** Giao hàng, phương thức trả tiền và tổng đã xác nhận → đơn và thông tin thanh toán.
+- **Thử lại SePay:** Gửi `previousPaymentId` từ chi tiết đơn. Backend đối chiếu hóa đơn cũ và trả `paymentId` cùng form `checkout`. Lần thử mới giữ nguyên hạn giữ hàng.
 - **Xử lý lỗi:** 400 đầu vào sai; 409 giá/tồn kho/trạng thái; lỗi tích hợp có thể phục hồi.
 - **Quy tắc:** Giữ tồn kho nguyên tử; checkout key và payment attempt chống xử lý lặp.
 - **Căn cứ:** Task 2, 2.4.4 CheckoutService, PaymentService.
@@ -174,6 +175,7 @@ Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợ
 | API-48 | POST | `/orders/{orderId}/cancellations` | Yêu cầu hủy đơn |
 
 - **Request/response:** Bộ lọc, ID hoặc lý do hủy → danh sách/chi tiết đơn và kết quả hủy.
+- **Hủy đơn SePay:** Chủ đơn có thể hủy khi đơn còn hạn và SePay xác nhận đã đóng hóa đơn chưa thu tiền. Nếu SePay đã thu tiền, backend đối chiếu khoản thu và yêu cầu tải lại đơn.
 - **Xử lý lỗi:** 403/404 lỗi truy cập; 409 không được hủy ở trạng thái hiện tại.
 - **Quy tắc:** Bảo vệ ownership; snapshots giá/tên lịch sử; kiểm tra lại điều kiện hủy.
 - **Căn cứ:** Task 2, 2.1.6; 2.4.5 OrderService.
@@ -316,12 +318,10 @@ Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợ
 
 | ID | Method | Endpoint | Chức năng |
 |---|---|---|---|
-| API-81 | GET | `/integrations/payments/vnpay/ipn` | Nhận kết quả VNPay IPN |
+| API-81 | POST | `/integrations/payments/sepay/ipn` | Nhận thông báo thanh toán SePay |
 | API-82 | POST | `/integrations/delivery/{provider}/webhook` | Nhận sự kiện giao hàng |
 
-- **Request/response:** Query/body và chữ ký của provider → acknowledgment theo hợp đồng provider.
-- **Xử lý lỗi:** Chữ ký sai, dữ liệu không khớp, sự kiện lỗi; mã phản hồi theo provider.
-- **Quy tắc:** Verify raw payload; kiểm tra amount/reference; idempotency; reject stale/invalid transitions.
+- **API-81:** Nhận JSON từ SePay với header `X-Secret-Key`. Backend trả `200` khi đã xử lý thông báo và `401` khi header thiếu hoặc sai. Backend đối chiếu mã hóa đơn, số tiền và trạng thái giao dịch, đồng thời xử lý thông báo lặp.
 - **Căn cứ:** Task 2, 2.3.2; 2.3.3.
 
 ## Phạm vi và quyết định còn mở
@@ -331,7 +331,7 @@ Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợ
 - Phải thống nhất Order–Shipment 0..1 hay 0..n và chính sách stock reservation/payment expiry.
 - API-72/73 chỉ ghi nhận xác nhận có thẩm quyền; không tự đánh dấu đã thu/hoàn tiền dựa vào dữ liệu client.
 - Phân quyền COD/refund và cơ chế kiểm tra optimistic version cần chốt.
-- VNPay IPN dùng GET; Return URL dự kiến là route React và chỉ hiển thị trạng thái đọc từ server. Nếu cần backend Return URL adapter thì phải cập nhật inventory thay vì cố giữ con số 82.
+- Return URL của SePay dẫn tới route React. Trang kết quả lấy trạng thái thanh toán từ backend.
 - Provider giao hàng chưa chọn: method, signature và retry/ack của API-82 đang là đề xuất.
 - Interface backend → AI service, payment query/refund và delivery provider là outbound ports; không cộng vào 82 inbound backend endpoint.
 - Thông số ID, số tiền, địa chỉ, trạng thái, DTO và database phải đối chiếu Task 3.1 trước khi khóa hợp đồng.
@@ -340,6 +340,6 @@ Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợ
 
 - Smart_PC_Builder_Task_2_Report.docx: mục 2.1, 2.3, 2.4 và Design Consistency Review.
 - 3.1_3.2.docx: mô tả kiến trúc 3.2.
-- https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html
+- [Tài liệu IPN của SePay](https://developer.sepay.vn/vi/cong-thanh-toan/IPN)
 
 Các file gốc không được đóng gói trong repo.

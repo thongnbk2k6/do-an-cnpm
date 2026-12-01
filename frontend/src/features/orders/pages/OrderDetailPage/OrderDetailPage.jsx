@@ -10,7 +10,9 @@ import { useToast } from "../../../../components/ui/Toast/ToastContext";
 import { formatAddress } from "../../../account/components/AddressForm/AddressForm";
 import { formatDateTime, formatVnd, orderCode } from "../../../../utils/format";
 import OrderStatusBadge from "../../components/OrderStatusBadge";
-import { TIMELINE, canCancel, timelineIndex, useCancelOrder, useMyOrder } from "../../hooks/useOrders";
+import SepayOrderActions from "../../components/SepayOrderActions";
+import { TIMELINE, canCancel, timelineIndex, useCancelOrder, useMyOrder, useSepayOrderExpired } from "../../hooks/useOrders";
+import { paymentMethodLabel, paymentStatus } from "../../paymentStatus";
 import { useAllProducts } from "../../../catalog/hooks/useCatalog";
 import styles from "../orders.module.css";
 
@@ -20,16 +22,22 @@ const REASONS = ["Muốn đổi cấu hình / sản phẩm khác", "Tìm đượ
 export default function OrderDetailPage() {
   const { data: products = [] } = useAllProducts();
   const { orderId } = useParams();
-  const { data: order, isLoading } = useMyOrder(orderId);
+  const { data: order, error, isFetching, isLoading, refetch } = useMyOrder(orderId);
   const cancel = useCancelOrder();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState(REASONS[0]);
   const [note, setNote] = useState("");
+  const expired = useSepayOrderExpired(order);
 
-  if (isLoading || !order) return <PageLoader />;
+  if (isLoading) return <PageLoader />;
+  if (!order || error?.status === 404 || error?.status === 403) {
+    return <Alert tone="error" title="Không thể tải đơn hàng" action={<Button to="/account/orders">Xem đơn hàng của tôi</Button>} />;
+  }
   const step = timelineIndex(order.status);
-  const cancelled = order.status === "CANCELLED";
+  const closed = ["CANCELLED", "REFUND_PENDING", "REFUNDED"].includes(order.status);
+  const payment = paymentStatus(order);
+  const pendingSepay = order.paymentMethod === "SEPAY" && order.status === "PENDING_PAYMENT" && !expired;
   const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
 
   return (
@@ -38,25 +46,46 @@ export default function OrderDetailPage() {
         <div>
           <div className={styles.title}>
             <h1 className="h1">Đơn {orderCode(order)}</h1>
-            <OrderStatusBadge status={order.status} />
+            <OrderStatusBadge status={expired ? "EXPIRED" : order.status} />
           </div>
           <p className="body-sm text-secondary">
-            Đặt lúc {formatDateTime(order.createdAt)} · Thanh toán: {order.paymentMethod === "COD" ? "Khi nhận hàng" : order.paymentMethod}
+            Đặt lúc {formatDateTime(order.createdAt)} · {paymentMethodLabel(order.paymentMethod)}
           </p>
         </div>
         <div className={styles.headActions}>
+          {pendingSepay && order.payment?.paymentId && <SepayOrderActions order={order} />}
           <Button variant="secondary" onClick={() => toast.info("Hotline hỗ trợ: 1900.xxxx", { description: `Cung cấp mã đơn ${orderCode(order)} khi liên hệ.` })}>
             Liên hệ hỗ trợ
           </Button>
-          <Button variant="ghost" disabled={!canCancel(order.status)} onClick={() => setOpen(true)} title={canCancel(order.status) ? "" : "Đơn đã giao cho đơn vị vận chuyển hoặc đã hủy"}>
-            Hủy đơn
-          </Button>
+          {order.paymentMethod !== "SEPAY" && (
+            <Button variant="ghost" disabled={!canCancel(order.status)} onClick={() => setOpen(true)}>
+              Hủy đơn
+            </Button>
+          )}
         </div>
       </div>
 
-      {cancelled ? (
-        <Alert tone="error" title="Đơn hàng đã hủy">
-          {order.cancelReason ? `Lý do: ${order.cancelReason}. ` : ""}Nếu bạn đã thanh toán online, tiền sẽ được hoàn trong 3–7 ngày làm việc.
+      {expired ? (
+        <Alert tone="warning" title="Đã hết hạn thanh toán" action={<Button size="sm" to="/products">Đặt đơn mới</Button>}>
+          Bạn có thể đặt lại để kiểm tra giá và tồn kho hiện tại.
+        </Alert>
+      ) : order.status === "PENDING_PAYMENT" ? (
+        <Alert tone="warning" title="Chờ thanh toán" action={
+          <Button
+            iconOnly
+            variant="secondary"
+            icon="refresh"
+            aria-label="Làm mới trạng thái thanh toán"
+            title="Làm mới trạng thái thanh toán"
+            loading={isFetching}
+            onClick={() => refetch()}
+          />
+        }>
+          {error ? "Chưa thể cập nhật trạng thái mới nhất của đơn hàng." : `Giữ hàng đến ${formatDateTime(order.reservedUntil)}.`}
+        </Alert>
+      ) : closed ? (
+        <Alert tone={order.status === "CANCELLED" ? "error" : payment.tone} title="Đơn hàng đã hủy">
+          {order.cancelReason && `Lý do: ${order.cancelReason}. `}{order.paymentMethod === "SEPAY" && payment.label}
         </Alert>
       ) : order.status === "CANCEL_REQUESTED" ? (
         <Alert tone="warning" title="Đang chờ cửa hàng duyệt yêu cầu hủy">
@@ -111,6 +140,8 @@ export default function OrderDetailPage() {
           <div className={styles.box}>
             <strong>Thanh toán</strong>
             <dl>
+              <dt>Trạng thái</dt>
+              <dd>{expired ? "Đã hết hạn thanh toán" : payment.label}</dd>
               <dt>Tạm tính</dt>
               <dd>{formatVnd(subtotal)}</dd>
               <dt>Phí giao</dt>

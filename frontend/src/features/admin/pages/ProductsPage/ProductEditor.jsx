@@ -38,6 +38,7 @@ export default function ProductEditor({ product, categories, onClose }) {
     category: product?.category || categories[0]?.code || "",
     price: product?.price ?? "",
     quantity: product?.availableQuantity ?? 0,
+    stockReason: "",
     imageUrl: product?.imageUrl || "",
     description: product?.description || "",
   });
@@ -47,10 +48,14 @@ export default function ProductEditor({ product, categories, onClose }) {
   });
   const [errors, setErrors] = useState({});
 
-  const save = useAdminMutation(
-    (body) => (isNew ? adminApi.createProduct(body) : adminApi.updateProduct(product.id, body)),
-    isNew ? "Đã thêm sản phẩm" : "Đã lưu sản phẩm"
-  );
+  // Sửa sản phẩm: đổi tồn kho đi qua API điều chỉnh (có lý do + lịch sử), không ghi đè trực tiếp.
+  const stockChange = isNew ? 0 : Number(form.quantity) - (product.availableQuantity ?? 0);
+
+  const save = useAdminMutation(async ({ body, change, reason }) => {
+    if (isNew) return adminApi.createProduct(body);
+    await adminApi.updateProduct(product.id, body);
+    if (change) await adminApi.adjustInventory(product.id, { change, reason });
+  }, isNew ? "Đã thêm sản phẩm" : "Đã lưu sản phẩm");
 
   const validate = () => {
     const e = {};
@@ -58,7 +63,8 @@ export default function ProductEditor({ product, categories, onClose }) {
     if (!form.name.trim()) e.name = "Bắt buộc.";
     if (!form.brand.trim()) e.brand = "Bắt buộc.";
     if (!(Number(form.price) > 0)) e.price = "Giá phải > 0.";
-    if (Number(form.quantity) < 0) e.quantity = "Không được âm.";
+    if (!/^\d+$/.test(String(form.quantity).trim())) e.quantity = "Phải là số nguyên ≥ 0.";
+    else if (stockChange !== 0 && !form.stockReason.trim()) e.stockReason = "Nhập lý do khi đổi tồn kho.";
     const missing = (REQUIRED_SPECS[form.category] || []).filter((k) => !specs.find((s) => s.k === k && s.v.trim()));
     if (missing.length) e.specs = `Thiếu thông số tương thích: ${missing.map((k) => SPEC_LABELS[k] || k).join(", ")}.`;
     const keys = specs.map((s) => s.k.trim()).filter(Boolean);
@@ -82,7 +88,7 @@ export default function ProductEditor({ product, categories, onClose }) {
       specifications,
     };
     if (isNew) Object.assign(body, { sku: form.sku.trim(), quantity: Number(form.quantity) });
-    save.mutate(body, { onSuccess: onClose });
+    save.mutate({ body, change: stockChange, reason: form.stockReason.trim() }, { onSuccess: onClose });
   };
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -126,8 +132,26 @@ export default function ProductEditor({ product, categories, onClose }) {
           options={categories.map((c) => ({ value: c.code, label: c.name }))}
         />
         <Input label="Giá (đ)" required inputMode="numeric" value={form.price} onChange={set("price")} error={errors.price} />
-        <Input label="Tồn kho" inputMode="numeric" value={form.quantity} onChange={set("quantity")} error={errors.quantity} hint={isNew ? "" : "Nên điều chỉnh tại Tồn kho & Giá để có lịch sử"} disabled={!isNew} />
+        <Input
+          label="Tồn kho"
+          inputMode="numeric"
+          value={form.quantity}
+          onChange={set("quantity")}
+          error={errors.quantity}
+          hint={isNew || stockChange === 0 ? undefined : `Hiện có ${product.availableQuantity} → ${stockChange > 0 ? "+" : ""}${stockChange}`}
+        />
         <Input label="URL ảnh" value={form.imageUrl} onChange={set("imageUrl")} />
+        {!isNew && stockChange !== 0 && (
+          <Input
+            label="Lý do đổi tồn kho"
+            required
+            value={form.stockReason}
+            onChange={set("stockReason")}
+            error={errors.stockReason}
+            placeholder="Nhập hàng, kiểm kê, hàng lỗi..."
+            className={styles.full}
+          />
+        )}
         <Textarea label="Mô tả" value={form.description} onChange={set("description")} className={styles.full} />
       </div>
 

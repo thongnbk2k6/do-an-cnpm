@@ -15,6 +15,7 @@ const PAGE_SIZE = 10;
 /** Tab "Cần xử lý" = đơn mới chờ xác nhận + yêu cầu hủy + tạm giữ. */
 const TABS = [
   { value: "TODO", label: "Cần xử lý", match: (s) => ["CONFIRMED", "CANCEL_REQUESTED", "ON_HOLD"].includes(s) },
+  { value: "PENDING_PAYMENT", label: "Chờ thanh toán", match: (s) => s === "PENDING_PAYMENT" },
   { value: "PROCESSING", label: "Đang chuẩn bị / giao", match: (s) => s === "PROCESSING" },
   { value: "CANCELLED", label: "Đã hủy", match: (s) => s === "CANCELLED" },
   { value: "ALL", label: "Tất cả", match: () => true },
@@ -81,7 +82,7 @@ export default function OrdersPage() {
               <th>Khách</th>
               <th>Thời gian</th>
               <th className={styles.right}>Tổng</th>
-              <th>Thanh toán</th>
+              <th>Phương thức thanh toán</th>
               <th>Trạng thái</th>
               <th>Việc cần làm</th>
             </tr>
@@ -96,12 +97,12 @@ export default function OrdersPage() {
                 <td>{formatDateTime(o.createdAt)}</td>
                 <td className={styles.right}>{formatVnd(o.total)}</td>
                 <td>
-                  <Badge status={o.paymentMethod === "COD" ? "warning" : "success"}>{o.paymentMethod}</Badge>
+                  <Badge status="neutral">{o.paymentMethod === "SEPAY" ? "SePay" : o.paymentMethod}</Badge>
                 </td>
                 <td>
                   <OrderStatusBadge status={o.status} />
                 </td>
-                <td>{NEXT_ACTION[o.status]}</td>
+                <td>{NEXT_ACTION[o.status] ?? "—"}</td>
               </tr>
             ))}
             {!paged.length && (

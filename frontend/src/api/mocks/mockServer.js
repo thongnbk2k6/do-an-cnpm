@@ -5,6 +5,8 @@
  * State (giỏ, build, đơn, user) lưu localStorage để reload không mất.
  */
 import catalog from "./catalog.json";
+import { EMPTY_CONSTRAINTS, parsePrompt } from "../../features/builder/ai/parsePrompt";
+import { fromApiConstraints, toApiConstraints } from "../../features/builder/ai/aiMapping";
 
 const STORAGE_KEY = "smartpc-mock-db";
 const DEMO_USERS = [
@@ -81,7 +83,7 @@ function issueTokens(user) {
 }
 
 function currentUser(headers, required = true) {
-  const token = headers.Authorization?.replace("Bearer ", "");
+  const token = (headers.authorization ?? headers.Authorization)?.replace("Bearer ", "");
   const userId = token && db.tokens[token];
   const user = userId && db.users.find((u) => u.id === userId);
   if (!user && required) throw new HttpError(401, "Bạn cần đăng nhập để tiếp tục.", "UNAUTHORIZED");
@@ -416,13 +418,42 @@ on("POST", "/builds/:buildId/cart", ({ headers, p }) => {
   return cartDto(u.id);
 });
 
-// AI build (chưa có ở backend)
+// AI Builder — mô phỏng AiBuilderController. Trích ràng buộc bằng regex thay cho LLM; "#error" → FALLBACK.
+on("POST", "/ai/constraints", ({ body }) => {
+  const prompt = body.prompt || "";
+  if (prompt.includes("#error")) return { status: "FALLBACK", constraints: body.previous, missing: [], question: null, prompt };
+  const base = fromApiConstraints(body.previous, EMPTY_CONSTRAINTS);
+  const constraints = toApiConstraints(parsePrompt(prompt, base));
+  const missing = [!constraints.budget && "budget", !constraints.purpose && "purpose"].filter(Boolean);
+  if (missing.length) {
+    const question = missing.includes("budget") ? "Ngân sách dự kiến khoảng bao nhiêu?" : "Bạn dùng máy chủ yếu để chơi game, đồ hoạ, văn phòng hay lập trình?";
+    return { status: "NEEDS_INFO", constraints, missing, question, prompt };
+  }
+  return { status: "NEEDS_CONFIRMATION", constraints, missing: [], question: null, prompt };
+});
 on("POST", "/ai/builds", ({ body }) => {
-  if (body.simulateError) throw new HttpError(504, "AI phản hồi quá lâu. Vui lòng thử lại hoặc dùng form hướng dẫn.", "AI_TIMEOUT");
-  return aiGenerate(body);
+  const c = body.constraints || {};
+  if (!c.budget || !c.purpose) throw new HttpError(400, "budget và purpose là bắt buộc", "VALIDATION_FAILED");
+  const build = aiGenerate({ budget: c.budget, purpose: c.purpose, preferences: { cpuBrand: c.cpuBrand } });
+  const issues = build.compatibility.filter((r) => r.status !== "PASS");
+  const unmet = build.total > c.budget * 1.05 ? [`Ngân sách ${c.budget.toLocaleString("vi-VN")}đ chưa đủ: cấu hình tìm được là ${build.total.toLocaleString("vi-VN")}đ.`] : [];
+  return {
+    items: build.items,
+    total: build.total,
+    budget: c.budget,
+    valid: !issues.some((r) => r.status === "WARNING") && unmet.length === 0,
+    issues,
+    tradeOffs: ["(Mock) Chia ngân sách theo tỉ lệ cố định cho từng loại linh kiện."],
+    unmet,
+    summary: build.summary,
+  };
 });
 
 // Checkout + orders
+on("GET", "/checkout/payment-options", ({ headers }) => {
+  currentUser(headers);
+  return { sepay: false };
+});
 on("POST", "/checkout/previews", ({ headers }) => {
   const u = currentUser(headers);
   const cart = cartDto(u.id);

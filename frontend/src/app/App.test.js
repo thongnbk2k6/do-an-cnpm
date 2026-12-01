@@ -6,6 +6,7 @@ import { render, screen, waitFor, fireEvent, within } from "@testing-library/rea
 import App from "./App";
 import { resetMockDb } from "../api/mocks/mockServer";
 import { tokenStore } from "../api/tokenStore";
+import { orderApi } from "../api/orderApi";
 
 jest.setTimeout(30000);
 
@@ -17,6 +18,7 @@ beforeEach(() => {
   window.scrollTo = jest.fn();
   Element.prototype.scrollIntoView = jest.fn();
 });
+afterEach(() => jest.restoreAllMocks());
 
 function renderAt(path) {
   window.history.pushState({}, "", path);
@@ -32,7 +34,7 @@ async function loginAs(email, password) {
 
 const PUBLIC_ROUTES = [
   ["/", /Build PC với AI/],
-  ["/products?category=CPU", /CPU – Bộ vi xử lý/],
+  ["/products?category=CPU", /^Bộ vi xử lý$/],
   ["/products?keyword=zzzz", /Không tìm thấy sản phẩm/],
   ["/compare", /Chưa có sản phẩm để so sánh/],
   ["/builder", /Cấu hình của tôi/],
@@ -54,7 +56,7 @@ test("trang chi tiết sản phẩm", async () => {
   expect(screen.getAllByText("LGA1700", { exact: false }).length).toBeGreaterThan(0);
 });
 
-test("khách: đăng nhập → thêm vào giỏ → checkout → đặt hàng COD", async () => {
+async function openCheckoutPaymentStep() {
   await loginAs("customer@smartpc.vn", "Customer@123");
   // về trang chủ sau khi đăng nhập
   expect(await screen.findByText(/Demo Customer/, {}, { timeout: 5000 })).toBeInTheDocument();
@@ -69,13 +71,71 @@ test("khách: đăng nhập → thêm vào giỏ → checkout → đặt hàng C
   await screen.findByDisplayValue("0901234567", {}, { timeout: 5000 });
   fireEvent.click(screen.getByRole("button", { name: /Tiếp tục: Giao hàng/ }));
   fireEvent.click(await screen.findByRole("button", { name: /Tiếp tục: Thanh toán/ }));
+}
+
+async function openOrderReview() {
   fireEvent.click(await screen.findByRole("button", { name: /Tiếp tục: Xác nhận đơn/ }));
   fireEvent.click(await screen.findByLabelText(/Tôi đồng ý/));
+}
+
+test("khách: đăng nhập → thêm vào giỏ → checkout → đặt hàng COD", async () => {
+  await openCheckoutPaymentStep();
+  expect(screen.getAllByRole("radio")).toEqual([
+    screen.getByRole("radio", { name: /Thanh toán khi nhận hàng \(COD\)/ }),
+  ]);
+  await openOrderReview();
   fireEvent.click(screen.getByRole("button", { name: /Đặt hàng ·/ }));
 
   expect(await screen.findByText("Đặt hàng thành công!", {}, { timeout: 8000 })).toBeInTheDocument();
   fireEvent.click(screen.getByText("Xem đơn hàng"));
   expect(await screen.findByText(/Theo dõi giao hàng/, {}, { timeout: 5000 })).toBeInTheDocument();
+});
+
+test("khách: gửi lại đơn SePay với cùng khóa nếu mất phản hồi", async () => {
+  jest.spyOn(orderApi, "paymentOptions").mockResolvedValue({ sepay: true });
+  const preview = jest.spyOn(orderApi, "preview");
+  const recoveredOrder = {
+    orderId: "0186bc2b-3cd5-4df4-abcf-ff6739016823",
+    status: "PENDING_PAYMENT",
+    paymentMethod: "SEPAY",
+    payment: { status: "PENDING", appliedToOrder: false },
+    total: 4290000,
+    createdAt: new Date().toISOString(),
+    shippingAddress: { recipientName: "Demo Customer", phone: "0901234567", street: "Test", ward: "Test", province: "Test" },
+    items: [],
+  };
+  const place = jest.spyOn(orderApi, "place")
+    .mockRejectedValueOnce(new TypeError("Mất kết nối"))
+    .mockResolvedValueOnce(recoveredOrder);
+  jest.spyOn(orderApi, "get").mockResolvedValue(recoveredOrder);
+  const uuid = "ec16cb64-d06c-4818-bd47-d91f1cdcb351";
+  const originalCrypto = Object.getOwnPropertyDescriptor(window, "crypto");
+  Object.defineProperty(window, "crypto", { configurable: true, value: { randomUUID: () => uuid } });
+
+  try {
+    await openCheckoutPaymentStep();
+    const sepay = await screen.findByRole("radio", { name: /Chuyển khoản QR qua SePay/ });
+    expect(screen.getAllByRole("radio")).toEqual([
+      screen.getByRole("radio", { name: /Thanh toán khi nhận hàng \(COD\)/ }),
+      sepay,
+    ]);
+    fireEvent.click(sepay);
+    await openOrderReview();
+    fireEvent.click(screen.getByRole("button", { name: /Đặt hàng ·/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Thử lại" }));
+
+    expect(await screen.findByRole("heading", { name: /Đơn #0186BC2B/ })).toBeInTheDocument();
+    expect(place).toHaveBeenCalledTimes(2);
+    const [body, key] = place.mock.calls[0];
+    expect(body.paymentMethod).toBe("SEPAY");
+    expect(key).toBe(uuid);
+    expect(place).toHaveBeenLastCalledWith(body, uuid);
+    expect(preview).toHaveBeenCalledTimes(1);
+    expect(window.location.pathname).toBe(`/account/orders/${recoveredOrder.orderId}`);
+  } finally {
+    if (originalCrypto) Object.defineProperty(window, "crypto", originalCrypto);
+    else delete window.crypto;
+  }
 });
 
 test("builder: chọn CPU qua drawer", async () => {
@@ -94,6 +154,18 @@ test("AI build tạo cấu hình từ prompt", async () => {
   renderAt("/builder/ai?prompt=" + encodeURIComponent("PC gaming 25 triệu thích AMD"));
   fireEvent.click(await screen.findByRole("button", { name: "Xác nhận & tạo build" }, { timeout: 5000 }));
   expect(await screen.findByText("Vì sao chọn vậy?", {}, { timeout: 8000 })).toBeInTheDocument();
+});
+
+test("AI build nhận prompt khi scrollIntoView trả về Promise", async () => {
+  Element.prototype.scrollIntoView.mockResolvedValue(undefined);
+  renderAt("/builder/ai");
+
+  const input = await screen.findByPlaceholderText(/Nhập thêm yêu cầu/);
+  fireEvent.change(input, { target: { value: "PC gaming 25 triệu thích AMD" } });
+  fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
+
+  expect(await screen.findByRole("button", { name: "Xác nhận & tạo build" }, { timeout: 5000 })).toBeInTheDocument();
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "end" });
 });
 
 test("admin: owner thấy dashboard, đơn hàng, sản phẩm", async () => {

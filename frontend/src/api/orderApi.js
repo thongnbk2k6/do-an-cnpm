@@ -1,16 +1,13 @@
 import { http } from "./httpClient";
 
-/**
- * OrderController.
- * OrderResponse {orderId, status: CONFIRMED|PROCESSING|ON_HOLD|CANCEL_REQUESTED|CANCELLED, total, paymentMethod,
- *                shippingAddress:{recipientName, phone, street, ward, province}, createdAt, items:[{productId, productName, unitPrice, quantity}]}
- */
 export const orderApi = {
-  /** Kiểm tra lại giá + tồn kho trước khi đặt -> CartResponse */
+  paymentOptions: () => http.get("/checkout/payment-options"),
   preview: () => http.post("/checkout/previews"),
-  /** body {shippingAddress, paymentMethod:"COD", confirmedTotal} */
-  place: (body) => http.post("/orders", body),
+  place: (body, checkoutKey) => http.post("/orders", body, {
+    headers: checkoutKey ? { "Idempotency-Key": checkoutKey } : undefined,
+  }),
   list: (params) => http.get("/orders", { params }),
   get: (id) => http.get(`/orders/${id}`),
+  retryPayment: (id, previousPaymentId) => http.post(`/orders/${id}/payment-attempts`, { previousPaymentId }),
   requestCancel: (id, reason) => http.post(`/orders/${id}/cancellations`, { reason }),
 };
