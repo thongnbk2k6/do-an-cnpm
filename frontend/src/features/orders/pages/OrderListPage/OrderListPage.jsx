@@ -11,14 +11,19 @@ import { useAllProducts } from "../../../catalog/hooks/useCatalog";
 import styles from "../orders.module.css";
 
 const PAGE_SIZE = 5;
+/** Mỗi tab gom một hoặc nhiều OrderStatus backend; ALL = không lọc. */
 const TABS = [
   { value: "ALL", label: "Tất cả" },
-  { value: "PENDING_PAYMENT", label: "Chờ thanh toán" },
-  { value: "CONFIRMED", label: "Đã xác nhận" },
-  { value: "PROCESSING", label: "Đang xử lý" },
-  { value: "CANCEL_REQUESTED", label: "Chờ duyệt hủy" },
-  { value: "CANCELLED", label: "Đã hủy" },
+  { value: "PENDING_PAYMENT", label: "Chờ thanh toán", statuses: ["PENDING_PAYMENT"] },
+  { value: "PROCESSING", label: "Đang xử lý", statuses: ["CONFIRMED", "ON_HOLD", "PROCESSING", "CANCEL_REQUESTED"] },
+  { value: "SHIPPING", label: "Đang giao", statuses: ["READY_TO_SHIP", "SHIPPING", "DELIVERY_FAILED"] },
+  { value: "DONE", label: "Đã giao", statuses: ["DELIVERED", "COMPLETED"] },
+  { value: "CANCELLED", label: "Đã hủy / Hoàn", statuses: ["CANCELLED", "RETURNED", "REFUND_PENDING", "REFUNDED"] },
 ];
+function inTab(tab, status) {
+  const statuses = TABS.find((t) => t.value === tab)?.statuses;
+  return !statuses || statuses.includes(status);
+}
 const RANGES = [
   { value: 30, label: "30 ngày gần đây" },
   { value: 90, label: "3 tháng gần đây" },
@@ -38,12 +43,12 @@ export default function OrderListPage() {
   const filtered = useMemo(() => {
     const since = range ? Date.now() - range * 864e5 : 0;
     return orders.filter(
-      (o) => (tab === "ALL" || o.status === tab) && new Date(o.createdAt).getTime() >= since && (!keyword || orderCode(o).toLowerCase().includes(keyword.toLowerCase()) || o.items.some((i) => i.productName.toLowerCase().includes(keyword.toLowerCase())))
+      (o) => inTab(tab, o.status) && new Date(o.createdAt).getTime() >= since && (!keyword || orderCode(o).toLowerCase().includes(keyword.toLowerCase()) || o.items.some((i) => i.productName.toLowerCase().includes(keyword.toLowerCase())))
     );
   }, [orders, tab, keyword, range]);
 
   if (isLoading) return <PageLoader />;
-  const count = (s) => (s === "ALL" ? orders.length : orders.filter((o) => o.status === s).length);
+  const count = (tabValue) => orders.filter((o) => inTab(tabValue, o.status)).length;
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (

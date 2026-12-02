@@ -86,3 +86,13 @@
   .stats { grid-template-columns: repeat(2, 1fr); }
   .row2, .row2eq, .detail { grid-template-columns: 1fr; }
 }
+
+/* Thông tin vận đơn (ADM-08) */
+.shipment { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--spacing-sm); margin: 0 0 var(--spacing-sm); font-size: 14px; }
+.shipment dt { color: var(--color-text-secondary); }
+.shipment dd { margin: 0; }
+
+/* Thông báo khách xác nhận nhận hàng (ADM-07) */
+.notice { display: flex; gap: var(--spacing-sm); align-items: flex-start; padding: var(--spacing-sm) var(--spacing-md); margin-bottom: var(--spacing-md); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-page); font-size: 14px; }
+.notice ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.notice button { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }

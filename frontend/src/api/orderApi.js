@@ -10,4 +10,6 @@ export const orderApi = {
   get: (id) => http.get(`/orders/${id}`),
   retryPayment: (id, previousPaymentId) => http.post(`/orders/${id}/payment-attempts`, { previousPaymentId }),
   requestCancel: (id, reason) => http.post(`/orders/${id}/cancellations`, { reason }),
+  /** API-83: khách xác nhận đã nhận hàng, DELIVERED → COMPLETED. */
+  confirmReceipt: (id) => http.post(`/orders/${id}/receipt-confirmations`),
 };

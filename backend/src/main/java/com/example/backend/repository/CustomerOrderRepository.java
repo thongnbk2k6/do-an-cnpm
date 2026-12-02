@@ -23,6 +23,14 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, UU
             """)
     List<UUID> findExpiredSepayOrderIds(@Param("status") OrderStatus status, @Param("now") Instant now,
                                        Pageable pageable);
+    /** Đơn đã giao quá hạn chờ khách xác nhận, cho job tự hoàn tất (dùng index status, delivered_at). */
+    @Query("""
+            select o.id from CustomerOrder o
+            where o.status = :status and o.deliveredAt <= :cutoff
+            order by o.deliveredAt asc, o.id asc
+            """)
+    List<UUID> findDeliveredBefore(@Param("status") OrderStatus status, @Param("cutoff") Instant cutoff,
+                                   Pageable pageable);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from CustomerOrder o where o.id = :id")
     Optional<CustomerOrder> findForUpdate(@Param("id") UUID id);

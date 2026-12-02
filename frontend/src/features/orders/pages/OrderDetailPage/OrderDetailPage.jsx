@@ -11,10 +11,21 @@ import { formatAddress } from "../../../account/components/AddressForm/AddressFo
 import { formatDateTime, formatVnd, orderCode } from "../../../../utils/format";
 import OrderStatusBadge from "../../components/OrderStatusBadge";
 import SepayOrderActions from "../../components/SepayOrderActions";
-import { TIMELINE, canCancel, timelineIndex, useCancelOrder, useMyOrder, useSepayOrderExpired } from "../../hooks/useOrders";
+import { TIMELINE, canCancel, timelineIndex, timelineTime, useCancelOrder, useConfirmReceipt, useMyOrder, useSepayOrderExpired } from "../../hooks/useOrders";
+import { AUTO_COMPLETE_DAYS, SHIPMENT_STATUS } from "../../../../utils/constants";
 import { paymentMethodLabel, paymentStatus } from "../../paymentStatus";
 import { useAllProducts } from "../../../catalog/hooks/useCatalog";
 import styles from "../orders.module.css";
+
+/** Dòng mô tả thêm trong nhật ký giao hàng theo trạng thái hiện tại. */
+const STATUS_LOG = {
+  PROCESSING: "Cửa hàng đang chuẩn bị và đóng gói hàng.",
+  READY_TO_SHIP: "Đơn đã có vận đơn, đang chờ shipper đến lấy hàng.",
+  SHIPPING: "Shipper đang giao hàng tới bạn.",
+  DELIVERY_FAILED: "Giao hàng chưa thành công – cửa hàng sẽ liên hệ để hẹn giao lại.",
+  DELIVERED: "Đơn hàng đã được giao.",
+  COMPLETED: "Đơn hàng đã hoàn thành. Cảm ơn bạn đã mua sắm!",
+};
 
 const REASONS = ["Muốn đổi cấu hình / sản phẩm khác", "Tìm được giá tốt hơn", "Đặt nhầm / trùng đơn", "Thời gian giao quá lâu", "Lý do khác"];
 
@@ -24,6 +35,7 @@ export default function OrderDetailPage() {
   const { orderId } = useParams();
   const { data: order, error, isFetching, isLoading, refetch } = useMyOrder(orderId);
   const cancel = useCancelOrder();
+  const confirmReceipt = useConfirmReceipt();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState(REASONS[0]);
@@ -35,7 +47,8 @@ export default function OrderDetailPage() {
     return <Alert tone="error" title="Không thể tải đơn hàng" action={<Button to="/account/orders">Xem đơn hàng của tôi</Button>} />;
   }
   const step = timelineIndex(order.status);
-  const closed = ["CANCELLED", "REFUND_PENDING", "REFUNDED"].includes(order.status);
+  const returned = order.shipment?.status === "RETURNED";
+  const closed = ["CANCELLED", "REFUND_PENDING", "REFUNDED", "RETURNED"].includes(order.status);
   const payment = paymentStatus(order);
   const pendingSepay = order.paymentMethod === "SEPAY" && order.status === "PENDING_PAYMENT" && !expired;
   const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
@@ -54,6 +67,11 @@ export default function OrderDetailPage() {
         </div>
         <div className={styles.headActions}>
           {pendingSepay && order.payment?.paymentId && <SepayOrderActions order={order} />}
+          {order.status === "DELIVERED" && (
+            <Button icon="check" loading={confirmReceipt.isPending} onClick={() => confirmReceipt.mutate(order.orderId)}>
+              Đã nhận hàng
+            </Button>
+          )}
           <Button variant="secondary" onClick={() => toast.info("Hotline hỗ trợ: 1900.xxxx", { description: `Cung cấp mã đơn ${orderCode(order)} khi liên hệ.` })}>
             Liên hệ hỗ trợ
           </Button>
@@ -84,7 +102,11 @@ export default function OrderDetailPage() {
           {error ? "Chưa thể cập nhật trạng thái mới nhất của đơn hàng." : `Giữ hàng đến ${formatDateTime(order.reservedUntil)}.`}
         </Alert>
       ) : closed ? (
-        <Alert tone={order.status === "CANCELLED" ? "error" : payment.tone} title="Đơn hàng đã hủy">
+        <Alert
+          tone={order.status === "CANCELLED" ? "error" : returned ? "warning" : payment.tone}
+          title={returned ? "Đơn hàng đã được hoàn về cửa hàng" : "Đơn hàng đã hủy"}
+        >
+          {returned && "Giao hàng không thành công nên hàng đã được trả về cửa hàng. "}
           {order.cancelReason && `Lý do: ${order.cancelReason}. `}{order.paymentMethod === "SEPAY" && payment.label}
         </Alert>
       ) : order.status === "CANCEL_REQUESTED" ? (
@@ -96,23 +118,41 @@ export default function OrderDetailPage() {
           <div className={styles.trackHead}>
             <Icon name="truck" size={20} />
             <h2 className="h3">Theo dõi giao hàng</h2>
-            <span className={styles.carrier}>Mã đơn: {orderCode(order)}</span>
+            <span className={styles.carrier}>
+              {order.shipment ? `${order.shipment.carrier} · ${order.shipment.trackingNumber}` : `Mã đơn: ${orderCode(order)}`}
+            </span>
           </div>
           <ol className={styles.timeline}>
-            {TIMELINE.map((t, i) => (
-              <li key={t} className={i < step ? styles.done : i === step ? styles.current : ""}>
-                <span className={styles.dot}>{i < step && <Icon name="check" size={14} />}</span>
-                {t}
-                <span className="caption text-tertiary">{i === 0 ? formatDateTime(order.createdAt) : i === step ? "Hiện tại" : ""}</span>
-              </li>
-            ))}
+            {TIMELINE.map((t, i) => {
+              const at = timelineTime(order, i);
+              const done = i < step || (i === step && order.status === "COMPLETED");
+              return (
+                <li key={t} className={done ? styles.done : i === step ? styles.current : ""}>
+                  <span className={styles.dot}>{done && <Icon name="check" size={14} />}</span>
+                  {t}
+                  <span className="caption text-tertiary">{i <= step && at ? formatDateTime(at) : i === step ? "Hiện tại" : ""}</span>
+                </li>
+              );
+            })}
           </ol>
           <div className={styles.log}>
             {formatDateTime(order.createdAt)} – Đơn hàng đã được tạo và xác nhận tự động.
-            {order.status === "PROCESSING" && (
+            {STATUS_LOG[order.status] && (
               <>
                 <br />
-                Cửa hàng đang chuẩn bị hàng và bàn giao cho đơn vị vận chuyển.
+                {STATUS_LOG[order.status]}
+              </>
+            )}
+            {order.shipment && (
+              <>
+                <br />
+                Vận đơn {order.shipment.carrier} {order.shipment.trackingNumber}: {SHIPMENT_STATUS[order.shipment.status] || order.shipment.status}.
+              </>
+            )}
+            {order.status === "DELIVERED" && (
+              <>
+                <br />
+                Bấm “Đã nhận hàng” khi bạn đã nhận đủ hàng. Đơn sẽ tự hoàn thành sau {AUTO_COMPLETE_DAYS} ngày kể từ khi giao.
               </>
             )}
           </div>

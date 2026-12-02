@@ -34,12 +34,14 @@ public class OrderService {
     private final Clock clock;
     private final SepayProperties sepayProperties;
     private final SepayCheckoutSigner signer;
+    private final ShipmentRepository shipments;
 
     public OrderService(CartService cartService, CartItemRepository cartItems, CustomerRepository customers,
                         StaffRepository staff, PaymentRepository payments, OrderStatusHistoryRepository history,
                         ProductRepository products, CustomerOrderRepository orders, OrderItemRepository orderItems,
                         EntityManager entityManager, InventoryService inventory, Clock clock,
-                        SepayProperties sepayProperties, SepayCheckoutSigner signer) {
+                        SepayProperties sepayProperties, SepayCheckoutSigner signer, ShipmentRepository shipments) {
+        this.shipments = shipments;
         this.cartService = cartService;
         this.cartItems = cartItems;
         this.customers = customers;
@@ -223,6 +225,55 @@ public class OrderService {
         return toResponse(order, lines);
     }
 
+    /** Khách xác nhận đã nhận hàng: DELIVERED → COMPLETED. Chỉ chủ đơn mới thao tác được. */
+    @Transactional
+    public OrderResponse confirmReceipt(UUID userId, UUID id) {
+        Customer customer = CartService.lockCustomer(customers, userId);
+        CustomerOrder order = orders.findOwnedForUpdate(id, userId).orElseThrow(OrderService::notFound);
+        if (order.getStatus() != OrderStatus.DELIVERED) throw CartService.conflict("Order has not been delivered yet");
+        order.markCompleted(clock.instant());
+        history.save(new OrderStatusHistory(order, customer.getUser(), OrderStatus.DELIVERED, OrderStatus.COMPLETED));
+        return toResponse(order);
+    }
+
+    /**
+     * Hệ thống tự hoàn tất một đơn đã giao quá hạn (gọi từ OrderAutoCompleteJob, mỗi đơn một transaction).
+     * Kiểm tra lại sau khi khóa vì khách có thể vừa tự xác nhận. Trả về true nếu đã hoàn tất.
+     */
+    @Transactional
+    public boolean autoComplete(UUID id, Instant cutoff) {
+        CustomerOrder order = orders.findForUpdate(id).orElse(null);
+        if (order == null || order.getStatus() != OrderStatus.DELIVERED
+                || order.getDeliveredAt() == null || order.getDeliveredAt().isAfter(cutoff)) {
+            return false;
+        }
+        order.markCompleted(clock.instant());
+        history.save(new OrderStatusHistory(order, null, OrderStatus.DELIVERED, OrderStatus.COMPLETED));
+        return true;
+    }
+
+    /** Id các đơn DELIVERED quá hạn, theo lô, cho job tự hoàn tất. */
+    @Transactional(readOnly = true)
+    public List<UUID> overdueDeliveredIds(Instant cutoff, int limit) {
+        return orders.findDeliveredBefore(OrderStatus.DELIVERED, cutoff, PageRequest.of(0, limit));
+    }
+
+    /** Thông báo cho admin: các đơn được chính khách xác nhận đã nhận hàng kể từ `since`. */
+    @Transactional(readOnly = true)
+    public List<ReceiptConfirmation> recentReceiptConfirmations(Instant since, int limit) {
+        if (limit < 1 || limit > 100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid limit");
+        return history.findCustomerChangesSince(OrderStatus.COMPLETED, since, PageRequest.of(0, limit)).stream()
+                .map(h -> new ReceiptConfirmation(h.getOrder().getId(), h.getOrder().getRecipientName(),
+                        h.getOrder().getTotal(), h.getCreatedAt()))
+                .toList();
+    }
+
+    /** Dùng chung cho các service khác (ShipmentService) để trả về cùng một dạng response. */
+    @Transactional(readOnly = true)
+    public OrderResponse view(CustomerOrder order) {
+        return detailResponse(order, orderItems.findByOrderIdOrderByLineNoAsc(order.getId()));
+    }
+
     private void changeStatus(CustomerOrder order, User actor, OrderStatus next) {
         OrderStatus previous = order.getStatus();
         order.transitionTo(next);
@@ -261,8 +312,11 @@ public class OrderService {
                 line.getProduct().getId(), line.getProductName(), line.getUnitPrice(), line.getQuantity())).toList();
         OrderResponse.PaymentView paymentView = payment == null ? null : new OrderResponse.PaymentView(
                 payment.getId(), payment.getStatus(), payment.getAmount(), payment.isAppliedToOrder());
+        OrderResponse.ShipmentView shipment = shipments.findByOrderId(order.getId())
+                .map(OrderResponse.ShipmentView::of).orElse(null);
         return new OrderResponse(order.getId(), order.getStatus(), order.getTotal(), order.getPaymentMethod(),
-                shippingOf(order), order.getCreatedAt(), items, order.getReservedUntil(), paymentView, checkout);
+                shippingOf(order), order.getCreatedAt(), items, order.getReservedUntil(), paymentView, checkout,
+                shipment, order.getDeliveredAt(), order.getCompletedAt());
     }
     private static ResponseStatusException notFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"); }
 }

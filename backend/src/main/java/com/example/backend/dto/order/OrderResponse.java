@@ -1,6 +1,7 @@
 package com.example.backend.dto.order;
 import com.example.backend.entity.OrderStatus;
 import com.example.backend.entity.PaymentStatus;
+import com.example.backend.entity.Shipment;
 import com.example.backend.integration.sepay.SepayCheckoutSigner;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
@@ -10,8 +11,22 @@ public record OrderResponse(UUID orderId, OrderStatus status, long total, String
                             ShippingAddress shippingAddress, Instant createdAt, List<Item> items,
                             @JsonInclude(JsonInclude.Include.NON_NULL) Instant reservedUntil,
                             @JsonInclude(JsonInclude.Include.NON_NULL) PaymentView payment,
-                            @JsonInclude(JsonInclude.Include.NON_NULL) SepayCheckoutSigner.Form checkout) {
+                            @JsonInclude(JsonInclude.Include.NON_NULL) SepayCheckoutSigner.Form checkout,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) ShipmentView shipment,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) Instant deliveredAt,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) Instant completedAt) {
     public record Item(UUID productId, String productName, long unitPrice, int quantity) {}
 
     public record PaymentView(UUID paymentId, PaymentStatus status, long amount, boolean appliedToOrder) {}
+
+    /** Thông tin vận đơn; null khi đơn chưa được tạo vận đơn. */
+    public record ShipmentView(String carrier, String trackingNumber, Shipment.Status status, int failedAttempts,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) Instant shippedAt,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) Instant deliveredAt,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) Instant returnedAt) {
+        public static ShipmentView of(Shipment s) {
+            return new ShipmentView(s.getCarrier(), s.getTrackingNumber(), s.getStatus(), s.getFailedAttempts(),
+                    s.getShippedAt(), s.getDeliveredAt(), s.getReturnedAt());
+        }
+    }
 }

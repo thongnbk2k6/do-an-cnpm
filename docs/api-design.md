@@ -162,7 +162,7 @@ Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợ
 - **Quy tắc:** Giữ tồn kho nguyên tử; checkout key và payment attempt chống xử lý lặp.
 - **Căn cứ:** Task 2, 2.4.4 CheckoutService, PaymentService.
 
-## 8. Đơn hàng khách hàng — 3 endpoint
+## 8. Đơn hàng khách hàng — 4 endpoint
 
 - **Mục đích:** Xem và yêu cầu hủy đơn.
 - **Bên gọi và truy cập:** Chủ đơn; chi tiết cho phép nhân viên có quyền phù hợp.
@@ -173,8 +173,11 @@ Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợ
 | API-46 | GET | `/orders` | Danh sách đơn của mình |
 | API-47 | GET | `/orders/{orderId}` | Chi tiết, thanh toán và tracking |
 | API-48 | POST | `/orders/{orderId}/cancellations` | Yêu cầu hủy đơn |
+| API-83 | POST | `/orders/{orderId}/receipt-confirmations` | Xác nhận đã nhận hàng (bổ sung) |
 
-- **Request/response:** Bộ lọc, ID hoặc lý do hủy → danh sách/chi tiết đơn và kết quả hủy.
+- **Request/response:** Bộ lọc, ID hoặc lý do hủy → danh sách/chi tiết đơn và kết quả hủy. Chi tiết đơn có thêm `shipment` (hãng, mã vận đơn, trạng thái, số lần giao thất bại, các mốc thời gian), `deliveredAt`, `completedAt`; các field này bị lược khi chưa có giá trị.
+- **API-83:** Không có body. Chỉ chủ đơn; đơn phải ở `DELIVERED` → chuyển `COMPLETED` và ghi lịch sử với người thực hiện là khách. 404 nếu không phải đơn của mình, 409 nếu đơn chưa giao. Nếu khách không xác nhận, hệ thống tự hoàn tất sau `app.orders.auto-complete-after` (mặc định 7 ngày).
+- **Không hủy được** từ `READY_TO_SHIP` trở đi (đã có vận đơn).
 - **Hủy đơn SePay:** Chủ đơn có thể hủy khi đơn còn hạn và SePay xác nhận đã đóng hóa đơn chưa thu tiền. Nếu SePay đã thu tiền, backend đối chiếu khoản thu và yêu cầu tải lại đơn.
 - **Xử lý lỗi:** 403/404 lỗi truy cập; 409 không được hủy ở trạng thái hiện tại.
 - **Quy tắc:** Bảo vệ ownership; snapshots giá/tên lịch sử; kiểm tra lại điều kiện hủy.
@@ -241,7 +244,7 @@ Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợ
 - **Quy tắc:** Kiểm tra thời hạn, min order và usage limit tại checkout.
 - **Căn cứ:** Task 2, 2.1.8; 2.4.4 PromotionService.
 
-## 12. Xử lý đơn và giao hàng — 6 endpoint
+## 12. Xử lý đơn và giao hàng — 8 endpoint
 
 - **Mục đích:** Thực hiện đơn, tạo vận đơn và xác nhận các nghiệp vụ thanh toán liên quan.
 - **Bên gọi và truy cập:** Nhân viên có quyền xử lý tương ứng; phân quyền COD/refund phải chốt riêng.
@@ -255,8 +258,25 @@ Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợ
 | API-71 | POST | `/admin/orders/{orderId}/delivery-syncs` | Đồng bộ trạng thái giao hàng |
 | API-72 | POST | `/admin/payments/{paymentId}/cod-confirmations` | Xác nhận đã thu COD |
 | API-73 | POST | `/admin/payments/{paymentId}/refund-confirmations` | Ghi nhận xác nhận hoàn tiền |
+| API-84 | PATCH | `/admin/orders/{orderId}/shipments` | Sửa hãng / mã vận đơn trước khi lấy hàng (bổ sung) |
+| API-85 | GET | `/admin/notifications/receipt-confirmations` | Đơn khách vừa xác nhận đã nhận hàng (bổ sung) |
 
 - **Request/response:** Trạng thái, lý do hoặc reference → kết quả xử lý và trạng thái mới.
+- **Vòng đời giao hàng (đã triển khai):**
+
+  ```
+  PROCESSING ─API-70─► READY_TO_SHIP ─PICKED_UP─► SHIPPING ─DELIVERED─► DELIVERED ─API-83 / tự động─► COMPLETED
+                                                    │  ▲
+                                               FAILED  RETRY
+                                                    ▼  │
+                                              DELIVERY_FAILED ─RETURNED─► RETURNED (COD) | REFUND_PENDING (SePay)
+  ```
+
+- **API-69:** chỉ còn chuyển giữa `CONFIRMED`, `PROCESSING`, `ON_HOLD`; các trạng thái giao hàng phải đi qua API-70/71.
+- **API-70 / API-84:** body `{"carrier": "GHN", "trackingNumber": "GHN123"}` (bắt buộc, tối đa 80 / 120 ký tự). API-70 trả `201`, đơn phải ở `PROCESSING` và chưa có vận đơn. API-84 chỉ khi đơn ở `READY_TO_SHIP`.
+- **API-71:** body `{"event": "PICKED_UP" | "DELIVERED" | "FAILED" | "RETRY" | "RETURNED"}`. `DELIVERED` với đơn COD ghi nhận payment `SUCCESS` (thay cho API-72 trong luồng giao hàng). `RETURNED` cộng lại tồn kho; COD → payment `CANCELLED`, đơn `RETURNED`; SePay → tạo payment hoàn tiền `PENDING`, đơn `REFUND_PENDING`. Webhook API-82 sau này dùng cùng tập sự kiện.
+- **API-85:** query `since` (ISO date-time, mặc định 7 ngày trước), `limit` (1–100, mặc định 20) → `[{orderId, recipientName, total, confirmedAt}]`. Chỉ gồm lần chính khách xác nhận, không gồm lần hệ thống tự hoàn tất.
+- Mọi API ghi đều trả `OrderResponse` mới nhất của đơn.
 - **Xử lý lỗi:** 403 thiếu quyền; 404 không tồn tại; 409 chuyển trạng thái sai; lỗi provider.
 - **Quy tắc:** Tạo vận đơn không đồng nghĩa đã giao hãng vận chuyển; xác nhận tiền cần chứng cứ.
 - **Căn cứ:** Task 2, 2.4.5 OrderFulfillmentService, PaymentService.
@@ -328,7 +348,9 @@ Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợ
 
 - API-34 có thể là hành động frontend; giữ trong inventory theo danh sách 82 đã thống nhất để nhóm review.
 - API-10 có thể gộp vào hồ sơ; API-49/50 có thể chia sẻ truy vấn với public catalog nhưng khác quyền/dữ liệu.
-- Phải thống nhất Order–Shipment 0..1 hay 0..n và chính sách stock reservation/payment expiry.
+- Order–Shipment đã chốt 0..1 (cột `shipments.order_id` unique; mỗi đơn một vận đơn).
+- API-83/84/85 được bổ sung ngoài danh sách 82 ban đầu khi triển khai luồng giao hàng.
+- Chưa có luồng `REFUND_PENDING → REFUNDED` (API-73) cho đơn SePay bị hoàn hàng.
 - API-72/73 chỉ ghi nhận xác nhận có thẩm quyền; không tự đánh dấu đã thu/hoàn tiền dựa vào dữ liệu client.
 - Phân quyền COD/refund và cơ chế kiểm tra optimistic version cần chốt.
 - Return URL của SePay dẫn tới route React. Trang kết quả lấy trạng thái thanh toán từ backend.

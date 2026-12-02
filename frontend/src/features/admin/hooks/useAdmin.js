@@ -7,6 +7,9 @@ export const useAdminProducts = (params) =>
 export const useAdminOrders = (params) => useQuery({ queryKey: ["admin", "orders", params], queryFn: () => adminApi.listOrders(params), placeholderData: keepPreviousData });
 export const useAllAdminProducts = (params) => useQuery({ queryKey: ["admin", "products", "all", params], queryFn: () => adminApi.listAllProducts(params), placeholderData: keepPreviousData });
 export const useAllAdminOrders = (params) => useQuery({ queryKey: ["admin", "orders", "all", params], queryFn: () => adminApi.listAllOrders(params), placeholderData: keepPreviousData });
+/** API-85: đơn khách vừa xác nhận đã nhận hàng (7 ngày gần nhất). */
+export const useReceiptConfirmations = () =>
+  useQuery({ queryKey: ["admin", "receipt-confirmations"], queryFn: () => adminApi.receiptConfirmations({ limit: 20 }) });
 export const useAdminOrder = (id) => useQuery({ queryKey: ["admin", "order", id], queryFn: () => adminApi.getOrder(id), enabled: !!id });
 export const useInventoryReport = (params) => useQuery({ queryKey: ["admin", "inventory", params], queryFn: () => adminApi.inventoryReport(params) });
 export const useSalesReport = (range) => useQuery({ queryKey: ["admin", "sales", range], queryFn: () => adminApi.salesReport(range) });

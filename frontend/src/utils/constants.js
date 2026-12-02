@@ -45,14 +45,34 @@ export const ORDER_STATUS = {
   PENDING_PAYMENT: { label: "Chờ thanh toán", tone: "warning" },
   EXPIRED: { label: "Hết hạn thanh toán", tone: "warning" },
   CONFIRMED: { label: "Đã xác nhận", tone: "info" },
-  PROCESSING: { label: "Đang giao", tone: "warning" },
+  PROCESSING: { label: "Đang chuẩn bị", tone: "info" },
   ON_HOLD: { label: "Tạm giữ", tone: "neutral" },
   CANCEL_REQUESTED: { label: "Chờ duyệt hủy", tone: "warning" },
   CANCELLED: { label: "Đã hủy", tone: "error" },
   REFUND_PENDING: { label: "Chờ hoàn tiền", tone: "warning" },
   REFUNDED: { label: "Đã hoàn tiền", tone: "info" },
+  READY_TO_SHIP: { label: "Chờ lấy hàng", tone: "info" },
+  SHIPPING: { label: "Đang giao", tone: "warning" },
+  DELIVERY_FAILED: { label: "Giao thất bại", tone: "error" },
   DELIVERED: { label: "Đã giao", tone: "success" },
+  COMPLETED: { label: "Hoàn thành", tone: "success" },
+  RETURNED: { label: "Đã hoàn hàng", tone: "neutral" },
 };
+
+/** Shipment.Status backend -> nhãn. */
+export const SHIPMENT_STATUS = {
+  PENDING: "Chờ lấy hàng",
+  IN_TRANSIT: "Đang vận chuyển",
+  DELIVERY_FAILED: "Giao thất bại",
+  DELIVERED: "Đã giao",
+  RETURNED: "Đã hoàn về kho",
+};
+
+/** Đơn vị vận chuyển gợi ý khi tạo vận đơn (nhân viên vẫn có thể nhập tên khác). */
+export const CARRIERS = ["GHN", "GHTK", "Viettel Post", "J&T Express"];
+
+/** Hạn tự hoàn tất đơn đã giao, khớp app.orders.auto-complete-after mặc định của backend. */
+export const AUTO_COMPLETE_DAYS = 7;
 
 export const ROLE_LABEL = { CUSTOMER: "Khách hàng", STAFF: "Nhân viên", OWNER: "Chủ cửa hàng" };
 
