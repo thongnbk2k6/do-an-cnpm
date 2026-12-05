@@ -45,6 +45,8 @@ tags:
   description: Audit log
 - name: integrations
   description: Callback tích hợp
+- name: crm
+  description: CRM – tracking, theo dõi sản phẩm, email marketing (docs/crm.md)
 paths:
   /auth/register:
     post:
@@ -2235,6 +2237,1066 @@ paths:
       security: []
       x-provider-authentication: Required. Provider checksum/signature contract TODO;
         empty security is not anonymous business authorization.
+  /tracking/config:
+    get:
+      tags:
+      - crm
+      operationId: api_86
+      summary: Ngưỡng 'xem kỹ' cho frontend
+      description: Ngưỡng 'xem kỹ' cho frontend.
+      x-api-id: API-86
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      responses:
+        '200':
+          description: Cấu hình tracking.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingConfigResponse'
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Công khai.
+      security: []
+  /tracking/events:
+    post:
+      tags:
+      - crm
+      operationId: api_87
+      summary: Ghi event xem sản phẩm (VIEWED / ENGAGED)
+      description: Frontend chỉ được gửi VIEWED và ENGAGED (ENGAGED cần dwellSeconds ≥ app.tracking.engaged-after).
+        ADD_TO_CART / ADD_TO_BUILD / WATCH do backend tự ghi.
+      x-api-id: API-87
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - &id001
+        name: X-Anonymous-Id
+        in: header
+        required: false
+        description: Id ẩn danh của trình duyệt; chỉ có khi khách đã đồng ý cookie. Thiếu header
+          = không ghi gì.
+        schema:
+          type: string
+          maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrackEventRequest'
+      responses:
+        '200':
+          description: '`{"recorded": true|false}`; false khi trùng trong 30 phút, thiếu header
+            hoặc ENGAGED chưa đủ ngưỡng.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recorded:
+                    type: boolean
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Công khai; cần header X-Anonymous-Id (đã đồng ý cookie).
+      security: []
+  /tracking/identify:
+    post:
+      tags:
+      - crm
+      operationId: api_88
+      summary: Gộp lịch sử ẩn danh vào tài khoản
+      description: Gọi sau khi đăng nhập. Cộng điểm các event ẩn danh (giảm theo 0.9^số ngày)
+        rồi gắn customer_id.
+      x-api-id: API-88
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - *id001
+      responses:
+        '200':
+          description: '`{"attached": n}` – số event được gắn vào tài khoản.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attached:
+                    type: integer
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách hàng (ROLE_CUSTOMER).
+  /watches:
+    get:
+      tags:
+      - crm
+      operationId: api_89
+      summary: Danh sách sản phẩm đang theo dõi
+      description: Danh sách sản phẩm đang theo dõi.
+      x-api-id: API-89
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      responses:
+        '200':
+          description: Mới nhất trước.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WatchItem'
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách hàng (ROLE_CUSTOMER).
+  /watches/{productId}:
+    get:
+      tags:
+      - crm
+      operationId: api_90
+      summary: Trạng thái theo dõi một sản phẩm
+      description: Trạng thái theo dõi một sản phẩm.
+      x-api-id: API-90
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Trạng thái.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatchStatus'
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách hàng (ROLE_CUSTOMER).
+    put:
+      tags:
+      - crm
+      operationId: api_91
+      summary: Theo dõi sản phẩm
+      description: Idempotent. Lần đầu (hoặc theo dõi lại) lưu watched_price = giá hiện tại
+        và ghi event WATCH (+10 điểm).
+      x-api-id: API-91
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - *id001
+      responses:
+        '200':
+          description: Trạng thái sau khi theo dõi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatchStatus'
+        '404':
+          description: Sản phẩm không tồn tại.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách hàng (ROLE_CUSTOMER).
+    delete:
+      tags:
+      - crm
+      operationId: api_92
+      summary: Bỏ theo dõi sản phẩm
+      description: Bỏ theo dõi sản phẩm.
+      x-api-id: API-92
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Đã bỏ theo dõi (ghi unwatched_at, không xoá dòng).
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách hàng (ROLE_CUSTOMER).
+  /me/marketing:
+    get:
+      tags:
+      - crm
+      operationId: api_93
+      summary: Xem lựa chọn nhận email gợi ý
+      description: Xem lựa chọn nhận email gợi ý.
+      x-api-id: API-93
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      responses:
+        '200':
+          description: Lựa chọn hiện tại.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingPreference'
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách hàng (ROLE_CUSTOMER).
+    put:
+      tags:
+      - crm
+      operationId: api_94
+      summary: Bật / tắt nhận email gợi ý
+      description: Bật / tắt nhận email gợi ý.
+      x-api-id: API-94
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - marketingOptIn
+              properties:
+                marketingOptIn:
+                  type: boolean
+      responses:
+        '200':
+          description: Lựa chọn mới.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingPreference'
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Khách hàng (ROLE_CUSTOMER).
+  /marketing/unsubscribe:
+    post:
+      tags:
+      - crm
+      operationId: api_95
+      summary: Hủy nhận email gợi ý 1 chạm
+      description: 'Trang /unsubscribe của frontend và nút ''Hủy đăng ký'' của Gmail / Yahoo
+        (RFC 8058, thân ''List-Unsubscribe=One-Click'') cùng gọi. Chỉ POST: GET không có tác
+        dụng.'
+      x-api-id: API-95
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: token
+        in: query
+        required: true
+        schema:
+          type: string
+        description: base64url(customerId).base64url(HMAC-SHA256)
+      responses:
+        '200':
+          description: '`{"unsubscribed": true}`'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unsubscribed:
+                    type: boolean
+        '400':
+          description: Token sai định dạng hoặc sai chữ ký.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Không cần đăng nhập; token HMAC trên link email.
+      security: []
+  /admin/crm/access:
+    get:
+      tags:
+      - crm
+      operationId: api_96
+      summary: Nhân viên có quyền CRM không
+      description: Nhân viên có quyền CRM không.
+      x-api-id: API-96
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      responses:
+        '200':
+          description: '`{crm: boolean, staffId}`'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  crm:
+                    type: boolean
+                  staffId:
+                    type: string
+                    format: uuid
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên (STAFF, OWNER); không ném 403.
+  /admin/crm/overview:
+    get:
+      tags:
+      - crm
+      operationId: api_97
+      summary: Phễu vòng đời + việc đang chờ
+      description: Phễu vòng đời + việc đang chờ.
+      x-api-id: API-97
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      responses:
+        '200':
+          description: Tổng quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrmOverviewResponse'
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/dashboard:
+    get:
+      tags:
+      - crm
+      operationId: api_98
+      summary: Dashboard CRM 6 khối
+      description: Chỉ số chính, hành vi theo ngày, email theo loại × trạng thái, lý do bị chặn,
+        chuyển đổi trong app.crm.conversion-window-days ngày sau email, top sản phẩm được theo
+        dõi.
+      x-api-id: API-98
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 365
+          default: 30
+        description: 1–365, mặc định 30.
+      responses:
+        '200':
+          description: Dashboard.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrmDashboardResponse'
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/top-products:
+    get:
+      tags:
+      - crm
+      operationId: api_99
+      summary: Sản phẩm được quan tâm nhiều nhất
+      description: Sản phẩm được quan tâm nhiều nhất.
+      x-api-id: API-99
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 30
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 20
+      responses:
+        '200':
+          description: Xếp theo điểm.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/customers:
+    get:
+      tags:
+      - crm
+      operationId: api_100
+      summary: Danh sách khách CRM
+      description: Danh sách khách CRM.
+      x-api-id: API-100
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: stage
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - LEAD
+          - ENGAGED
+          - CUSTOMER
+          - REPEAT
+          - AT_RISK
+      - name: assignee
+        in: query
+        required: false
+        schema:
+          type: string
+        description: '''me'' hoặc id nhân viên.'
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Tìm theo tên / email.
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 20
+      responses:
+        '200':
+          description: Trang kết quả {content, page, size, totalElements, totalPages}.
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/customers/{customerId}:
+    get:
+      tags:
+      - crm
+      operationId: api_101
+      summary: Hồ sơ 360° của khách
+      description: Hồ sơ 360° của khách.
+      x-api-id: API-101
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: customerId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thông tin, giai đoạn, nhân viên phụ trách, sở thích, hành vi gần đây.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không phải khách hàng.
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/customers/{customerId}/activity:
+    get:
+      tags:
+      - crm
+      operationId: api_102
+      summary: Dòng thời gian hành vi
+      description: Dòng thời gian hành vi.
+      x-api-id: API-102
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: customerId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 50
+      responses:
+        '200':
+          description: Mới nhất trước.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/customers/{customerId}/emails:
+    get:
+      tags:
+      - crm
+      operationId: api_103
+      summary: Email marketing khách đã nhận
+      description: Email marketing khách đã nhận.
+      x-api-id: API-103
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: customerId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 20
+      responses:
+        '200':
+          description: Email gợi ý + thông báo theo dõi, mới nhất trước.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MarketingEmailRow'
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/customers/{customerId}/assignee:
+    patch:
+      tags:
+      - crm
+      operationId: api_104
+      summary: Giao / bỏ giao nhân viên phụ trách
+      description: Giao / bỏ giao nhân viên phụ trách.
+      x-api-id: API-104
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: customerId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                staffId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: null = bỏ giao
+      responses:
+        '200':
+          description: '`{assignedStaff: {id, fullName, role} | null}`'
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy khách hoặc nhân viên.
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/staff:
+    get:
+      tags:
+      - crm
+      operationId: api_105
+      summary: Nhân viên có thể giao khách
+      description: Nhân viên có thể giao khách.
+      x-api-id: API-105
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      responses:
+        '200':
+          description: '[{id, fullName, role}]'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/profiles/refresh:
+    post:
+      tags:
+      - crm
+      operationId: api_106
+      summary: Tính lại giai đoạn mọi khách ngay
+      description: Giống phần tính giai đoạn của job đêm (không giảm điểm).
+      x-api-id: API-106
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      responses:
+        '200':
+          description: '`{refreshed: n}`'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  refreshed:
+                    type: integer
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/notices:
+    get:
+      tags:
+      - crm
+      operationId: api_107
+      summary: Đề xuất thông báo sản phẩm
+      description: Đề xuất thông báo sản phẩm.
+      x-api-id: API-107
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - &id003
+        name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING_APPROVAL
+          - SENT
+          - DISMISSED
+        description: Bỏ trống = tất cả.
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 100
+      responses:
+        '200':
+          description: Mới nhất trước.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductNoticeResponse'
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/notices/{id}/preview:
+    post:
+      tags:
+      - crm
+      operationId: api_108
+      summary: Xem trước email thông báo
+      description: Xem trước email thông báo.
+      x-api-id: API-108
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: &id002
+              $ref: '#/components/schemas/NoticeDecisionRequest'
+      responses:
+        '200': &id004
+          description: HTML email xem trước.
+          content:
+            text/html:
+              schema:
+                type: string
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/notices/{id}/send:
+    post:
+      tags:
+      - crm
+      operationId: api_109
+      summary: Gửi thông báo cho mọi người theo dõi
+      description: Khoá dòng; xếp email cho toàn bộ người đang theo dõi một lần; ghi product_notice_deliveries
+        và audit_logs PRODUCT_NOTICE_SENT.
+      x-api-id: API-109
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: *id002
+      responses:
+        '200':
+          description: Đề xuất sau khi gửi (SENT).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductNoticeResponse'
+        '404':
+          description: Không tìm thấy.
+        '409':
+          description: Đã xử lý, sản phẩm đã xoá hoặc không còn ai theo dõi.
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/notices/{id}/dismiss:
+    post:
+      tags:
+      - crm
+      operationId: api_110
+      summary: Bỏ qua đề xuất thông báo
+      description: Bỏ qua đề xuất thông báo.
+      x-api-id: API-110
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: *id002
+      responses:
+        '200':
+          description: Đề xuất sau khi bỏ qua.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductNoticeResponse'
+        '409':
+          description: Đã được xử lý.
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/campaigns:
+    get:
+      tags:
+      - crm
+      operationId: api_111
+      summary: Chiến dịch email gợi ý
+      description: Chiến dịch email gợi ý.
+      x-api-id: API-111
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - *id003
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 100
+      responses:
+        '200':
+          description: Cập nhật gần nhất trước.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CampaignResponse'
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/campaigns/generate:
+    post:
+      tags:
+      - crm
+      operationId: api_112
+      summary: Quét ngay (giỏ hàng bỏ quên, lead nóng)
+      description: Giống job 9h sáng; đồng thời cập nhật chiến dịch giảm giá đang chờ. Chỉ tạo
+        chiến dịch khi có ≥ 1 khách đủ điều kiện.
+      x-api-id: API-112
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      responses:
+        '200':
+          description: Các chiến dịch đang chờ sau khi quét.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CampaignResponse'
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/campaigns/{id}:
+    get:
+      tags:
+      - crm
+      operationId: api_113
+      summary: Chiến dịch + từng khách
+      description: Chiến dịch + từng khách.
+      x-api-id: API-113
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Chiến dịch, sản phẩm gợi ý và lý do bị chặn của từng khách.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDetail'
+        '404':
+          description: Không tìm thấy.
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/campaigns/{id}/preview:
+    post:
+      tags:
+      - crm
+      operationId: api_114
+      summary: Xem trước email gợi ý
+      description: Xem trước email gợi ý.
+      x-api-id: API-114
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: *id002
+      responses:
+        '200': *id004
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/campaigns/{id}/send:
+    post:
+      tags:
+      - crm
+      operationId: api_115
+      summary: Gửi chiến dịch cho mọi khách đủ điều kiện
+      description: Chạy lại bộ lọc chặn cho từng khách, xếp email (kind RECOMMENDATION, có header
+        List-Unsubscribe), ghi audit_logs MARKETING_CAMPAIGN_SENT hoặc MARKETING_CAMPAIGN_SEND_EMPTY.
+      x-api-id: API-115
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: *id002
+      responses:
+        '200':
+          description: SENT, hoặc DISMISSED nếu lúc gửi không còn ai đủ điều kiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignResponse'
+        '404':
+          description: Không tìm thấy.
+        '409':
+          description: Đã xử lý hoặc không còn khách ELIGIBLE.
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/crm/campaigns/{id}/dismiss:
+    post:
+      tags:
+      - crm
+      operationId: api_116
+      summary: Bỏ qua chiến dịch
+      description: Bỏ qua chiến dịch.
+      x-api-id: API-116
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: *id002
+      responses:
+        '200':
+          description: Chiến dịch sau khi bỏ qua.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignResponse'
+        '409':
+          description: Đã được xử lý.
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
+  /admin/emails/test:
+    post:
+      tags:
+      - crm
+      operationId: api_117
+      summary: Gửi email thử qua hàng đợi
+      description: Gửi email thử qua hàng đợi.
+      x-api-id: API-117
+      x-implementation-status: implemented
+      x-contract-status: draft
+      x-module: crm
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - to
+              properties:
+                to:
+                  type: string
+                  format: email
+                  maxLength: 255
+      responses:
+        '202':
+          description: '`{emailId, status}` – email đã vào hàng đợi, job gửi trong ≤ 30 giây.'
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Thiếu quyền CRM_MARKETING.
+        default:
+          $ref: '#/components/responses/ApiError'
+      x-access-requirement: Nhân viên có quyền CRM_MARKETING (StaffAccess.require → 403).
 components:
   securitySchemes:
     BearerAuth:
@@ -2332,6 +3394,390 @@ components:
         confirmedAt:
           type: string
           format: date-time
+    TrackEventRequest:
+      type: object
+      required:
+      - productId
+      - type
+      properties:
+        productId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - VIEWED
+          - ENGAGED
+        dwellSeconds:
+          type: integer
+          minimum: 0
+          maximum: 86400
+          description: Bắt buộc với ENGAGED.
+    TrackingConfigResponse:
+      type: object
+      properties:
+        engagedAfterSeconds:
+          type: integer
+    WatchStatus:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        watching:
+          type: boolean
+        watchedAt:
+          type: string
+          format: date-time
+          nullable: true
+    WatchItem:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        brand:
+          type: string
+        imageUrl:
+          type: string
+        currentPrice:
+          type: integer
+          format: int64
+        watchedPrice:
+          type: integer
+          format: int64
+        inStock:
+          type: boolean
+        active:
+          type: boolean
+        watchedAt:
+          type: string
+          format: date-time
+    MarketingPreference:
+      type: object
+      properties:
+        marketingOptIn:
+          type: boolean
+        optInAt:
+          type: string
+          format: date-time
+          nullable: true
+    NoticeDecisionRequest:
+      type: object
+      properties:
+        message:
+          type: string
+          maxLength: 1000
+          description: Lời nhắn thêm vào email (send / preview) hoặc ghi chú (dismiss).
+    CrmOverviewResponse:
+      type: object
+      properties:
+        stageCounts:
+          type: object
+          additionalProperties:
+            type: integer
+          description: LEAD, ENGAGED, CUSTOMER, REPEAT, AT_RISK → số khách
+        totalCustomers:
+          type: integer
+        unassignedHotLeads:
+          type: integer
+        pendingNotices:
+          type: integer
+        pendingCampaigns:
+          type: integer
+    ProductNoticeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - PRICE_DROP
+          - RESTOCK
+          - INFO_UPDATE
+        status:
+          type: string
+          enum:
+          - PENDING_APPROVAL
+          - SENT
+          - DISMISSED
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        currentPrice:
+          type: integer
+        oldPrice:
+          type: integer
+          nullable: true
+        newPrice:
+          type: integer
+          nullable: true
+        oldStock:
+          type: integer
+          nullable: true
+        newStock:
+          type: integer
+          nullable: true
+        summary:
+          type: string
+        message:
+          type: string
+          nullable: true
+        watcherCount:
+          type: integer
+        recipientCount:
+          type: integer
+          nullable: true
+        decidedByName:
+          type: string
+          nullable: true
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+        decisionNote:
+          type: string
+          nullable: true
+    CampaignResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        trigger:
+          type: string
+          enum:
+          - PRICE_DROP_INTEREST
+          - ABANDONED_CART
+          - ENGAGED_DIGEST
+        status:
+          type: string
+          enum:
+          - PENDING_APPROVAL
+          - SENT
+          - DISMISSED
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Chỉ với PRICE_DROP_INTEREST
+        productName:
+          type: string
+          nullable: true
+        oldPrice:
+          type: integer
+          nullable: true
+        newPrice:
+          type: integer
+          nullable: true
+        summary:
+          type: string
+        eligibleCount:
+          type: integer
+        suppressedCount:
+          type: integer
+        sentCount:
+          type: integer
+          nullable: true
+        message:
+          type: string
+          nullable: true
+        decidedByName:
+          type: string
+          nullable: true
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+        decisionNote:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CampaignDetail:
+      type: object
+      properties:
+        campaign:
+          $ref: '#/components/schemas/CampaignResponse'
+        recipients:
+          type: array
+          items:
+            type: object
+            properties:
+              customerId:
+                type: string
+                format: uuid
+              fullName:
+                type: string
+              email:
+                type: string
+              status:
+                type: string
+                enum:
+                - ELIGIBLE
+                - SUPPRESSED
+                - SENT
+              suppressReason:
+                type: string
+                nullable: true
+                enum:
+                - NOT_OPTED_IN
+                - FREQUENCY_CAP
+                - NO_PRODUCTS
+                - ALREADY_SENT
+              products:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    name:
+                      type: string
+                    price:
+                      type: integer
+                    imageUrl:
+                      type: string
+              emailStatus:
+                type: string
+                nullable: true
+                enum:
+                - PENDING
+                - SENT
+                - FAILED
+                - SUPPRESSED
+    MarketingEmailRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - RECOMMENDATION
+          - PRODUCT_NOTICE
+        subject:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+    CrmDashboardResponse:
+      type: object
+      properties:
+        days:
+          type: integer
+        conversionWindowDays:
+          type: integer
+        kpis:
+          type: object
+          properties:
+            totalCustomers:
+              type: integer
+            optedIn:
+              type: integer
+            optInRate:
+              type: number
+            activeWatchers:
+              type: integer
+            activeWatches:
+              type: integer
+            emailsSent:
+              type: integer
+        daily:
+          type: array
+          items:
+            type: object
+            properties:
+              day:
+                type: string
+                format: date
+              views:
+                type: integer
+              engaged:
+                type: integer
+              addToCart:
+                type: integer
+              addToBuild:
+                type: integer
+              watches:
+                type: integer
+        emails:
+          type: array
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+              pending:
+                type: integer
+              sent:
+                type: integer
+              failed:
+                type: integer
+              suppressed:
+                type: integer
+        suppression:
+          type: array
+          items:
+            type: object
+            properties:
+              reason:
+                type: string
+              total:
+                type: integer
+        conversion:
+          type: array
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+              emails:
+                type: integer
+              visited:
+                type: integer
+              addedToCart:
+                type: integer
+              ordered:
+                type: integer
+        topWatched:
+          type: array
+          items:
+            type: object
+            properties:
+              productId:
+                type: string
+                format: uuid
+              name:
+                type: string
+              imageUrl:
+                type: string
+              price:
+                type: integer
+              stock:
+                type: integer
+              watchers:
+                type: integer
+              maxWatchedPrice:
+                type: integer
   responses:
     ApiError:
       description: Proposed first-party error envelope. Add explicit 400/401/403/404/409/5xx

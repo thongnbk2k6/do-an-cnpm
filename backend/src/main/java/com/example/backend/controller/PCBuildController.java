@@ -4,6 +4,8 @@ import com.example.backend.dto.build.BuildResponse;
 import com.example.backend.dto.build.CreateBuildRequest;
 import com.example.backend.dto.build.SelectBuildItemRequest;
 import com.example.backend.dto.cart.CartResponse;
+import com.example.backend.entity.CrmEventType;
+import com.example.backend.service.CrmEventTracker;
 import com.example.backend.service.PCBuildService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -17,9 +19,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/builds")
 public class PCBuildController {
     private final PCBuildService service;
+    private final CrmEventTracker crm;
 
-    public PCBuildController(PCBuildService service) {
+    public PCBuildController(PCBuildService service, CrmEventTracker crm) {
         this.service = service;
+        this.crm = crm;
     }
 
     @PostMapping
@@ -47,8 +51,12 @@ public class PCBuildController {
 
     @PutMapping("/{buildId}/items")
     public BuildResponse selectProduct(@AuthenticationPrincipal UUID userId, @PathVariable UUID buildId,
+                                       @RequestHeader(value = TrackingController.ANONYMOUS_HEADER, required = false) String anonymousId,
                                        @Valid @RequestBody SelectBuildItemRequest request) {
-        return BuildResponse.from(service.selectProduct(userId, buildId, request.productId(), request.quantity()));
+        BuildResponse build = BuildResponse.from(
+                service.selectProduct(userId, buildId, request.productId(), request.quantity()));
+        crm.track(anonymousId, userId, request.productId(), CrmEventType.ADD_TO_BUILD);   // sau khi lưu build đã commit
+        return build;
     }
 
     @DeleteMapping("/{buildId}/items/{productId}")

@@ -44,7 +44,8 @@ class AdminServiceTest {
         Instant now = Instant.parse("2026-11-20T08:00:00Z");
         AdminService service = new AdminService(products, users, staff, mock(CustomerRepository.class),
                 history, orders, passwords, em,
-                new InventoryService(orderItems), Clock.fixed(now, ZoneOffset.UTC));
+                new InventoryService(orderItems), Clock.fixed(now, ZoneOffset.UTC),
+                mock(org.springframework.context.ApplicationEventPublisher.class));
         UUID staffId = UUID.randomUUID(), productId = UUID.randomUUID();
         Product product = mock(Product.class);
         when(staff.findById(staffId)).thenReturn(Optional.of(mock(Staff.class)));

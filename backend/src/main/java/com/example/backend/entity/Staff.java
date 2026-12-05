@@ -40,6 +40,8 @@ public class Staff {
 
     public UUID getId() { return id; }
     public User getUser() { return user; }
+    /** STAFF hoặc OWNER. */
+    public String getRole() { return role; }
     public Set<String> getPermissions() { return Set.copyOf(permissions); }
     public void grant(String permission) { permissions.add(permission); }
     public void revoke(String permission) { permissions.remove(permission); }

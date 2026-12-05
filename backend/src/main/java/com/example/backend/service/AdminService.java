@@ -5,7 +5,9 @@ import com.example.backend.dto.admin.*;
 import com.example.backend.dto.product.*;
 import com.example.backend.entity.*;
 import com.example.backend.repository.*;
+import com.example.backend.event.ProductChangedEvent;
 import jakarta.persistence.EntityManager;
+import org.springframework.context.ApplicationEventPublisher;
 import jakarta.persistence.LockModeType;
 import java.time.*;
 import java.util.*;
@@ -30,11 +32,13 @@ public class AdminService {
     private final EntityManager entityManager;
     private final InventoryService inventory;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public AdminService(ProductRepository products, UserRepository users, StaffRepository staffMembers, CustomerRepository customers,
                         InventoryAdjustmentRepository adjustments, CustomerOrderRepository orders,
                         PasswordEncoder passwords, EntityManager entityManager,
-                        InventoryService inventory, Clock clock) {
+                        InventoryService inventory, Clock clock, ApplicationEventPublisher events) {
+        this.events = events;
         this.products = products; this.users = users; this.staffMembers = staffMembers; this.customers = customers;
         this.adjustments = adjustments; this.orders = orders;
         this.passwords = passwords; this.entityManager = entityManager;
@@ -59,6 +63,7 @@ public class AdminService {
             }
         }
         product.setQuantity(after);
+        events.publishEvent(ProductChangedEvent.stock(productId, before, after));   // CRM: có hàng lại → đề xuất thông báo
         String reason = request.reason().trim();
         InventoryAdjustment entry = adjustments.save(new InventoryAdjustment(product, staff, request.change(), before, after, reason));
         return new InventoryAdjustmentResponse(entry.getId(), productId, request.change(), before, after, reason, entry.getCreatedAt());

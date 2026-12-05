@@ -6,6 +6,7 @@
  * - lỗi trả về ApiError { status, code, message, details }
  */
 import { tokenStore } from "./tokenStore";
+import { trackingStore } from "../features/crm/trackingStore";
 import { mockFetch } from "./mocks/mockServer";
 
 export const API_BASE = process.env.REACT_APP_API_BASE || "/api/v1";
@@ -73,6 +74,9 @@ async function request(method, path, { body, params, auth = true, retry = true, 
   if (body !== undefined) headers.set("Content-Type", "application/json");
   const session = tokenStore.get();
   if (auth && session?.accessToken) headers.set("Authorization", `Bearer ${session.accessToken}`);
+  // CRM tracking: chỉ có id khi khách đã đồng ý ở banner cookie; backend dùng để ghi VIEWED/ADD_TO_CART...
+  const anonymousId = trackingStore.getAnonymousId();
+  if (anonymousId) headers.set("X-Anonymous-Id", anonymousId);
 
   let status;
   let data;

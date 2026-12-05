@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useQueryClient } from "@tanstack/react-query";
 import { authApi } from "../../api/authApi";
 import { tokenStore } from "../../api/tokenStore";
+import { trackingApi } from "../../api/trackingApi";
 
 const AuthContext = createContext(null);
 
@@ -14,6 +15,8 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (credentials) => {
     const data = await authApi.login(credentials);
     tokenStore.set(data);
+    // CRM: gắn lịch sử xem lúc chưa đăng nhập vào tài khoản (chỉ customer; không chờ, lỗi bỏ qua).
+    if (data.user?.role === "CUSTOMER") trackingApi.identify();
     queryClient.invalidateQueries();
     return data.user;
   }, [queryClient]);

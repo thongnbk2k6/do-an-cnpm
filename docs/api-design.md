@@ -6,7 +6,7 @@ Bản thiết kế dự kiến gồm **82 endpoint**, chưa triển khai nghiệ
 
 ## Nhóm chức năng
 
-Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợi ý AI; Giỏ hàng; Checkout và thanh toán; Đơn hàng khách hàng; Quản trị sản phẩm và tồn kho; Quản lý rule tương thích; Khuyến mãi; Xử lý đơn và giao hàng; Quản trị người dùng; Báo cáo; Audit log; Callback tích hợp.
+Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợi ý AI; Giỏ hàng; Checkout và thanh toán; Đơn hàng khách hàng; Quản trị sản phẩm và tồn kho; Quản lý rule tương thích; Khuyến mãi; Xử lý đơn và giao hàng; Quản trị người dùng; Báo cáo; Audit log; Callback tích hợp; CRM (bổ sung).
 
 ## Quy ước
 
@@ -344,12 +344,62 @@ Xác thực; Hồ sơ và địa chỉ; Tra cứu sản phẩm; PC Builder; Gợ
 - **API-81:** Nhận JSON từ SePay với header `X-Secret-Key`. Backend trả `200` khi đã xử lý thông báo và `401` khi header thiếu hoặc sai. Backend đối chiếu mã hóa đơn, số tiền và trạng thái giao dịch, đồng thời xử lý thông báo lặp.
 - **Căn cứ:** Task 2, 2.3.2; 2.3.3.
 
+## 17. CRM — 32 endpoint (bổ sung)
+
+- **Mục đích:** Tracking hành vi xem sản phẩm, điểm quan tâm và vòng đời khách, theo dõi sản phẩm, thông báo và chiến dịch email gợi ý do nhân viên duyệt gửi, dashboard CRM. Thiết kế đầy đủ: [`crm.md`](crm.md).
+- **Bên gọi và truy cập:** Tracking công khai (chỉ ghi khi có header `X-Anonymous-Id`, tức khách đã đồng ý cookie); theo dõi và lựa chọn email cần `ROLE_CUSTOMER`; hủy đăng ký dùng token HMAC; mọi API `/admin/crm/**` và `/admin/emails/test` cần nhân viên có quyền `CRM_MARKETING`.
+- **Danh sách endpoint:**
+
+| ID | Method | Endpoint | Chức năng | Truy cập |
+|---|---|---|---|---|
+| API-86 | GET | `/tracking/config` | Ngưỡng 'xem kỹ' cho frontend | Công khai |
+| API-87 | POST | `/tracking/events` | Ghi event xem sản phẩm (VIEWED / ENGAGED) | Công khai + X-Anonymous-Id |
+| API-88 | POST | `/tracking/identify` | Gộp lịch sử ẩn danh vào tài khoản | Khách hàng |
+| API-89 | GET | `/watches` | Danh sách sản phẩm đang theo dõi | Khách hàng |
+| API-90 | GET | `/watches/{productId}` | Trạng thái theo dõi một sản phẩm | Khách hàng |
+| API-91 | PUT | `/watches/{productId}` | Theo dõi sản phẩm | Khách hàng |
+| API-92 | DELETE | `/watches/{productId}` | Bỏ theo dõi sản phẩm | Khách hàng |
+| API-93 | GET | `/me/marketing` | Xem lựa chọn nhận email gợi ý | Khách hàng |
+| API-94 | PUT | `/me/marketing` | Bật / tắt nhận email gợi ý | Khách hàng |
+| API-95 | POST | `/marketing/unsubscribe` | Hủy nhận email gợi ý 1 chạm | Token HMAC |
+| API-96 | GET | `/admin/crm/access` | Nhân viên có quyền CRM không | Staff |
+| API-97 | GET | `/admin/crm/overview` | Phễu vòng đời + việc đang chờ | CRM_MARKETING |
+| API-98 | GET | `/admin/crm/dashboard` | Dashboard CRM 6 khối | CRM_MARKETING |
+| API-99 | GET | `/admin/crm/top-products` | Sản phẩm được quan tâm nhiều nhất | CRM_MARKETING |
+| API-100 | GET | `/admin/crm/customers` | Danh sách khách CRM | CRM_MARKETING |
+| API-101 | GET | `/admin/crm/customers/{customerId}` | Hồ sơ 360° của khách | CRM_MARKETING |
+| API-102 | GET | `/admin/crm/customers/{customerId}/activity` | Dòng thời gian hành vi | CRM_MARKETING |
+| API-103 | GET | `/admin/crm/customers/{customerId}/emails` | Email marketing khách đã nhận | CRM_MARKETING |
+| API-104 | PATCH | `/admin/crm/customers/{customerId}/assignee` | Giao / bỏ giao nhân viên phụ trách | CRM_MARKETING |
+| API-105 | GET | `/admin/crm/staff` | Nhân viên có thể giao khách | CRM_MARKETING |
+| API-106 | POST | `/admin/crm/profiles/refresh` | Tính lại giai đoạn mọi khách ngay | CRM_MARKETING |
+| API-107 | GET | `/admin/crm/notices` | Đề xuất thông báo sản phẩm | CRM_MARKETING |
+| API-108 | POST | `/admin/crm/notices/{id}/preview` | Xem trước email thông báo | CRM_MARKETING |
+| API-109 | POST | `/admin/crm/notices/{id}/send` | Gửi thông báo cho mọi người theo dõi | CRM_MARKETING |
+| API-110 | POST | `/admin/crm/notices/{id}/dismiss` | Bỏ qua đề xuất thông báo | CRM_MARKETING |
+| API-111 | GET | `/admin/crm/campaigns` | Chiến dịch email gợi ý | CRM_MARKETING |
+| API-112 | POST | `/admin/crm/campaigns/generate` | Quét ngay (giỏ hàng bỏ quên, lead nóng) | CRM_MARKETING |
+| API-113 | GET | `/admin/crm/campaigns/{id}` | Chiến dịch + từng khách | CRM_MARKETING |
+| API-114 | POST | `/admin/crm/campaigns/{id}/preview` | Xem trước email gợi ý | CRM_MARKETING |
+| API-115 | POST | `/admin/crm/campaigns/{id}/send` | Gửi chiến dịch cho mọi khách đủ điều kiện | CRM_MARKETING |
+| API-116 | POST | `/admin/crm/campaigns/{id}/dismiss` | Bỏ qua chiến dịch | CRM_MARKETING |
+| API-117 | POST | `/admin/emails/test` | Gửi email thử qua hàng đợi | CRM_MARKETING |
+
+- **Request/response:** Schema trong `openapi.yaml` (tag `crm`). Body của send / dismiss / preview là `{"message": "…"}` (tuỳ chọn, ≤ 1000 ký tự); preview trả `text/html`.
+- **Xử lý lỗi:** 400 đầu vào hoặc token hủy đăng ký sai; 401 chưa đăng nhập; 403 thiếu `ROLE_CUSTOMER` hoặc `CRM_MARKETING`; 404 không tìm thấy; 409 đề xuất / chiến dịch đã được xử lý hoặc không còn người nhận.
+- **Quy tắc:**
+  - Không API nào gửi email trực tiếp: email vào `email_outbox` rồi job gửi; mỗi email có `dedupe_key` để không gửi trùng.
+  - Thông báo sản phẩm và chiến dịch gợi ý chỉ được gửi khi nhân viên bấm; một lần bấm gửi cho toàn bộ danh sách; ghi `audit_logs`.
+  - Chiến dịch gợi ý chỉ gửi cho khách opt-in, áp bộ lọc chặn (đã mua, hết hàng, tối đa 1 email / 48 giờ và 2 / tuần) cả lúc tạo và lúc gửi; email có link hủy đăng ký 1 chạm và header `List-Unsubscribe`.
+- **Căn cứ:** Yêu cầu CRM bổ sung của nhóm (nhánh `feat/crm`); Nghị định 13/2023/NĐ-CP.
+
 ## Phạm vi và quyết định còn mở
 
 - API-34 có thể là hành động frontend; giữ trong inventory theo danh sách 82 đã thống nhất để nhóm review.
 - API-10 có thể gộp vào hồ sơ; API-49/50 có thể chia sẻ truy vấn với public catalog nhưng khác quyền/dữ liệu.
 - Order–Shipment đã chốt 0..1 (cột `shipments.order_id` unique; mỗi đơn một vận đơn).
 - API-83/84/85 được bổ sung ngoài danh sách 82 ban đầu khi triển khai luồng giao hàng.
+- API-86 → API-117 (mục 17) được bổ sung khi triển khai CRM.
 - Chưa có luồng `REFUND_PENDING → REFUNDED` (API-73) cho đơn SePay bị hoàn hàng.
 - API-72/73 chỉ ghi nhận xác nhận có thẩm quyền; không tự đánh dấu đã thu/hoàn tiền dựa vào dữ liệu client.
 - Phân quyền COD/refund và cơ chế kiểm tra optimistic version cần chốt.
