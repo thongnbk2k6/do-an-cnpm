@@ -71,6 +71,8 @@ Quy tắc: **page → hook (React Query) → `api/*Api.js` → `httpClient`**. P
 | Mã giảm giá, phí ship    | — (UI hiển thị, đang khoá)                    | `OrderSummary.jsx`, `CheckoutPage.jsx` |
 | Mã đơn dễ đọc, lý do hủy | field `code`, `cancelReason` trong OrderResponse (FE fallback `#<8 ký tự uuid>`) | `utils/format.js` |
 
+CRM (`features/crm/`: tracking, nút theo dõi sản phẩm, màn hình `/admin/crm/**`, trang `/unsubscribe`) chỉ chạy với backend thật, không có mock; khi bật mock, tracking và nút theo dõi tự tắt. Thiết kế: [`docs/crm.md`](../docs/crm.md).
+
 Checkout với backend thật nhận địa chỉ nhập trực tiếp cho từng đơn; địa chỉ chưa được lưu vào sổ địa chỉ.
 
 Checkout hỗ trợ COD và SePay. SePay xuất hiện khi backend trả `sepay: true` từ `GET /checkout/payment-options`.

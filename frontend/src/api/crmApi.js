@@ -7,6 +7,8 @@ export const crmApi = {
   access: () => http.get("/admin/crm/access"),
   /** -> { stageCounts: {LEAD, ENGAGED, CUSTOMER, REPEAT, AT_RISK}, totalCustomers, unassignedHotLeads } */
   overview: () => http.get("/admin/crm/overview"),
+  /** -> { days, conversionWindowDays, kpis, daily, emails, suppression, conversion, topWatched } */
+  dashboard: (days = 30) => http.get("/admin/crm/dashboard", { params: { days } }),
   /** -> [{ rank, productId, name, brand, imageUrl, price, stock, visitors, views, engaged, addToCart, addToBuild, watches, score }] */
   topProducts: ({ days = 30, limit = 10 } = {}) => http.get("/admin/crm/top-products", { params: { days, limit } }),
   /** params: { stage, assignee ("me" | staffId), q, page (0-based), size } -> { content, page, size, totalElements, totalPages } */

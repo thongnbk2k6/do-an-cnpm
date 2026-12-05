@@ -1,0 +1,59 @@
+/* Biểu đồ CRM. Màu series theo thứ tự cố định (đã kiểm tra mù màu bằng dataviz validator). */
+.root {
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --bar: #257de0;
+  --grid: var(--color-border-default);
+  position: relative;
+}
+
+/* Chú thích + nút xem bảng */
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-sm); margin-bottom: var(--spacing-sm); flex-wrap: wrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--color-text-secondary); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+.toggle { border: none; background: none; font: inherit; font-size: 13px; color: var(--color-text-secondary); text-decoration: underline; cursor: pointer; padding: 0; }
+
+/* Đường */
+.svg { display: block; width: 100%; overflow: visible; }
+.gridLine { stroke: var(--grid); stroke-width: 1; }
+.axisText { fill: var(--color-text-tertiary); font-size: 11px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.endLabel { font-size: 11px; fill: var(--color-text-secondary); }
+.crosshair { stroke: var(--color-border-strong); stroke-width: 1; }
+.dot { stroke: var(--color-bg-page); stroke-width: 2; }
+
+.tooltip {
+  position: absolute;
+  top: 8px;
+  pointer-events: none;
+  background: var(--color-bg-page);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  padding: 8px 10px;
+  font-size: 12px;
+  min-width: 140px;
+  z-index: 2;
+}
+.tooltip strong { display: block; margin-bottom: 4px; color: var(--color-text-primary); }
+.tipRow { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 6px; color: var(--color-text-secondary); }
+.tipRow span:last-child { color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+
+/* Bảng thay thế cho biểu đồ */
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th, .table td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-default); text-align: right; font-variant-numeric: tabular-nums; }
+.table th:first-child, .table td:first-child { text-align: left; }
+.table th { color: var(--color-text-secondary); font-weight: 500; }
+.tableWrap { max-height: 280px; overflow: auto; }
+
+/* Thanh ngang: lý do chặn, phễu chuyển đổi */
+.bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.barRow { display: grid; grid-template-columns: minmax(120px, 38%) 1fr auto; align-items: center; gap: var(--spacing-sm); font-size: 13px; }
+.barLabel { color: var(--color-text-secondary); }
+.barTrack { height: 12px; }
+.barFill { height: 100%; min-width: 2px; background: var(--bar); border-radius: 0 4px 4px 0; }
+.barValue { font-variant-numeric: tabular-nums; color: var(--color-text-primary); white-space: nowrap; }
+.barValue small { color: var(--color-text-tertiary); margin-left: 4px; }

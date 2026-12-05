@@ -24,11 +24,14 @@ public class UnsubscribeTokens {
 
     private final byte[] secret;
 
-    public UnsubscribeTokens(@Value("${app.marketing.unsubscribe-secret}") String secret) {
-        if (secret == null || secret.length() < 16) {
+    /** Không đặt (hoặc để rỗng, như docker compose truyền khi thiếu biến) UNSUBSCRIBE_SECRET → dùng JWT secret. */
+    public UnsubscribeTokens(@Value("${app.marketing.unsubscribe-secret:}") String secret,
+                             @Value("${app.jwt.secret}") String jwtSecret) {
+        String key = secret == null || secret.isBlank() ? jwtSecret : secret;
+        if (key == null || key.length() < 16) {
             throw new IllegalStateException("app.marketing.unsubscribe-secret must be at least 16 characters");
         }
-        this.secret = secret.getBytes(StandardCharsets.UTF_8);
+        this.secret = key.getBytes(StandardCharsets.UTF_8);
     }
 
     public String issue(UUID customerId) {

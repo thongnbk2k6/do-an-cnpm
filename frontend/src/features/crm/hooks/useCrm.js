@@ -8,6 +8,9 @@ export const useCrmAccess = (enabled = true) =>
 
 export const useCrmOverview = () => useQuery({ queryKey: ["crm", "overview"], queryFn: crmApi.overview });
 
+export const useCrmDashboard = (days) =>
+  useQuery({ queryKey: ["crm", "dashboard", days], queryFn: () => crmApi.dashboard(days), placeholderData: keepPreviousData });
+
 export const useCrmTopProducts = (params) =>
   useQuery({ queryKey: ["crm", "top-products", params], queryFn: () => crmApi.topProducts(params), placeholderData: keepPreviousData });
 

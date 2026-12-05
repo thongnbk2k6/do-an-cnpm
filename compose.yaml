@@ -40,6 +40,9 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-no-reply@smartpc.local}
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:3000}
+      # CRM: link hủy đăng ký email gợi ý. Không đặt UNSUBSCRIBE_SECRET thì backend dùng JWT_SECRET.
+      APP_API_URL: ${APP_API_URL:-http://localhost:8080}
+      UNSUBSCRIBE_SECRET: ${UNSUBSCRIBE_SECRET:-}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

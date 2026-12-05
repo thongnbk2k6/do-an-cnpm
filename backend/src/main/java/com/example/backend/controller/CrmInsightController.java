@@ -4,6 +4,7 @@ import com.example.backend.dto.crm.*;
 import com.example.backend.entity.LifecycleStage;
 import com.example.backend.entity.StaffPermission;
 import com.example.backend.service.CampaignService;
+import com.example.backend.service.CrmDashboardService;
 import com.example.backend.service.CrmProfileService;
 import com.example.backend.service.ProductNoticeService;
 import com.example.backend.service.StaffAccess;
@@ -23,14 +24,25 @@ public class CrmInsightController {
     private final CrmProfileService profiles;
     private final ProductNoticeService notices;
     private final CampaignService campaigns;
+    private final CrmDashboardService dashboard;
 
     public CrmInsightController(StaffAccess access, TrackingService tracking, CrmProfileService profiles,
-                                ProductNoticeService notices, CampaignService campaigns) {
+                                ProductNoticeService notices, CampaignService campaigns,
+                                CrmDashboardService dashboard) {
         this.access = access;
         this.tracking = tracking;
         this.profiles = profiles;
         this.notices = notices;
         this.campaigns = campaigns;
+        this.dashboard = dashboard;
+    }
+
+    /** Dashboard CRM: chỉ số chính, tracking theo ngày, email, bộ lọc chặn, chuyển đổi sau email, top theo dõi. */
+    @GetMapping("/dashboard")
+    public CrmDashboardResponse dashboard(@AuthenticationPrincipal UUID staffId,
+                                          @RequestParam(defaultValue = "30") int days) {
+        access.require(staffId, StaffPermission.CRM_MARKETING);
+        return dashboard.dashboard(days);
     }
 
     /** Frontend hỏi để ẩn/hiện menu CRM; không ném 403. */

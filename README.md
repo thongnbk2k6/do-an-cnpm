@@ -40,4 +40,13 @@ Muốn làm lại từ đầu (**xóa toàn bộ dữ liệu**, seed lại): `do
 
 **Quy ước khi thêm script mới:** đặt tên `NNN_mo_ta.sql` với số tiếp theo (không sửa file đã merge vào `main`); viết sao cho chạy lại không lỗi (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `ON CONFLICT DO NOTHING`), vì có người sẽ áp tay vào database cũ.
 
+## CRM và email
+
+Phân hệ CRM (tracking hành vi xem sản phẩm, điểm quan tâm, theo dõi sản phẩm, email thông báo và email gợi ý do nhân viên duyệt gửi, dashboard) được mô tả trong [`docs/crm.md`](docs/crm.md), gồm kịch bản demo từng bước.
+
+- **Mailpit** chạy cùng `docker compose`: mọi email của hệ thống được giữ lại ở http://localhost:8025, không gửi ra ngoài. Backend chạy từ IDE thì gửi qua SMTP `localhost:1025`.
+- **Database cũ:** CRM cần các script `012` → `017` trong `backend/db/init`; áp theo thứ tự như hướng dẫn ở trên.
+- **Quyền:** tài khoản OWNER có sẵn quyền `CRM_MARKETING`; nhân viên STAFF cần được cấp trong bảng `staff_permissions`.
+- **Biến môi trường** (đều có mặc định cho máy phát triển, xem `.env.example`): `APP_PUBLIC_URL` (địa chỉ frontend trong link email), `APP_API_URL` (địa chỉ backend cho nút hủy đăng ký của Gmail / Yahoo), `UNSUBSCRIBE_SECRET` (khoá ký link hủy đăng ký; không đặt thì dùng `JWT_SECRET`), `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`. Mật khẩu SMTP thật chỉ để trong `.env`, không commit.
+
 Một số màn hình vẫn chưa có API backend: xem mục “Những gì backend chưa có” trong `frontend/README.md`.
