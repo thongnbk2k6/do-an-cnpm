@@ -34,11 +34,19 @@ services:
       SEPAY_IPN_SECRET: ${SEPAY_IPN_SECRET:-}
       SEPAY_RETURN_BASE_URL: ${SEPAY_RETURN_BASE_URL:-}
       SEPAY_RESERVATION_TTL: ${SEPAY_RESERVATION_TTL:-PT15M}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@smartpc.local}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:3000}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
       database:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
   frontend:
     build: ./frontend
@@ -46,6 +54,11 @@ services:
       - "3000:80"
     depends_on:
       - backend
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:8025:8025"   # giao diện web xem mail
+      - "127.0.0.1:1025:1025"   # SMTP, cho backend chạy từ IDE
 
 volumes:
   postgres_data:
