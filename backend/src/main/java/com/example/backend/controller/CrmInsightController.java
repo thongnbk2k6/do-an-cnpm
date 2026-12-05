@@ -3,6 +3,7 @@ package com.example.backend.controller;
 import com.example.backend.dto.crm.*;
 import com.example.backend.entity.LifecycleStage;
 import com.example.backend.entity.StaffPermission;
+import com.example.backend.service.CampaignService;
 import com.example.backend.service.CrmProfileService;
 import com.example.backend.service.ProductNoticeService;
 import com.example.backend.service.StaffAccess;
@@ -21,13 +22,15 @@ public class CrmInsightController {
     private final TrackingService tracking;
     private final CrmProfileService profiles;
     private final ProductNoticeService notices;
+    private final CampaignService campaigns;
 
     public CrmInsightController(StaffAccess access, TrackingService tracking, CrmProfileService profiles,
-                                ProductNoticeService notices) {
+                                ProductNoticeService notices, CampaignService campaigns) {
         this.access = access;
         this.tracking = tracking;
         this.profiles = profiles;
         this.notices = notices;
+        this.campaigns = campaigns;
     }
 
     /** Frontend hỏi để ẩn/hiện menu CRM; không ném 403. */
@@ -40,7 +43,7 @@ public class CrmInsightController {
     @GetMapping("/overview")
     public CrmOverviewResponse overview(@AuthenticationPrincipal UUID staffId) {
         access.require(staffId, StaffPermission.CRM_MARKETING);
-        return profiles.overview(notices.pendingCount());
+        return profiles.overview(notices.pendingCount(), campaigns.pendingCount());
     }
 
     /** Tracking tổng thể: sản phẩm được quan tâm nhiều nhất trong `days` ngày (1–365), tối đa `limit` dòng (1–100). */

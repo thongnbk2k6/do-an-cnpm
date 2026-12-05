@@ -5,12 +5,47 @@ import { Card, EmptyState } from "../../../components/ui/misc/misc";
 import { PageLoader } from "../../../components/ui/Spinner/Spinner";
 import { AdminPageHeader } from "../../../components/layout/AdminLayout/AdminLayout";
 import { formatDate, formatDateTime, formatVnd } from "../../../utils/format";
-import { EVENT_ICON, EVENT_LABEL, STAGE_BY_VALUE, formatScore } from "../crmConstants";
-import { useAssignStaff, useCrmCustomer, useCrmStaff } from "../hooks/useCrm";
+import { EMAIL_STATUS, EVENT_ICON, EVENT_LABEL, STAGE_BY_VALUE, formatScore } from "../crmConstants";
+import { useAssignStaff, useCrmCustomer, useCrmStaff, useCustomerEmails } from "../hooks/useCrm";
 import admin from "../../admin/components/admin.module.css";
 import styles from "./crm.module.css";
 
 const STRONG_EVENTS = ["ADD_TO_CART", "ADD_TO_BUILD", "WATCH"];
+const EMAIL_KIND = { RECOMMENDATION: "Gợi ý", PRODUCT_NOTICE: "Thông báo theo dõi" };
+
+/** Email gợi ý (GĐ5) + thông báo sản phẩm theo dõi (GĐ4) khách đã nhận. */
+function ReceivedEmails({ customerId }) {
+  const { data: emails = [], isLoading } = useCustomerEmails(customerId);
+  return (
+    <Card>
+      <div className={admin.cardHead}>
+        <h2 className="h3">Email marketing đã nhận</h2>
+        <span className="caption text-tertiary">Gợi ý: tối đa 1 email / 48 giờ, 2 email / tuần</span>
+      </div>
+      {isLoading ? null : emails.length === 0 ? (
+        <p className="body-sm text-tertiary">Khách chưa nhận email gợi ý hay thông báo nào.</p>
+      ) : (
+        <ul className={styles.timeline}>
+          {emails.map((e) => (
+            <li key={e.id} className={styles.event}>
+              <span className={styles.eventIcon}>
+                <Icon name={e.kind === "PRODUCT_NOTICE" ? "bell" : "mail"} size={16} />
+              </span>
+              <span>
+                <span className="caption text-tertiary">{EMAIL_KIND[e.kind] || e.kind} · </span>
+                {e.subject}{" "}
+                <Badge status={EMAIL_STATUS[e.status]?.badge} icon={false}>
+                  {EMAIL_STATUS[e.status]?.label || e.status}
+                </Badge>
+              </span>
+              <span className={`caption text-tertiary ${styles.nowrap}`}>{formatDateTime(e.sentAt || e.createdAt)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
 
 /** CRM – Hồ sơ 360° của một khách: thông tin, giai đoạn, phân công, bảng xếp hạng sở thích, dòng thời gian hành vi. */
 export default function CrmCustomerDetailPage() {
@@ -140,6 +175,8 @@ export default function CrmCustomerDetailPage() {
               </ul>
             )}
           </Card>
+
+          <ReceivedEmails customerId={c.customerId} />
         </div>
       </div>
     </>

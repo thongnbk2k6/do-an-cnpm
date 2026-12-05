@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { crmApi, noticeApi } from "../../../api/crmApi";
+import { campaignApi, crmApi, noticeApi } from "../../../api/crmApi";
 import { useToast } from "../../../components/ui/Toast/ToastContext";
 
 /** Có quyền CRM_MARKETING không (ẩn/hiện menu). Lỗi → coi như không có quyền. */
@@ -45,3 +45,19 @@ export const useNoticePreview = (id, message) =>
 export const useSendNotice = () =>
   useCrmMutation(({ id, message }) => noticeApi.send(id, message), "Đã gửi email cho toàn bộ người theo dõi");
 export const useDismissNotice = () => useCrmMutation(({ id, message }) => noticeApi.dismiss(id, message), "Đã bỏ qua đề xuất");
+
+// ---------------------------------------------------------------- chiến dịch email gợi ý
+export const useCampaigns = (status) =>
+  useQuery({ queryKey: ["crm", "campaigns", status || "ALL"], queryFn: () => campaignApi.list(status), placeholderData: keepPreviousData });
+
+export const useCampaign = (id) => useQuery({ queryKey: ["crm", "campaign", id], queryFn: () => campaignApi.detail(id), enabled: !!id });
+
+export const useCampaignPreview = (id, message) =>
+  useQuery({ queryKey: ["crm", "campaign-preview", id, message], queryFn: () => campaignApi.preview(id, message), enabled: !!id });
+
+export const useGenerateCampaigns = () => useCrmMutation(() => campaignApi.generate(), "Đã quét xong, danh sách chiến dịch đã cập nhật");
+export const useSendCampaign = () => useCrmMutation(({ id, message }) => campaignApi.send(id, message));
+export const useDismissCampaign = () => useCrmMutation(({ id, message }) => campaignApi.dismiss(id, message), "Đã bỏ qua chiến dịch");
+
+export const useCustomerEmails = (customerId) =>
+  useQuery({ queryKey: ["crm", "customer-emails", customerId], queryFn: () => campaignApi.customerEmails(customerId), enabled: !!customerId });

@@ -40,6 +40,9 @@ export default function CrmOverviewPage() {
             <Button variant="secondary" icon="bell" to="/admin/crm/notices">
               Thông báo sản phẩm
             </Button>
+            <Button variant="secondary" icon="mail" to="/admin/crm/campaigns">
+              Chiến dịch gợi ý
+            </Button>
             <Button icon="user" to="/admin/crm/customers">
               Danh sách khách
             </Button>
@@ -55,6 +58,16 @@ export default function CrmOverviewPage() {
               Có <strong>{overview.pendingNotices}</strong> đề xuất thông báo sản phẩm đang chờ gửi cho người theo dõi.
             </span>
             <Link to="/admin/crm/notices">Xem và gửi</Link>
+          </div>
+        )}
+
+        {overview.pendingCampaigns > 0 && (
+          <div className={styles.callout}>
+            <Icon name="mail" size={18} />
+            <span>
+              Có <strong>{overview.pendingCampaigns}</strong> chiến dịch email gợi ý đang chờ duyệt.
+            </span>
+            <Link to="/admin/crm/campaigns">Xem và gửi</Link>
           </div>
         )}
 

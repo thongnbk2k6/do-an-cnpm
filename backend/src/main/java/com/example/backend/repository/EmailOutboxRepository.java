@@ -4,6 +4,7 @@ import com.example.backend.entity.EmailOutbox;
 import com.example.backend.entity.EmailStatus;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,4 +29,8 @@ public interface EmailOutboxRepository extends JpaRepository<EmailOutbox, UUID> 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from EmailOutbox e where e.id = :id")
     Optional<EmailOutbox> findForUpdate(@Param("id") UUID id);
+
+    /** Hồ sơ 360°: email marketing / thông báo của một khách, mới nhất trước. */
+    List<EmailOutbox> findByCustomerIdAndKindInOrderByCreatedAtDesc(UUID customerId, Collection<String> kinds,
+                                                                    Pageable pageable);
 }

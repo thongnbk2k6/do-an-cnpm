@@ -20,3 +20,22 @@ export const EVENT_ICON = { VIEWED: "eye", ENGAGED: "eye", ADD_TO_CART: "cart", 
 
 /** "19.00" -> "19"; "8.10" -> "8,1" */
 export const formatScore = (n) => Number(n || 0).toLocaleString("vi-VN", { maximumFractionDigits: 1 });
+
+/** Chiến dịch email gợi ý (giai đoạn 5): trigger và lý do bị chặn (khớp backend). */
+export const CAMPAIGN_TRIGGER = {
+  PRICE_DROP_INTEREST: { label: "Sản phẩm quan tâm giảm giá", badge: "success", icon: "bolt" },
+  ABANDONED_CART: { label: "Giỏ hàng bỏ quên", badge: "warning", icon: "cart" },
+  ENGAGED_DIGEST: { label: "Gợi ý cho lead nóng", badge: "info", icon: "sparkle" },
+};
+export const SUPPRESS_REASON = {
+  NOT_OPTED_IN: "Chưa đồng ý nhận email",
+  FREQUENCY_CAP: "Đã nhận đủ email gợi ý (1 / 48 giờ, 2 / tuần)",
+  NO_PRODUCTS: "Sản phẩm đã mua / hết hàng / ngừng bán",
+  ALREADY_SENT: "Đã nhận email này rồi",
+};
+export const EMAIL_STATUS = {
+  PENDING: { label: "Đang chờ gửi", badge: "warning" },
+  SENT: { label: "Đã gửi", badge: "success" },
+  FAILED: { label: "Gửi lỗi", badge: "error" },
+  SUPPRESSED: { label: "Bị chặn", badge: "neutral" },
+};

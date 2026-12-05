@@ -46,6 +46,8 @@ const CrmCustomersPage = lazy(() => import("../features/crm/pages/CrmCustomersPa
 const CrmCustomerDetailPage = lazy(() => import("../features/crm/pages/CrmCustomerDetailPage"));
 const CrmNoticesPage = lazy(() => import("../features/crm/pages/CrmNoticesPage"));
 const WatchesPage = lazy(() => import("../features/crm/pages/WatchesPage"));
+const CrmCampaignsPage = lazy(() => import("../features/crm/pages/CrmCampaignsPage"));
+const UnsubscribePage = lazy(() => import("../features/crm/pages/UnsubscribePage"));
 const ComingSoonPage = lazy(() => import("../features/misc/ComingSoonPage"));
 const NotFoundPage = lazy(() => import("../features/misc/NotFoundPage"));
 const ForbiddenPage = lazy(() => import("../features/misc/ForbiddenPage"));
@@ -82,6 +84,7 @@ export default function AppRoutes() {
           <Route path="watches" element={<WatchesPage />} /> {/* CRM: sản phẩm theo dõi */}
         </Route>
 
+        <Route path="unsubscribe" element={<UnsubscribePage />} /> {/* CRM: hủy nhận email gợi ý từ link email */}
         <Route path="403" element={<ForbiddenPage />} />
         <Route path="*" element={<ComingSoonPage />} />
       </Route>
@@ -100,6 +103,7 @@ export default function AppRoutes() {
         <Route path="crm/customers" element={<CrmCustomersPage />} />
         <Route path="crm/customers/:customerId" element={<CrmCustomerDetailPage />} />
         <Route path="crm/notices" element={<CrmNoticesPage />} />
+        <Route path="crm/campaigns" element={<CrmCampaignsPage />} />
         <Route path="*" element={<ComingSoonPage admin />} />
       </Route>
 

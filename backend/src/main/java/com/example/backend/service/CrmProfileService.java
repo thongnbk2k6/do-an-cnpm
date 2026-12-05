@@ -120,13 +120,13 @@ public class CrmProfileService {
     // ---------------------------------------------------------------- màn hình CRM
 
     @Transactional(readOnly = true)
-    public CrmOverviewResponse overview(long pendingNotices) {
+    public CrmOverviewResponse overview(long pendingNotices, long pendingCampaigns) {
         Map<LifecycleStage, Long> counts = new EnumMap<>(LifecycleStage.class);
         for (LifecycleStage s : LifecycleStage.values()) counts.put(s, 0L);
         profiles.countByStage().forEach(c -> counts.put(c.getStage(), c.getTotal()));
         long total = counts.values().stream().mapToLong(Long::longValue).sum();
         return new CrmOverviewResponse(counts, total,
-                profiles.countByStageAndAssignedStaffIdIsNull(LifecycleStage.ENGAGED), pendingNotices);
+                profiles.countByStageAndAssignedStaffIdIsNull(LifecycleStage.ENGAGED), pendingNotices, pendingCampaigns);
     }
 
     @Transactional(readOnly = true)

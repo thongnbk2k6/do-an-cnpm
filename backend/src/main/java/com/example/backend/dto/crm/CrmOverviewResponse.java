@@ -8,4 +8,5 @@ public record CrmOverviewResponse(
         Map<LifecycleStage, Long> stageCounts,
         long totalCustomers,
         long unassignedHotLeads,
-        long pendingNotices) {}   // đề xuất thông báo sản phẩm đang chờ staff gửi
+        long pendingNotices,      // đề xuất thông báo sản phẩm đang chờ staff gửi
+        long pendingCampaigns) {} // chiến dịch email gợi ý đang chờ staff gửi

@@ -24,14 +24,34 @@ export const noticeApi = {
   /** status: PENDING_APPROVAL | SENT | DISMISSED | undefined (tất cả) */
   list: (status) => http.get("/admin/crm/notices", { params: { status } }),
   /** -> HTML email (chuỗi) */
-  preview: (id, message) => previewHtml(id, message),
+  preview: (id, message) => previewHtml(`/admin/crm/notices/${id}/preview`, message),
   send: (id, message) => http.post(`/admin/crm/notices/${id}/send`, { message }),
   dismiss: (id, message) => http.post(`/admin/crm/notices/${id}/dismiss`, { message }),
 };
 
+/** CrmCampaignController — chiến dịch email gợi ý (hệ thống gom khách, staff bấm gửi). */
+export const campaignApi = {
+  /** status: PENDING_APPROVAL | SENT | DISMISSED | undefined (tất cả) */
+  list: (status) => http.get("/admin/crm/campaigns", { params: { status } }),
+  /** Quét ngay (giống job 9h sáng) -> các chiến dịch đang chờ */
+  generate: () => http.post("/admin/crm/campaigns/generate"),
+  /** -> { campaign, recipients: [{ customerId, fullName, email, status, suppressReason, products, emailStatus }] } */
+  detail: (id) => http.get(`/admin/crm/campaigns/${id}`),
+  preview: (id, message) => previewHtml(`/admin/crm/campaigns/${id}/preview`, message),
+  send: (id, message) => http.post(`/admin/crm/campaigns/${id}/send`, { message }),
+  dismiss: (id, message) => http.post(`/admin/crm/campaigns/${id}/dismiss`, { message }),
+  /** Hồ sơ 360°: email gợi ý + thông báo sản phẩm khách đã nhận */
+  customerEmails: (customerId) => http.get(`/admin/crm/customers/${customerId}/emails`),
+};
+
+/** Hủy đăng ký 1 chạm từ link email: không cần đăng nhập, token có chữ ký nằm trên link. */
+export const unsubscribeApi = {
+  unsubscribe: (token) => http.post("/marketing/unsubscribe", undefined, { params: { token }, auth: false }),
+};
+
 /** preview trả text/html chứ không phải JSON nên gọi fetch trực tiếp (kèm token). */
-async function previewHtml(id, message) {
-  const res = await fetch(`${API_BASE}/admin/crm/notices/${id}/preview`, {
+async function previewHtml(path, message) {
+  const res = await fetch(`${API_BASE}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenStore.get()?.accessToken}` },
     body: JSON.stringify({ message }),
