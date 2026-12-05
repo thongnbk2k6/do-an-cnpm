@@ -41,6 +41,11 @@ const AdminOrdersPage = lazy(() => import("../features/admin/pages/OrdersPage/Or
 const AdminOrderDetailPage = lazy(() => import("../features/admin/pages/OrderDetailPage/OrderDetailPage"));
 const AdminUsersPage = lazy(() => import("../features/admin/pages/UsersPage/UsersPage"));
 const AdminAuditPage = lazy(() => import("../features/admin/pages/AuditPage/AuditPage"));
+const CrmOverviewPage = lazy(() => import("../features/crm/pages/CrmOverviewPage"));
+const CrmCustomersPage = lazy(() => import("../features/crm/pages/CrmCustomersPage"));
+const CrmCustomerDetailPage = lazy(() => import("../features/crm/pages/CrmCustomerDetailPage"));
+const CrmNoticesPage = lazy(() => import("../features/crm/pages/CrmNoticesPage"));
+const WatchesPage = lazy(() => import("../features/crm/pages/WatchesPage"));
 const ComingSoonPage = lazy(() => import("../features/misc/ComingSoonPage"));
 const NotFoundPage = lazy(() => import("../features/misc/NotFoundPage"));
 const ForbiddenPage = lazy(() => import("../features/misc/ForbiddenPage"));
@@ -74,6 +79,7 @@ export default function AppRoutes() {
           <Route path="orders" element={<OrderListPage />} /> {/* ORD-01 */}
           <Route path="orders/:orderId" element={<OrderDetailPage />} /> {/* ORD-02 */}
           <Route path="builds" element={<SavedBuildsPage />} /> {/* BLD-04 */}
+          <Route path="watches" element={<WatchesPage />} /> {/* CRM: sản phẩm theo dõi */}
         </Route>
 
         <Route path="403" element={<ForbiddenPage />} />
@@ -89,6 +95,11 @@ export default function AppRoutes() {
         <Route path="orders/:orderId" element={<AdminOrderDetailPage />} /> {/* ADM-08 */}
         <Route path="users" element={guard(<AdminUsersPage />, ["OWNER"])} />
         <Route path="audit" element={guard(<AdminAuditPage />, ["OWNER"])} />
+        {/* CRM: quyền CRM_MARKETING do backend kiểm tra; thiếu quyền thì trang hiện thông báo 403 */}
+        <Route path="crm" element={<CrmOverviewPage />} />
+        <Route path="crm/customers" element={<CrmCustomersPage />} />
+        <Route path="crm/customers/:customerId" element={<CrmCustomerDetailPage />} />
+        <Route path="crm/notices" element={<CrmNoticesPage />} />
         <Route path="*" element={<ComingSoonPage admin />} />
       </Route>
 

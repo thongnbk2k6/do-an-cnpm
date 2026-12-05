@@ -11,6 +11,7 @@ const NAV = [
   { to: "/account/security", label: "Bảo mật" },
   { to: "/account/orders", label: "Đơn hàng" },
   { to: "/account/builds", label: "Build đã lưu" },
+  { to: "/account/watches", label: "Sản phẩm theo dõi" },
 ];
 
 /** Khung trang tài khoản: Account Nav (Figma 19:98) bên trái + nội dung. */

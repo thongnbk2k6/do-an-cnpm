@@ -41,12 +41,17 @@ public class TrackingService {
     private final ProductRepository products;
     private final Duration dedupeWindow;
     private final Duration engagedAfter;
+    private final InterestService interests;
+    private final CrmProfileService profiles;
 
     public TrackingService(CrmEventRepository events, ProductRepository products,
+                           InterestService interests, CrmProfileService profiles,
                            @Value("${app.tracking.dedupe-window:PT30M}") Duration dedupeWindow,
                            @Value("${app.tracking.engaged-after:PT45S}") Duration engagedAfter) {
         this.events = events;
         this.products = products;
+        this.interests = interests;
+        this.profiles = profiles;
         this.dedupeWindow = dedupeWindow;
         this.engagedAfter = engagedAfter;
     }
@@ -95,16 +100,27 @@ public class TrackingService {
             return false;
         }
         events.save(new CrmEvent(anonymousId, customerId, productId, type, dwellSeconds, now));
+        if (customerId != null) {
+            // Khách đã đăng nhập: cộng điểm quan tâm + cập nhật hồ sơ CRM (có thể LEAD → ENGAGED ngay).
+            interests.addPoints(customerId, productId, type, now);
+            profiles.onActivity(customerId);
+        }
         return true;
     }
 
     // ---------------------------------------------------------------- gộp lịch sử
 
-    /** Gọi sau khi khách đăng nhập: gắn mọi event ẩn danh của trình duyệt này vào tài khoản. */
+    /**
+     * Gọi sau khi khách đăng nhập: cộng điểm các event ẩn danh của trình duyệt này,
+     * gắn chúng vào tài khoản, rồi cập nhật hồ sơ CRM. Thứ tự quan trọng: cộng điểm TRƯỚC khi gắn.
+     */
     @Transactional
     public int identify(String anonymousId, UUID customerId) {
         if (!isValidAnonymousId(anonymousId) || customerId == null) return 0;
-        return events.attachToCustomer(anonymousId, customerId);
+        interests.addFromAnonymous(anonymousId, customerId);
+        int attached = events.attachToCustomer(anonymousId, customerId);
+        if (attached > 0) profiles.onActivity(customerId);
+        return attached;
     }
 
     // ---------------------------------------------------------------- thống kê (màn hình CRM)

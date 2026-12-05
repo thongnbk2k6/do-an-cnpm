@@ -32,6 +32,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/tracking/config").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/tracking/events").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/tracking/identify").hasRole("CUSTOMER")
+                        // CRM: theo dõi sản phẩm + lựa chọn nhận email marketing
+                        .requestMatchers("/api/v1/watches", "/api/v1/watches/**", "/api/v1/me/marketing").hasRole("CUSTOMER")
                         .requestMatchers("/api/v1/admin/reports", "/api/v1/admin/reports/**", "/api/v1/admin/staff", "/api/v1/admin/staff/**").hasRole("OWNER")
                         .requestMatchers("/api/v1/admin/**").hasAnyRole("STAFF", "OWNER")
                         // Theo EERD chỉ Customer có Cart/Order/PCBuild: tài khoản Staff/Owner không mua hàng được.

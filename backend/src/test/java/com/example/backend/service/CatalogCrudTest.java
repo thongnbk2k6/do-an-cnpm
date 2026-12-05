@@ -50,7 +50,8 @@ class CatalogCrudTest {
         doThrow(new DataIntegrityViolationException("foreign key")).when(products).flush();
 
         var error = assertThrows(ResponseStatusException.class,
-                () -> new ProductService(products, mock(CategoryRepository.class), mock(SpecDefinitionRepository.class)).delete(id));
+                () -> new ProductService(products, mock(CategoryRepository.class), mock(SpecDefinitionRepository.class),
+                        mock(org.springframework.context.ApplicationEventPublisher.class)).delete(id));
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
     }

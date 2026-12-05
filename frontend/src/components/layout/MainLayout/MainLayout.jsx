@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Header from "../Header/Header";
 import Footer from "../Footer/Footer";
 import { PageLoader } from "../../ui/Spinner/Spinner";
+import ConsentBanner from "../../../features/crm/components/ConsentBanner";
 import styles from "./MainLayout.module.css";
 
 /** Layout trang khách hàng: Header + nội dung + Footer. */
@@ -21,6 +22,7 @@ export default function MainLayout() {
         </Suspense>
       </main>
       <Footer />
+      <ConsentBanner />
     </div>
   );
 }

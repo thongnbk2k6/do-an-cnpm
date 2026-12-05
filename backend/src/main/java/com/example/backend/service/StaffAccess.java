@@ -23,6 +23,14 @@ public class StaffAccess {
     /** Nhân viên đang thao tác; đọc sẵn trong transaction để controller không đụng quan hệ lazy. */
     public record StaffIdentity(UUID id, String fullName, String email) {}
 
+    /** Có quyền hay không, không ném lỗi (dùng để frontend ẩn/hiện menu). */
+    @Transactional(readOnly = true)
+    public boolean has(UUID staffId, String permission) {
+        return staffId != null && staffMembers.findById(staffId)
+                .map(s -> s.getPermissions().contains(permission))
+                .orElse(false);
+    }
+
     /** Trả về nhân viên nếu có quyền; không phải nhân viên hoặc thiếu quyền → 403. */
     @Transactional(readOnly = true)
     public StaffIdentity require(UUID staffId, String permission) {

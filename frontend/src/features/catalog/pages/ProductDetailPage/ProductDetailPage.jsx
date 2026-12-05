@@ -1,5 +1,11 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useAuth } from "../../../auth/AuthContext";
+import { useProductTracking } from "../../../crm/useProductTracking";
+import { trackingStore } from "../../../crm/trackingStore";
+import EngagePopup from "../../../crm/components/EngagePopup";
+import WatchButton from "../../../crm/components/WatchButton";
+import { useCanWatch, useMarketingPreference, useToggleWatch, useWatchStatus } from "../../../crm/hooks/useWatch";
 import Icon from "../../../../components/ui/Icon/Icon";
 import Button from "../../../../components/ui/Button/Button";
 import Badge from "../../../../components/ui/Badge/Badge";
@@ -56,6 +62,25 @@ export default function ProductDetailPage() {
   const specsRef = useRef(null);
   const descRef = useRef(null);
   const relatedRef = useRef(null);
+
+  // CRM: VIEWED khi mở trang, ENGAGED sau 45s xem thực → popup (tối đa 1 lần mỗi phiên):
+  //   chưa đăng nhập → mời đăng nhập; khách đã đăng nhập, chưa theo dõi → mời theo dõi + opt-in email.
+  const { isAuthenticated } = useAuth();
+  const canWatch = useCanWatch();
+  const { engaged } = useProductTracking(product?.id);
+  const { data: watchStatus } = useWatchStatus(product?.id);
+  const { data: marketing } = useMarketingPreference();
+  const toggleWatch = useToggleWatch();
+  const [engagePopup, setEngagePopup] = useState(null);   // null | "login" | "watch"
+  useEffect(() => {
+    if (!engaged || trackingStore.wasPopupShown()) return;
+    let mode = null;
+    if (!isAuthenticated) mode = "login";
+    else if (canWatch && watchStatus && !watchStatus.watching) mode = "watch";
+    if (!mode) return;
+    trackingStore.markPopupShown();
+    setEngagePopup(mode);
+  }, [engaged, isAuthenticated, canWatch, watchStatus]);
 
   const related = useMemo(() => {
     if (!product) return [];
@@ -152,9 +177,7 @@ export default function ProductDetailPage() {
             <div className={styles.oos}>
               <p className="body-sm">Sản phẩm tạm hết hàng. Bạn có thể xem các sản phẩm tương đương bên dưới.</p>
               <div className={styles.actions}>
-                <Button variant="secondary" icon="bell" onClick={() => toast.success("Sẽ báo cho bạn khi có hàng")}>
-                  Báo khi có hàng
-                </Button>
+                <WatchButton productId={product.id} outOfStock />
                 {isBuildCategory(product.category) && (
                   <Button variant="outline" icon="plus" onClick={() => addBuild.add(product)}>
                     Vẫn thêm vào build
@@ -173,6 +196,12 @@ export default function ProductDetailPage() {
               <Button className={styles.grow} onClick={() => cart.add(product.id, qty)} loading={cart.isPending}>
                 Thêm vào giỏ
               </Button>
+            </div>
+          )}
+          {!outOfStock && (
+            <div className={styles.actions}>
+              <WatchButton productId={product.id} />
+              <span className="caption text-tertiary">Nhận email khi giảm giá hoặc có cập nhật</span>
             </div>
           )}
 
@@ -256,6 +285,19 @@ export default function ProductDetailPage() {
         <SectionHeader title="Thường được build cùng" action="Xem tất cả" actionTo="/products" />
         <ProductGrid products={related} columns={4} />
       </section>
+
+      <EngagePopup
+        open={!!engagePopup}
+        mode={engagePopup}
+        onClose={() => setEngagePopup(null)}
+        productName={product.name}
+        redirectTo={`/products/${product.id}`}
+        showOptIn={!marketing?.marketingOptIn}
+        watching={toggleWatch.isPending}
+        onWatch={(optIn) =>
+          toggleWatch.mutate({ productId: product.id, watch: true, optIn }, { onSettled: () => setEngagePopup(null) })
+        }
+      />
     </div>
   );
 }

@@ -4,6 +4,8 @@ import Icon from "../../ui/Icon/Icon";
 import { PageLoader } from "../../ui/Spinner/Spinner";
 import { useAuth } from "../../../features/auth/AuthContext";
 import { ROLE_LABEL } from "../../../utils/constants";
+import { USE_MOCK } from "../../../api/httpClient";
+import { useCrmAccess } from "../../../features/crm/hooks/useCrm";
 import styles from "./AdminLayout.module.css";
 
 /** Item `ownerOnly` chỉ hiện với OWNER (theo mô tả component Admin Sidebar trên Figma). */
@@ -15,6 +17,7 @@ const NAV = [
   { to: "/admin/compatibility", label: "Quy tắc tương thích", icon: "link" },
   { to: "/admin/orders", label: "Đơn hàng", icon: "truck" },
   { to: "/admin/promotions", label: "Khuyến mãi", icon: "bolt" },
+  { to: "/admin/crm", label: "CRM khách hàng", icon: "heart", crm: true },
   { to: "/admin/users", label: "Người dùng & Vai trò", icon: "user", ownerOnly: true },
   { to: "/admin/audit", label: "Audit log", icon: "shield", ownerOnly: true },
 ];
@@ -22,6 +25,7 @@ const NAV = [
 /** Figma: Admin Sidebar (19:116) + vùng nội dung xám. */
 export default function AdminLayout() {
   const { user, isOwner, logout } = useAuth();
+  const { data: crmAccess } = useCrmAccess(!USE_MOCK);   // menu CRM chỉ hiện khi có quyền CRM_MARKETING
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const section = NAV.filter((n) => !n.end).find((n) => pathname.startsWith(n.to));
@@ -34,7 +38,7 @@ export default function AdminLayout() {
           <span>SMART PC Admin</span>
         </Link>
         <nav className={styles.nav}>
-          {NAV.filter((n) => !n.ownerOnly || isOwner).map((n) => (
+          {NAV.filter((n) => (!n.ownerOnly || isOwner) && (!n.crm || crmAccess?.crm)).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `${styles.item} ${isActive ? styles.active : ""}`}>
               <Icon name={n.icon} size={18} />
               {n.label}

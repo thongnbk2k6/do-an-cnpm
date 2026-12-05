@@ -10,10 +10,14 @@ import com.example.backend.repository.CategoryRepository;
 import com.example.backend.repository.ProductRepository;
 import com.example.backend.repository.SpecDefinitionRepository;
 import jakarta.persistence.criteria.Predicate;
+import com.example.backend.event.ProductChangedEvent;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -28,8 +32,11 @@ public class ProductService {
     private final ProductRepository products;
     private final CategoryRepository categories;
     private final SpecDefinitionRepository specDefinitions;
-    public ProductService(ProductRepository products, CategoryRepository categories, SpecDefinitionRepository specDefinitions) {
+    private final ApplicationEventPublisher events;
+    public ProductService(ProductRepository products, CategoryRepository categories, SpecDefinitionRepository specDefinitions,
+                          ApplicationEventPublisher events) {
         this.products = products; this.categories = categories; this.specDefinitions = specDefinitions;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -98,6 +105,10 @@ public class ProductService {
     public ProductResponse update(UUID id, UpdateProductRequest r) {
         Product p = products.findForUpdate(id).orElseThrow(ProductService::notFound);
         if (r.quantity() != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use inventory adjustments to change stock");
+        // Ảnh chụp trước khi sửa để CRM biết cái gì thay đổi (đề xuất thông báo cho người theo dõi).
+        long oldPrice = p.getPrice();
+        String oldName = p.getName(), oldDescription = p.getDescription();
+        Map<String, Object> oldSpecs = p.getSpecifications();
         if (r.name() != null) p.setName(r.name().trim());
         if (r.brand() != null) p.setBrand(r.brand().trim());
         if (r.description() != null) p.setDescription(r.description());
@@ -110,6 +121,14 @@ public class ProductService {
             p.setCategory(categories.findById(r.categoryId()).orElseThrow(ProductService::categoryNotFound));
         }
         if (specs != null) applySpecifications(p, specs);
+
+        List<String> infoChanges = new ArrayList<>();
+        if (!Objects.equals(oldName, p.getName())) infoChanges.add("Đổi tên sản phẩm");
+        if (!Objects.equals(oldDescription, p.getDescription())) infoChanges.add("Cập nhật mô tả");
+        if (!Objects.equals(oldSpecs, p.getSpecifications())) infoChanges.add("Cập nhật thông số kỹ thuật");
+        if (oldPrice != p.getPrice() || !infoChanges.isEmpty()) {
+            events.publishEvent(ProductChangedEvent.price(p.getId(), oldPrice, p.getPrice(), infoChanges));
+        }
         return ProductResponse.from(p);
     }
 
