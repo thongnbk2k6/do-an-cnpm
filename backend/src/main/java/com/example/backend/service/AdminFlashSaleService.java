@@ -29,15 +29,17 @@ public class AdminFlashSaleService {
     private final StaffRepository staff;
     private final AuditLogRepository audit;
     private final Clock clock;
+    private final FlashSaleCache cache;
 
     public AdminFlashSaleService(FlashSaleRepository sales, FlashSaleItemRepository items, ProductRepository products,
-                                 StaffRepository staff, AuditLogRepository audit, Clock clock) {
+                                 StaffRepository staff, AuditLogRepository audit, Clock clock, FlashSaleCache cache) {
         this.sales = sales;
         this.items = items;
         this.products = products;
         this.staff = staff;
         this.audit = audit;
         this.clock = clock;
+        this.cache = cache;
     }
 
     @Transactional(readOnly = true)
@@ -150,6 +152,7 @@ public class AdminFlashSaleService {
             throw ex;
         }
         record(actor, s, "PUBLISHED");
+        cache.invalidateAfterCommit();
         return detail(s);
     }
 
@@ -159,6 +162,7 @@ public class AdminFlashSaleService {
         if (!s.isLive(now)) throw conflict("Chỉ có thể kết thúc sớm chiến dịch đang diễn ra.");
         s.endAt(now);
         record(actor, s, "ENDED");
+        cache.invalidateAfterCommit();
         return detail(s);
     }
 
@@ -169,6 +173,7 @@ public class AdminFlashSaleService {
         if (phase != Phase.DRAFT && phase != Phase.SCHEDULED) throw conflict("Chỉ có thể hủy bản nháp hoặc chiến dịch sắp diễn ra.");
         s.setStatus(FlashSaleStatus.CANCELLED, now);
         record(actor, s, "CANCELLED");
+        cache.invalidateAfterCommit();
         return detail(s);
     }
 

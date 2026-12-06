@@ -4,6 +4,8 @@ import com.example.backend.dto.cart.CartResponse;
 import com.example.backend.entity.Combo;
 import com.example.backend.entity.ComboItem;
 import com.example.backend.entity.Product;
+import com.example.backend.dto.product.FlashSaleInfo;
+import java.time.Instant;
 import com.example.backend.repository.ComboItemRepository;
 import com.example.backend.repository.ComboRepository;
 import java.util.Comparator;
@@ -20,13 +22,15 @@ public class ComboService {
     private final ComboItemRepository comboItems;
     private final CompatibilityService compatibilityService;
     private final CartService cartService;
+    private final PricingService pricing;
 
     public ComboService(ComboRepository combos, ComboItemRepository comboItems,
-                        CompatibilityService compatibilityService, CartService cartService) {
+                        CompatibilityService compatibilityService, CartService cartService, PricingService pricing) {
         this.combos = combos;
         this.comboItems = comboItems;
         this.compatibilityService = compatibilityService;
         this.cartService = cartService;
+        this.pricing = pricing;
     }
 
     @Transactional(readOnly = true)
@@ -73,16 +77,19 @@ public class ComboService {
     }
 
     private ComboResponse toResponse(Combo combo, List<ComboItem> items) {
-        List<ComboItemResponse> itemResponses = items.stream().map(item -> {
-            Product product = item.getProduct();
-            return new ComboItemResponse(product.getId(), product.getCategory().getCode(), product.getName(),
-                    product.getPrice(), item.getQuantity(), product.isActive(), product.getQuantity());
-        }).toList();
+        var quotes = pricing.quote(items.stream()
+                .map(item -> new PricingService.Line(item.getProduct(), item.getQuantity())).toList(), null, Instant.now());
+        List<ComboItemResponse> itemResponses = new java.util.ArrayList<>();
         long total = 0;
         try {
-            for (ComboItem item : items) {
-                long subtotal = Math.multiplyExact(item.getProduct().getPrice(), (long) item.getQuantity());
-                total = Math.addExact(total, subtotal);
+            for (int index = 0; index < items.size(); index++) {
+                ComboItem item = items.get(index);
+                Product product = item.getProduct();
+                var quote = quotes.get(index);
+                itemResponses.add(new ComboItemResponse(product.getId(), product.getCategory().getCode(),
+                        product.getName(), quote.unitPrice(), item.getQuantity(), product.isActive(),
+                        product.getQuantity(), product.getPrice(), quote.flashSale()));
+                total = Math.addExact(total, Math.multiplyExact(quote.unitPrice(), (long) item.getQuantity()));
             }
         } catch (ArithmeticException exception) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Combo total is too large");
@@ -94,7 +101,7 @@ public class ComboService {
     }
 
     public record ComboItemResponse(UUID productId, String category, String name, long price,
-                                    int quantity, boolean active, int availableQuantity) {}
+                                    int quantity, boolean active, int availableQuantity, long originalPrice, FlashSaleInfo flashSale) {}
     public record ComboResponse(UUID comboId, String name, String description, String useCase, long total,
                                 boolean available, List<ComboItemResponse> items) {}
 }

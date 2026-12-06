@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** Flash sale phía khách: chiến dịch đang diễn ra. Quản lý chiến dịch (admin) thêm ở giai đoạn sau. */
 @Service
@@ -25,16 +26,27 @@ public class FlashSaleService {
     private final FlashSaleItemRepository items;
     private final PricingService pricing;
     private final Clock clock;
+    private final FlashSaleCache cache;
 
-    public FlashSaleService(FlashSaleRepository sales, FlashSaleItemRepository items, PricingService pricing, Clock clock) {
-        this.sales = sales; this.items = items; this.pricing = pricing; this.clock = clock;
+    public FlashSaleService(FlashSaleRepository sales, FlashSaleItemRepository items, PricingService pricing, Clock clock,
+                            FlashSaleCache cache) {
+        this.sales = sales; this.items = items; this.pricing = pricing; this.clock = clock; this.cache = cache;
     }
 
     /** Chiến dịch đang diễn ra, hoặc rỗng nếu không có. Sản phẩm còn suất xếp trước, hết suất xếp sau. */
     @Transactional(readOnly = true)
     public Optional<CurrentFlashSaleResponse> current() {
         Instant now = clock.instant();
-        return sales.findLive(now).map(sale -> toResponse(sale, now));
+        // Không đưa dữ liệu chưa commit của transaction ghi vào cache dùng chung.
+        if (!TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            return sales.findLive(now).map(sale -> toResponse(sale, now));
+        }
+        var cached = cache.get(now);
+        if (cached.isPresent()) return cached;
+        String version = cache.version();
+        var result = sales.findLive(now).map(sale -> toResponse(sale, now));
+        result.ifPresent(sale -> cache.put(version, sale));
+        return result;
     }
 
     private CurrentFlashSaleResponse toResponse(FlashSale sale, Instant now) {

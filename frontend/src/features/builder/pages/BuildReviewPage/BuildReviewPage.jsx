@@ -1,3 +1,5 @@
+import Price from "../../../flashsale/components/Price";
+import { displayPrice } from "../../../flashsale/pricing";
 import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Icon from "../../../../components/ui/Icon/Icon";
@@ -149,7 +151,7 @@ export default function BuildReviewPage() {
                       <Badge status="success">Còn {s.product.availableQuantity}</Badge>
                     ))}
                 </span>
-                <span className={styles.right}>{s.product ? formatVnd(s.product.price) : ""}</span>
+                <span className={styles.right}>{s.product ? <>{s.product.quantity > 1 && <span>{s.product.quantity} ? </span>}<Price product={s.product} /></> : ""}</span>
               </div>
             ))}
           </div>
@@ -161,7 +163,7 @@ export default function BuildReviewPage() {
               </h2>
               <div className={styles.suggestions}>
                 {suggestions.map((p) => {
-                  const diff = p.price - (issue.product?.price || 0);
+                  const diff = displayPrice(p).price - (displayPrice(issue.product).price || 0);
                   return (
                     <Card key={p.id} padding="md" className={styles.suggestion}>
                       <div className={styles.part}>
@@ -172,7 +174,7 @@ export default function BuildReviewPage() {
                         </span>
                       </div>
                       <p className="body-sm">
-                        {formatVnd(p.price)}{" "}
+                        <Price product={p} />{" "}
                         <span className="text-tertiary">
                           ({diff >= 0 ? "+" : "−"} {formatVnd(Math.abs(diff))})
                         </span>

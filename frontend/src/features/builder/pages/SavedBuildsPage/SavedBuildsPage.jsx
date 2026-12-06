@@ -145,6 +145,8 @@ export default function SavedBuildsPage() {
               </div>
               <div className={styles.cardFoot}>
                 <strong className={styles.total}>{formatVnd(b.total)}</strong>
+                {b.items.some(i => i.flashSale && !i.flashSale.reason) &&
+                  <del className="caption text-tertiary">{formatVnd(b.items.reduce((sum, i) => sum + (i.originalPrice ?? i.price) * i.quantity, 0))}</del>}
                 <Button
                   variant="ghost"
                   disabled={!b.items.length}

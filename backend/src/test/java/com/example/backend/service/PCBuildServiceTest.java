@@ -19,7 +19,8 @@ class PCBuildServiceTest {
         PCBuildRepository builds = mock(PCBuildRepository.class);
         BuildItemRepository items = mock(BuildItemRepository.class);
         PCBuildService service = new PCBuildService(builds, items, mock(CustomerRepository.class),
-                mock(ProductRepository.class), mock(CompatibilityService.class), mock(CartService.class));
+                mock(ProductRepository.class), mock(CompatibilityService.class), mock(CartService.class),
+                new PricingService(mock(com.example.backend.repository.FlashSaleItemRepository.class)));
         UUID userId = UUID.randomUUID();
         UUID buildId = UUID.randomUUID();
         when(builds.findByIdAndCustomerId(buildId, userId)).thenReturn(Optional.empty());

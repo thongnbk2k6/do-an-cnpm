@@ -43,7 +43,7 @@ class OrderServiceTest {
                 mock(StaffRepository.class), mock(PaymentRepository.class), mock(OrderStatusHistoryRepository.class),
                 products, orders, orderItems, entityManager, new InventoryService(orderItems),
                 Clock.fixed(now, ZoneOffset.UTC), mock(SepayProperties.class), mock(SepayCheckoutSigner.class), mock(ShipmentRepository.class),
-                new PricingService(mock(com.example.backend.repository.FlashSaleItemRepository.class)));
+                new PricingService(mock(com.example.backend.repository.FlashSaleItemRepository.class)), mock(FlashSaleGate.class));
         UUID userId = UUID.randomUUID(), cartId = UUID.randomUUID(), productId = UUID.randomUUID();
         Cart cart = mock(Cart.class);
         CartItem item = mock(CartItem.class);

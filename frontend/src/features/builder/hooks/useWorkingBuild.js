@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { buildApi } from "../../../api/buildApi";
 import { useAuth } from "../../auth/AuthContext";
 import { useAllProducts } from "../../catalog/hooks/useCatalog";
+import { displayPrice } from "../../flashsale/pricing";
 import { BUILD_SLOTS, CATEGORY_META } from "../../../utils/constants";
 import { estimateWattage, incompatibilityReason } from "../compatibility";
 import { buildKey, currentBuildStore, useBuild, useBuildActions } from "./useBuilder";
@@ -91,7 +92,8 @@ export function useWorkingBuild(openBuildId) {
     const map = {};
     if (isAuthenticated && server.data) {
       server.data.items.forEach((i) => {
-        map[i.category] = byId[i.productId] || { id: i.productId, name: i.name, price: i.price, category: i.category, specifications: {}, availableQuantity: i.availableQuantity, active: i.active };
+        map[i.category] = { ...(byId[i.productId] || { id: i.productId, name: i.name, category: i.category, specifications: {}, availableQuantity: i.availableQuantity, active: i.active }),
+          price: i.originalPrice ?? i.price, flashSale: i.flashSale, quantity: i.quantity };
       });
     } else if (!isAuthenticated) {
       Object.entries(draft.items).forEach(([cat, id]) => byId[id] && (map[cat] = byId[id]));
@@ -119,7 +121,7 @@ export function useWorkingBuild(openBuildId) {
 
   const name = isAuthenticated ? server.data?.name || draft.name : draft.name;
   const targetBudget = (isAuthenticated ? server.data?.targetBudget : draft.targetBudget) ?? null;
-  const total = Object.values(selected).reduce((s, p) => s + (p.price || 0), 0);
+  const total = isAuthenticated && server.data ? server.data.total : Object.values(selected).reduce((s, p) => s + (displayPrice(p).price || 0), 0);
   const errors = slots.filter((s) => s.state === "error");
   const warnings = slots.filter((s) => s.state === "warning");
   const missingRequired = slots.filter((s) => s.state === "empty" && s.meta.required);

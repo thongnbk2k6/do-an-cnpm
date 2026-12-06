@@ -10,8 +10,10 @@ import jakarta.validation.constraints.NotNull;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -65,4 +67,9 @@ public class OrderController {
     }
     
     public record RetryPaymentRequest(@NotNull UUID previousPaymentId) {}
+
+    @ExceptionHandler(ResponseStatusException.class)
+    ProblemDetail orderError(ResponseStatusException ex) {
+        return ex.getBody();
+    }
 }

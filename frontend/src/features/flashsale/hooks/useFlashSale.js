@@ -24,7 +24,7 @@ export function useCurrentFlashSale() {
 export function useRefreshPricesWhenSaleEnds() {
   const qc = useQueryClient();
   return useCallback(() => {
-    ["flash-sale", "products", "product", "cart"].forEach((key) => qc.invalidateQueries({ queryKey: [key] }));
+    ["flash-sale", "products", "product", "cart", "build", "builds", "combos"].forEach((key) => qc.invalidateQueries({ queryKey: [key] }));
   }, [qc]);
 }
 

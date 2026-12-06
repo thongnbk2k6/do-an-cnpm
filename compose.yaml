@@ -29,6 +29,7 @@ x-backend-env: &backend-env
   UNSUBSCRIBE_SECRET: ${UNSUBSCRIBE_SECRET:-}
   # Mỗi bản tối đa 10 kết nối DB (3 bản x 10 = 30 < 100 của Postgres).
   DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+  REDIS_HOST: redis
   # Mặc định các bản KHÔNG chạy job @Scheduled; riêng backend1 bật (xem bên dưới).
   APP_JOBS_ENABLED: "false"
 
@@ -51,6 +52,16 @@ x-backend: &backend
   restart: unless-stopped
 
 services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
   database:
     image: postgres:17
     environment:

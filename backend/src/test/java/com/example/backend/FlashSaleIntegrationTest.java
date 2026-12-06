@@ -12,6 +12,8 @@ import com.example.backend.dto.product.FlashSaleInfo;
 import com.example.backend.entity.*;
 import com.example.backend.service.CartService;
 import com.example.backend.service.OrderService;
+import com.example.backend.service.ComboService;
+import com.example.backend.service.PCBuildService;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -43,6 +45,8 @@ class FlashSaleIntegrationTest {
     @Autowired EntityManager entityManager;
     @Autowired CartService carts;
     @Autowired OrderService orders;
+    @Autowired ComboService combos;
+    @Autowired PCBuildService builds;
     @Autowired JdbcTemplate jdbc;
     @Autowired MockMvc mvc;
 
@@ -85,6 +89,47 @@ class FlashSaleIntegrationTest {
     private UUID flashItemOf(UUID orderId) {
         entityManager.flush();
         return jdbc.queryForObject("select flash_sale_item_id from order_items where order_id = ?", UUID.class, orderId);
+    }
+
+    @Test
+    void comboAndBuildPricesFollowSaleQuantityAndExpiry() {
+        UUID customer = newCustomer();
+        var combo = new Combo("Thử giá", null, "GAMING");
+        entityManager.persist(combo);
+        var comboItem = new ComboItem(combo, product, 1);
+        entityManager.persist(comboItem);
+        var build = new PCBuild(entityManager.find(Customer.class, customer), "Thử giá", null);
+        entityManager.persist(build);
+        var buildItem = new BuildItem(build, product, 1);
+        entityManager.persist(buildItem);
+        entityManager.flush();
+
+        assertEquals(SALE_PRICE, combos.get(combo.getId()).total());
+        assertEquals(SALE_PRICE, builds.get(customer, build.getId()).total());
+        assertEquals(PRICE, builds.get(customer, build.getId()).items().getFirst().originalPrice());
+
+        // Giới hạn mỗi khách là 1, nên dòng số lượng 2 dùng giá thường.
+        comboItem.setQuantity(2);
+        buildItem.setQuantity(2);
+        entityManager.flush();
+        assertEquals(2 * PRICE, combos.get(combo.getId()).total());
+        assertEquals(2 * PRICE, builds.get(customer, build.getId()).total());
+
+        jdbc.update("update flash_sales set ends_at = now() - interval '1 second' where id = ?", sale.getId());
+        entityManager.clear();
+        assertEquals(2 * PRICE, combos.get(combo.getId()).total());
+        assertNull(combos.get(combo.getId()).items().getFirst().flashSale());
+    }
+
+    @Test
+    void purchaseAndCancellationCreateTransactionalOutboxEvents() {
+        UUID orderId = buy(newCustomer(), SALE_PRICE);
+        entityManager.flush();
+        assertEquals(1, jdbc.queryForObject("select count(*) from flash_sale_outbox where order_id = ?",
+                Integer.class, orderId));
+        jdbc.update("update customer_orders set status = 'CANCELLED' where id = ?", orderId);
+        assertEquals(2, jdbc.queryForObject("select count(*) from flash_sale_outbox where order_id = ?",
+                Integer.class, orderId));
     }
 
     @Test

@@ -1,8 +1,9 @@
+import Price from "../../../flashsale/components/Price";
 import { Link } from "react-router-dom";
 import Icon from "../../../../components/ui/Icon/Icon";
 import Button from "../../../../components/ui/Button/Button";
 import { ProductImage } from "../../../../components/ui/misc/misc";
-import { formatVnd, specSummary } from "../../../../utils/format";
+import { specSummary } from "../../../../utils/format";
 import styles from "./BuilderSlot.module.css";
 
 const STATE_ICON = { selected: "check", empty: "circle", error: "x", warning: "alert" };
@@ -33,7 +34,7 @@ export default function BuilderSlot({ slot, onChoose, onRemove, readOnly = false
               </Link>
               <p className={styles.specs}>{specSummary(product)}</p>
             </div>
-            <p className={styles.price}>{formatVnd(product.price)}</p>
+            <p className={styles.price}>{product.quantity > 1 && <span>{product.quantity} ? </span>}<Price product={product} /></p>
             {!readOnly && (
               <>
                 <Button variant="secondary" onClick={onChoose}>

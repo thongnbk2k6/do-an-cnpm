@@ -31,6 +31,8 @@
 
 ## 2. Trạng thái hiện tại (branch `feat/flash-sale`, tách từ `main` sau PR #4)
 
+**Cập nhật ngày 06/12/2026.** P1–P3 đã commit. P4–P6 đang ở cây làm việc. P5 đã hoàn thành theo xác nhận của người dùng. P6 đã đạt tiêu chí kiểm thử tải và đang chờ duyệt. Sau khi duyệt P6, có thể chọn làm P7 (CRM, tùy chọn) hoặc chuyển thẳng sang P8 (CI/CD).
+
 ### P1 – Lõi backend: **ĐÃ COMMIT** (`98526d4`)
 - `backend/db/init/018_flash_sales.sql`: bảng `flash_sales` (name, starts_at, ends_at, status DRAFT|PUBLISHED|CANCELLED, badge_text, banner_title, banner_subtitle, banner_image_url, theme_color `#RRGGBB`, created_by, created_at, updated_at), `flash_sale_items` (flash_sale_id, product_id, sale_price, quota, per_customer_limit; UNIQUE(flash_sale_id, product_id); limit ≤ quota), cột `order_items.flash_sale_item_id`, quyền OWNER, seed chiến dịch demo `30000000-0000-0000-0000-000000000001` (30 ngày, 5 sản phẩm).
 - Entity: `FlashSale` (có `isLive(now)`, `setSchedule`, `setAppearance`, `setStatus`, `endAt`), `FlashSaleItem` (`update(...)`), `FlashSaleStatus`; `OrderItem` thêm `flashSaleItem` + constructor có `unitPrice`.
@@ -41,15 +43,13 @@
 - DTO: `dto/product/FlashSaleInfo` (flashSaleId, itemId, campaignName, badgeText, salePrice, originalPrice, discountPercent, quota, sold, remaining, perCustomerLimit, endsAt, reason), `dto/flashsale/CurrentFlashSaleResponse`.
 - Test: `service/PricingServiceTest` (unit), `FlashSaleIntegrationTest` (Postgres thật, `@Transactional` rollback; `@BeforeEach` tạm hủy chiến dịch PUBLISHED khác để tránh vi phạm ràng buộc chồng giờ).
 
-### P2 – Giao diện cửa hàng: **ĐÃ CODE, CHƯA COMMIT** (đang nằm trong working tree)
+### P2 – Giao diện cửa hàng: **ĐÃ COMMIT** (`76c5a62`)
 - `frontend/src/api/flashSaleApi.js`, `frontend/src/features/flashsale/` (`hooks/useFlashSale.js`: `useCurrentFlashSale`, `useCountdown`, `useRefreshPricesWhenSaleEnds`, `splitDuration`; `pricing.js`: `displayPrice`, `soldPercent`, `saleThemeStyle`; `components/FlashSale.jsx` + `.module.css`: `Countdown`, `FlashSaleStrip`, `FlashSaleBanner`, `SoldBar`, `SaleBox`, `SaleTag`).
 - `FlashSaleStrip` gắn trong `MainLayout` và đặt biến CSS `--sale-accent` lên `<html>` khi có chiến dịch (gỡ khi hết).
 - Sửa: `HomePage` (banner + khung `#flash-sale` dữ liệu thật, bỏ countdown giả), `ProductCard`, `ProductRow`, `ProductDetailPage`, `CartPage` (+ CSS module tương ứng), `api/mocks/mockServer.js` (route trả null).
-- Đã kiểm: `CI=true npm run build` sạch, 32/32 test frontend pass, container frontend đã build lại. **Chưa xem giao diện bằng trình duyệt** → việc đầu tiên: người dùng xem http://localhost:3000, sửa theo góp ý, rồi commit P2.
+- Đã kiểm: `CI=true npm run build` sạch, 32/32 test frontend pass, container frontend đã build lại. **Chưa xem giao diện bằng trình duyệt**.
 
-## 3. Việc còn lại
-
-### P3 – Trang admin setup flash sale (~0,5–1 ngày)
+### P3 – Trang admin setup flash sale: **ĐÃ COMMIT** (`a04de89`)
 
 **Backend** – `controller/AdminFlashSaleController` tại `/api/v1/admin/flash-sales` (SecurityConfig đã chặn `/api/v1/admin/**` cho STAFF/OWNER; mỗi endpoint gọi `access.require(staffId, StaffPermission.FLASH_SALE_MANAGE)`, xem mẫu `CrmCampaignController`). Mở rộng `FlashSaleService` hoặc tạo `AdminFlashSaleService`:
 
@@ -75,22 +75,31 @@ Test: integration test cho tạo → publish → trùng giờ 409 → end → kh
 - **Xem chiến dịch đã công bố (chỉ đọc)**: tổng đã bán/doanh thu/số đơn; bảng từng sản phẩm (sold, đang giữ, doanh thu); nút Kết thúc sớm / Hủy có xác nhận.
 Sau khi publish/end/cancel: invalidate `["flash-sale"]`, `["products"]`.
 
-### P4 – Giá sale ở Combo, PC Builder, email CRM (~0,5 ngày)
+### P4 – Giá sale ở Combo, PC Builder, email CRM: **ĐÃ CODE, CHƯA COMMIT**
 - `ComboService.toResponse` và `PCBuildService.toResponse`: dùng `PricingService.flashSales(...)` (hiển thị, không gắn khách) để mỗi item có giá hiển thị = sale nếu đang áp, thêm `originalPrice`, `flashSale`; `total` theo giá đó. Thêm `PricingService` vào constructor → **sửa các test tạo service trực tiếp** (`ComboServiceTest`, `PCBuildServiceTest`; dùng `new PricingService(mock(FlashSaleItemRepository.class))`). Giỏ hàng/checkout đã đúng sẵn.
 - Frontend builder/combo: hiển thị giá sale + gạch giá gốc (dùng `displayPrice` hoặc trường mới), các file: `features/builder/...` (BuilderSlot, ComponentSelector, BuildReviewPage, SavedBuildsPage), `features/prebuilt/...`.
 - Email CRM (`CampaignService` dòng ~334, ~406: dùng `p.getPrice()`): dùng giá hiệu lực tại thời điểm tạo email; nếu đang sale thêm dòng "Flash sale đến HH:mm dd/MM". Kiểm tra template trong `resources/templates`. Không để flash sale kích hoạt trigger "giảm giá" (`ProductChangedEvent` chỉ bắn khi sửa `products.price` – giữ nguyên).
 - AI Builder **không đổi**.
 
-### P5 – Redis 
-- Compose: service `redis:7-alpine` (`--save "" --appendonly no`, healthcheck `redis-cli ping`), backend `depends_on` healthy, env `REDIS_HOST=redis`. `pom.xml`: `spring-boot-starter-data-redis`; properties `spring.data.redis.host=${REDIS_HOST:localhost}`, timeout ~200ms.
-- **Cache** (`FlashSaleCache`): `flash:current` (chiến dịch + sản phẩm) và `flash:prices` (productId → itemId, salePrice, limit), TTL 10s, **xóa ngay** khi publish/end/cancel. Khi đọc vẫn so `now` với `endsAt`.
-- **Cổng chặn** (`FlashSaleGate` + `resources/redis/flash_reserve.lua`, `flash_release.lua`): một script nguyên tử cho cả đơn: với mỗi dòng sale kiểm `remaining ≥ q` và `buyers[customer] + q ≤ limit`; đạt hết mới `DECRBY`/`HINCRBY`. Gọi trong `OrderService.place` **trước** khi khóa DB; thất bại → 409 ngay; Redis lỗi → bỏ qua cổng (DB vẫn kiểm). Trả suất qua `TransactionSynchronization.afterCompletion` khi rollback; khi `decideCancellation` duyệt hủy; khi `SepayExpiryJob` hủy đơn (sau commit).
-- **Job đồng bộ 30s** (`FlashSaleSyncJob`, chạy ở backend có job): `remaining = quota − sumUsed`, dựng lại `buyers` từ DB; nạp sẵn lúc publish/bắt đầu.
-- Mọi lệnh Redis bọc try/catch + log warn; web không được sập vì Redis. Test: cổng đúng/sai, rollback trả suất, Redis tắt vẫn checkout đúng.
+### P5 – Redis và transactional outbox (đã hoàn thành, chưa commit)
 
-### P6 – k6 cho flash sale 
-- Script seed riêng tạo N tài khoản khách test (không đụng dữ liệu demo), `loadtest/flash-sale.js`: 500 VU cùng mua 1 sản phẩm quota 20 (login → thêm giỏ → checkout COD với `confirmedTotal` = giá sale).
-- Đo 2 lần (tắt/bật Redis): **số đơn thành công phải đúng 20**, p95 request bị từ chối, CPU Postgres (`docker stats`). Ghi kết quả vào `loadtest/README.md` như phần đo trước.
+- Redis chạy bằng Compose. Cache chiến dịch có TTL 10 giây và version, được xóa sau commit khi công bố, kết thúc hoặc hủy.
+- Script 019 tạo `flash_sale_outbox` và trigger ghi sự kiện trong transaction khi tạo dòng đơn sale hoặc thay đổi trạng thái đơn có dòng sale. Worker xử lý theo lô, tăng version và xóa cache. Redis lỗi khiến worker rollback và thử lại, việc xóa cache có thể chạy lặp.
+- `FlashSaleGate` chạy trước khóa sản phẩm. Lua giữ nguyên tử các dòng sale cho checkout đang xử lý, với lease 60 giây. Sau transaction, Lua xóa lease theo mã và chạy lặp an toàn. Lease hết hạn được dọn khi có lượt giữ mới.
+- Redis chỉ giữ checkout đang xử lý. PostgreSQL cung cấp số suất còn lại và số đã mua cho từng lượt giữ. Khi Redis báo thiếu, chưa sẵn sàng hoặc lỗi, checkout vẫn dùng PostgreSQL quyết định. Cơ chế này chưa từ chối sớm và chưa chứng minh giảm tải PostgreSQL.
+- Outbox hiện xóa cache, không lưu số suất đã bán hoặc số lượng từng khách trong Redis. Nếu cần Redis từ chối sớm, phải thiết kế snapshot có version và giao thức phục hồi riêng, sau đó kiểm thử dưới tải.
+- Kiểm tra script 019 hai lần trên database thử và áp vào database đang chạy. Test phải bao gồm lease hết hạn, rollback, hủy đơn, SePay hết hạn, Redis gián đoạn và checkout đồng thời.
+
+### P6 – k6 cho flash sale (đã kiểm thử, chờ duyệt, chưa commit)
+
+- `loadtest/measure-flash-sale.py` chạy `loadtest/flash-sale.js` với seed và stack Compose riêng cho từng lượt. 500 khách chuẩn bị giỏ trước khi cùng checkout COD; quota 20.
+- Đã đối chiếu PostgreSQL: mỗi lượt có 20 đơn giá sale của 20 khách và 480 checkout nhận `409 PRICE_OR_STOCK_CHANGED`. p95 nhóm 409 là 4,762 s khi tắt Redis và 5,786 s khi bật. CPU PostgreSQL trung bình lần lượt 29,5% và 34,2%. Lệnh chạy lại và kết quả chi tiết ở [loadtest/README.md](../loadtest/README.md#flash-sale--500-khách-tranh-20-suất).
+
+- Ở lượt tắt Redis, cả ba backend dùng `FLASH_SALE_REDIS_ENABLED=false` để bỏ bước giữ suất, cache chiến dịch và worker outbox. Lượt bật dùng cấu hình P5 mặc định. API đặt đơn trả lý do xung đột trong trường `detail` để k6 kiểm tra được mã lỗi.
+- Mỗi cấu hình được đo một lượt. Cả hai lượt đều giữ đúng quota. Trong lần đo này, p95 và CPU PostgreSQL trung bình đều cao hơn khi bật Redis.
+- Kiểm tra sau P6 ngày 06/12/2026 đạt 119/119 test backend với PostgreSQL và Redis thật. Frontend build thành công. Lượt test frontend đầu có một test lỗi, lượt chạy lại đạt 36/36.
+
+## 3. Việc còn lại
 
 ### P7 – (tùy chọn) trigger CRM `FLASH_SALE`
 Khi publish: tạo `marketing_campaigns` chờ duyệt cho khách đang theo dõi/quan tâm sản phẩm trong chiến dịch. Cần script SQL sửa `CHECK trigger_type` (thêm `'FLASH_SALE'`) và ràng buộc `product_id`. Dùng lại luồng `CampaignService` (giới hạn tần suất, hủy đăng ký). Chỉ làm nếu còn thời gian.
@@ -109,13 +118,13 @@ docker compose up -d --build --wait
 docker compose exec -T database psql -U smartpc -d smart_pc_builder -v ON_ERROR_STOP=1 < backend/db/init/0NN_xxx.sql
 
 # Test backend (test integration cần DB đang chạy + biến môi trường)
-cd backend
+(cd backend && \
 DB_PASSWORD=smartpc_local_password \
 JWT_SECRET=bG9jYWwtZGV2ZWxvcG1lbnQtc2VjcmV0LWNoYW5nZS1tZS0zMi1ieXRlcy1taW5pbXVt \
-./mvnw -B test          # hiện 108 test pass sau P1
+./mvnw -B test)
 
 # Frontend
-cd frontend && CI=true npm run build && CI=true npm test -- --watchAll=false   # 32 test pass
+(cd frontend && CI=true npm run build && CI=true npm test -- --watchAll=false)
 
 # Build lại sau khi sửa
 docker compose up -d --build --wait backend1 backend2 backend3   # backend

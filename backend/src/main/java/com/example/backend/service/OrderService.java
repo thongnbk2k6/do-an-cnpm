@@ -36,15 +36,17 @@ public class OrderService {
     private final SepayCheckoutSigner signer;
     private final ShipmentRepository shipments;
     private final PricingService pricing;
+    private final FlashSaleGate flashSaleGate;
 
     public OrderService(CartService cartService, CartItemRepository cartItems, CustomerRepository customers,
                         StaffRepository staff, PaymentRepository payments, OrderStatusHistoryRepository history,
                         ProductRepository products, CustomerOrderRepository orders, OrderItemRepository orderItems,
                         EntityManager entityManager, InventoryService inventory, Clock clock,
                         SepayProperties sepayProperties, SepayCheckoutSigner signer, ShipmentRepository shipments,
-                        PricingService pricing) {
+                        PricingService pricing, FlashSaleGate flashSaleGate) {
         this.shipments = shipments;
         this.pricing = pricing;
+        this.flashSaleGate = flashSaleGate;
         this.cartService = cartService;
         this.cartItems = cartItems;
         this.customers = customers;
@@ -94,6 +96,8 @@ public class OrderService {
         List<CartItem> entries = cartItems.findByCartId(cart.getId()).stream()
                 .sorted(Comparator.comparing(i -> i.getProduct().getId())).toList();
         if (entries.isEmpty()) throw CartService.conflict("Cart is empty");
+        flashSaleGate.tryReserve(userId, entries.stream()
+                .map(entry -> new PricingService.Line(entry.getProduct(), entry.getQuantity())).toList(), clock.instant());
         var lockedProducts = new ArrayList<Product>(entries.size());
         for (CartItem entry : entries) {
             Product product = products.findForUpdate(entry.getProduct().getId())
