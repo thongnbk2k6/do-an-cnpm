@@ -1,3 +1,55 @@
+# Kiến trúc: trình duyệt -> frontend (Nginx: file tĩnh + load balancer round robin) -> backend1/2/3 -> database
+# Backend không mở port ra ngoài: mọi request API phải đi qua Nginx ở http://localhost:3000.
+
+# Cấu hình chung cho mọi bản backend (YAML anchor). Cả 3 bản dùng chung image, chung DB, chung JWT_SECRET.
+x-backend-env: &backend-env
+  DB_URL: jdbc:postgresql://database:5432/smart_pc_builder
+  DB_USERNAME: smartpc
+  DB_PASSWORD: ${DB_PASSWORD:-smartpc_local_password}
+  JWT_SECRET: ${JWT_SECRET:-bG9jYWwtZGV2ZWxvcG1lbnQtc2VjcmV0LWNoYW5nZS1tZS0zMi1ieXRlcy1taW5pbXVt}
+  # AI Builder: đặt trong file .env ở thư mục gốc (không commit). Không có key thì AI luôn fallback sang Guided Form.
+  LLM_PROVIDER: ${LLM_PROVIDER:-none}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  # Đổi model không cần build lại: đặt GEMINI_MODEL trong .env (mặc định gemini-3.1-flash-lite).
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+  SEPAY_ENABLED: ${SEPAY_ENABLED:-false}
+  SEPAY_MERCHANT_ID: ${SEPAY_MERCHANT_ID:-}
+  SEPAY_MERCHANT_SECRET: ${SEPAY_MERCHANT_SECRET:-}
+  SEPAY_IPN_SECRET: ${SEPAY_IPN_SECRET:-}
+  SEPAY_RETURN_BASE_URL: ${SEPAY_RETURN_BASE_URL:-}
+  SEPAY_RESERVATION_TTL: ${SEPAY_RESERVATION_TTL:-PT15M}
+  MAIL_HOST: ${MAIL_HOST:-mailpit}
+  MAIL_PORT: ${MAIL_PORT:-1025}
+  MAIL_USERNAME: ${MAIL_USERNAME:-}
+  MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+  MAIL_FROM: ${MAIL_FROM:-no-reply@smartpc.local}
+  APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:3000}
+  # CRM: link hủy đăng ký email gợi ý. Backend không còn mở port 8080, nên link phải đi qua Nginx (cổng 3000).
+  APP_API_URL: ${APP_API_URL:-http://localhost:3000}
+  UNSUBSCRIBE_SECRET: ${UNSUBSCRIBE_SECRET:-}
+  # Mỗi bản tối đa 10 kết nối DB (3 bản x 10 = 30 < 100 của Postgres).
+  DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+  # Mặc định các bản KHÔNG chạy job @Scheduled; riêng backend1 bật (xem bên dưới).
+  APP_JOBS_ENABLED: "false"
+
+x-backend: &backend
+  build: ./backend
+  image: smartpc-backend
+  environment: *backend-env
+  depends_on:
+    database:
+      condition: service_healthy
+    mailpit:
+      condition: service_started
+  # Docker gọi health endpoint trong container; Nginx chỉ khởi động khi cả 3 bản healthy.
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+    start_period: 60s
+  restart: unless-stopped
+
 services:
   database:
     image: postgres:17
@@ -16,47 +68,33 @@ services:
       timeout: 5s
       retries: 20
 
-  backend:
-    build: ./backend
+  # Chỉ backend1 chạy job (gửi email, hết hạn SePay, tự hoàn tất đơn, CRM, marketing) để không chạy trùng.
+  backend1:
+    <<: *backend
     environment:
-      DB_URL: jdbc:postgresql://database:5432/smart_pc_builder
-      DB_USERNAME: smartpc
-      DB_PASSWORD: ${DB_PASSWORD:-smartpc_local_password}
-      JWT_SECRET: ${JWT_SECRET:-bG9jYWwtZGV2ZWxvcG1lbnQtc2VjcmV0LWNoYW5nZS1tZS0zMi1ieXRlcy1taW5pbXVt}
-      # AI Builder: đặt trong file .env ở thư mục gốc (không commit). Không có key thì AI luôn fallback sang Guided Form.
-      LLM_PROVIDER: ${LLM_PROVIDER:-none}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      # Đổi model không cần build lại: đặt GEMINI_MODEL trong .env (mặc định gemini-3.1-flash-lite).
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
-      SEPAY_ENABLED: ${SEPAY_ENABLED:-false}
-      SEPAY_MERCHANT_ID: ${SEPAY_MERCHANT_ID:-}
-      SEPAY_MERCHANT_SECRET: ${SEPAY_MERCHANT_SECRET:-}
-      SEPAY_IPN_SECRET: ${SEPAY_IPN_SECRET:-}
-      SEPAY_RETURN_BASE_URL: ${SEPAY_RETURN_BASE_URL:-}
-      SEPAY_RESERVATION_TTL: ${SEPAY_RESERVATION_TTL:-PT15M}
-      MAIL_HOST: ${MAIL_HOST:-mailpit}
-      MAIL_PORT: ${MAIL_PORT:-1025}
-      MAIL_USERNAME: ${MAIL_USERNAME:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      MAIL_FROM: ${MAIL_FROM:-no-reply@smartpc.local}
-      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:3000}
-      # CRM: link hủy đăng ký email gợi ý. Không đặt UNSUBSCRIBE_SECRET thì backend dùng JWT_SECRET.
-      APP_API_URL: ${APP_API_URL:-http://localhost:8080}
-      UNSUBSCRIBE_SECRET: ${UNSUBSCRIBE_SECRET:-}
-    ports:
-      - "127.0.0.1:8080:8080"
-    depends_on:
-      database:
-        condition: service_healthy
-      mailpit:
-        condition: service_started
+      <<: *backend-env
+      APP_JOBS_ENABLED: "true"
 
+  backend2:
+    <<: *backend
+
+  backend3:
+    <<: *backend
+
+  # Nginx: phục vụ React và chia request /api/ cho backend1/2/3 (cấu hình ở frontend/nginx.conf).
   frontend:
     build: ./frontend
     ports:
       - "3000:80"
     depends_on:
-      - backend
+      backend1:
+        condition: service_healthy
+      backend2:
+        condition: service_healthy
+      backend3:
+        condition: service_healthy
+    restart: unless-stopped
+
   mailpit:
     image: axllent/mailpit
     ports:

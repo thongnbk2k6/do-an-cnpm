@@ -9,12 +9,12 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Mở http://localhost:3000. Frontend dùng API thật qua nginx tại `/api/`, backend kết nối PostgreSQL qua mạng Docker. Backend cũng có tại http://localhost:8080; PostgreSQL chỉ mở trên localhost cổng 5432. Lần đầu khởi tạo, các file trong `backend/db/init` tạo schema và dữ liệu demo.
+Mở http://localhost:3000. Nginx phục vụ frontend và chia các request `/api/` cho 3 bản backend (xem mục [Load balancing](#load-balancing-nginx)); backend kết nối PostgreSQL qua mạng Docker. Backend **không** mở port ra máy (không còn http://localhost:8080): mọi API phải đi qua Nginx. PostgreSQL chỉ mở trên localhost cổng 5432. Lần đầu khởi tạo, các file trong `backend/db/init` tạo schema và dữ liệu demo.
 
 Tài khoản demo: `customer@smartpc.vn / Customer@123` và `admin@smartpc.vn / Admin@123`. Mật khẩu database và JWT mặc định chỉ dành cho máy phát triển; có thể đặt `DB_PASSWORD` và `JWT_SECRET` qua biến môi trường trước khi chạy. `JWT_SECRET` phải là chuỗi Base64 giải mã ra ít nhất 32 byte.
 
 ```sh
-docker compose logs -f backend
+docker compose logs -f backend1 backend2 backend3
 docker compose down
 ```
 
@@ -34,11 +34,48 @@ Get-Content backend/db/init/012_crm_permissions.sql -Raw | docker compose exec -
 docker compose exec -T database psql -U smartpc -d smart_pc_builder -v ON_ERROR_STOP=1 < backend/db/init/012_crm_permissions.sql
 ```
 
-Sau đó build lại backend: `docker compose up --build -d backend`. Backend dùng `ddl-auto=validate`, nên nếu quên áp script thì backend báo lỗi thiếu bảng/cột khi khởi động.
+Sau đó build lại backend: `docker compose up --build -d backend1 backend2 backend3`. Backend dùng `ddl-auto=validate`, nên nếu quên áp script thì backend báo lỗi thiếu bảng/cột khi khởi động.
 
 Muốn làm lại từ đầu (**xóa toàn bộ dữ liệu**, seed lại): `docker compose down -v` rồi `docker compose up --build -d`.
 
 **Quy ước khi thêm script mới:** đặt tên `NNN_mo_ta.sql` với số tiếp theo (không sửa file đã merge vào `main`); viết sao cho chạy lại không lỗi (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `ON CONFLICT DO NOTHING`), vì có người sẽ áp tay vào database cũ.
+
+## Load balancing (Nginx)
+
+```
+Trình duyệt ──► Nginx :3000 (container frontend)
+                  ├─ /, /static/  → file React đã build
+                  └─ /api/        → upstream backend_pool (round robin)
+                                      ├─► backend1:8080  (chạy job @Scheduled)
+                                      ├─► backend2:8080
+                                      └─► backend3:8080
+                                              └─► PostgreSQL (dùng chung)
+```
+
+- **Cấu hình:** `upstream backend_pool` trong [`frontend/nginx.conf`](frontend/nginx.conf); 3 service `backend1`–`backend3` trong [`compose.yaml`](compose.yaml) dùng chung image, chung database và chung `JWT_SECRET`, nên request vào bản nào cũng cho cùng kết quả (backend không giữ session).
+- **Failover:** một bản lỗi 3 lần thì Nginx bỏ qua nó 30 giây; lỗi kết nối được thử lại ở bản khác. POST/PATCH (đặt hàng, thanh toán) không bị thử lại, nên không sinh đơn trùng. Nginx tra lại IP qua DNS của Docker, nên bản khởi động lại tự được dùng lại.
+- **Job `@Scheduled`:** chỉ `backend1` chạy (`APP_JOBS_ENABLED=true`), tránh gửi email trùng; `backend2`/`backend3` chỉ phục vụ request. Nếu `backend1` dừng thì job tạm ngưng, request vẫn chạy bình thường.
+- **Health check:** Docker gọi `/actuator/health` của từng bản; Nginx chỉ khởi động khi cả 3 healthy. Endpoint này không đi qua Nginx.
+- **Kết nối DB:** mỗi bản tối đa 10 kết nối (`DB_POOL_SIZE`), 3 bản = 30, dưới giới hạn 100 của PostgreSQL.
+- **Thêm/bớt bản:** thêm service `backend4` vào `compose.yaml` và dòng `server backend4:8080 ...;` vào `upstream`, rồi `docker compose up --build -d`.
+
+Demo (bash):
+
+```sh
+# Header X-Upstream cho biết bản backend nào xử lý: IP luân phiên qua 3 bản
+for i in $(seq 1 6); do curl -s -o /dev/null -D - "http://localhost:3000/api/v1/products?size=1" | grep -i x-upstream; done
+
+# Tắt một bản: web vẫn chạy, request dồn sang 2 bản còn lại
+docker compose stop backend2
+docker compose start backend2      # bật lại, sau khi healthy tự nhận request trở lại
+
+# Log Nginx ghi upstream=<IP:port> time=<giây> cho mỗi request API
+docker compose logs -f frontend
+```
+
+**Phát triển frontend:** `npm start` proxy `/api` sang `localhost:8080`, nên khi dev frontend hãy chạy backend từ IDE (cần `database` và `mailpit`: `docker compose up -d database mailpit`).
+
+**Giới hạn:** cả 3 bản chạy trên cùng một máy nên dùng chung CPU/RAM; phần demo được là cơ chế chia tải và failover. Muốn tăng sức chịu tải thật cần đặt các bản trên nhiều máy, và các tầng khác (cache, database, hàng đợi) là hướng mở rộng.
 
 ## CRM và email
 
@@ -47,6 +84,6 @@ Phân hệ CRM (tracking hành vi xem sản phẩm, điểm quan tâm, theo dõi
 - **Mailpit** chạy cùng `docker compose`: mọi email của hệ thống được giữ lại ở http://localhost:8025, không gửi ra ngoài. Backend chạy từ IDE thì gửi qua SMTP `localhost:1025`.
 - **Database cũ:** CRM cần các script `012` → `017` trong `backend/db/init`; áp theo thứ tự như hướng dẫn ở trên.
 - **Quyền:** tài khoản OWNER có sẵn quyền `CRM_MARKETING`; nhân viên STAFF cần được cấp trong bảng `staff_permissions`.
-- **Biến môi trường** (đều có mặc định cho máy phát triển, xem `.env.example`): `APP_PUBLIC_URL` (địa chỉ frontend trong link email), `APP_API_URL` (địa chỉ backend cho nút hủy đăng ký của Gmail / Yahoo), `UNSUBSCRIBE_SECRET` (khoá ký link hủy đăng ký; không đặt thì dùng `JWT_SECRET`), `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`. Mật khẩu SMTP thật chỉ để trong `.env`, không commit.
+- **Biến môi trường** (đều có mặc định cho máy phát triển, xem `.env.example`): `APP_PUBLIC_URL` (địa chỉ frontend trong link email), `APP_API_URL` (địa chỉ API cho nút hủy đăng ký của Gmail / Yahoo; mặc định `http://localhost:3000`, đi qua Nginx), `UNSUBSCRIBE_SECRET` (khoá ký link hủy đăng ký; không đặt thì dùng `JWT_SECRET`), `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`. Mật khẩu SMTP thật chỉ để trong `.env`, không commit.
 
 Một số màn hình vẫn chưa có API backend: xem mục “Những gì backend chưa có” trong `frontend/README.md`.
