@@ -1,0 +1,150 @@
+/* Màu chủ đạo của chiến dịch: --sale-accent (đặt từ themeColor), mặc định là màu thương hiệu. */
+
+/* Đồng hồ đếm ngược */
+.countdown { display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
+.unit { display: inline-flex; align-items: center; }
+.unit b {
+  background: var(--color-text-primary);
+  color: var(--color-text-inverse);
+  border-radius: var(--radius-sm);
+  padding: 1px 6px;
+  font-weight: 700;
+}
+.unit i { font-style: normal; padding: 0 2px; font-weight: 700; }
+.days { margin-right: 6px; font-weight: 700; }
+
+/* Thanh trên cùng trang */
+.strip {
+  background: var(--sale-accent, var(--color-action-primary));
+  color: #fff;
+  font-size: 13px;
+  line-height: 20px;
+}
+.stripInner {
+  max-width: var(--container-width);
+  margin: 0 auto;
+  padding: 6px var(--spacing-md);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  white-space: nowrap;
+}
+.stripText { overflow: hidden; text-overflow: ellipsis; }
+.stripSep { opacity: 0.7; }
+.stripCountdown .unit b { background: rgba(0, 0, 0, 0.35); padding: 0 5px; }
+.stripLink { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-weight: 600; color: #fff; }
+.stripLink:hover { text-decoration: underline; }
+@media (max-width: 720px) { .stripText, .stripSep { display: none; } }
+
+/* Banner chiến dịch ở trang chủ */
+.banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 160px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(120deg, var(--sale-accent, var(--color-action-primary)) 0%,
+    color-mix(in srgb, var(--sale-accent, var(--color-action-primary)) 70%, #000) 100%);
+  color: #fff;
+  padding: var(--spacing-lg) var(--spacing-xl);
+}
+.bannerImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; }
+.bannerBody { position: relative; display: flex; flex-direction: column; gap: var(--spacing-xs); max-width: 720px; }
+.bannerBadge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-full);
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.bannerTitle { font-size: 30px; line-height: 38px; font-weight: 800; font-style: italic; }
+.bannerSubtitle { font-size: 15px; line-height: 22px; opacity: 0.92; }
+.bannerFoot { display: flex; align-items: center; gap: var(--spacing-sm); flex-wrap: wrap; margin-top: var(--spacing-xs); font-weight: 600; }
+.bannerCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #fff;
+  color: var(--sale-accent, var(--color-action-primary));
+  border-radius: var(--radius-sm);
+  padding: 6px 14px;
+  font-weight: 700;
+}
+.banner:hover .bannerCta { filter: brightness(0.95); }
+@media (max-width: 720px) {
+  .banner { padding: var(--spacing-md); }
+  .bannerTitle { font-size: 22px; line-height: 30px; }
+}
+
+/* Thanh "Đã bán x/y" */
+.soldBar {
+  position: relative;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--sale-accent, var(--color-action-primary)) 18%, #fff);
+  overflow: hidden;
+}
+.soldFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, #ffb300, var(--sale-accent, var(--color-action-primary)));
+}
+.soldText {
+  position: relative;
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.45);
+}
+.soldBarCompact { height: 14px; }
+.soldBarCompact .soldText { font-size: 10px; line-height: 14px; }
+
+/* Nhãn trên ảnh sản phẩm */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--sale-accent, var(--color-action-primary));
+  color: #fff;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}
+
+/* Khung flash sale ở trang chi tiết */
+.box {
+  border: 1px solid var(--sale-accent, var(--color-action-primary));
+  background: color-mix(in srgb, var(--sale-accent, var(--color-action-primary)) 6%, #fff);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+.boxHead { display: flex; align-items: center; gap: var(--spacing-sm); flex-wrap: wrap; }
+.boxBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--sale-accent, var(--color-action-primary));
+  color: #fff;
+  border-radius: var(--radius-sm);
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.boxEnds { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.boxNote { font-size: 13px; line-height: 18px; color: var(--color-text-secondary); }

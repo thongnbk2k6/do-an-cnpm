@@ -31,3 +31,8 @@
   .layout { grid-template-columns: 1fr; }
   .item { flex-wrap: wrap; }
 }
+
+/* Flash sale */
+.flashLine { display: flex; align-items: center; gap: var(--spacing-xs); flex-wrap: wrap; margin: 2px 0; }
+.flashOld { font-size: 13px; color: var(--color-text-tertiary); text-decoration: line-through; }
+.flashPrice { color: var(--sale-accent, var(--color-action-primary)); }

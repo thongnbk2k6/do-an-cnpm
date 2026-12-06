@@ -93,3 +93,8 @@
 }
 @media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Flash sale: màu theo chiến dịch (--sale-accent đặt trên <html> khi có chiến dịch) */
+.saleTag { position: absolute; top: var(--spacing-xs); left: var(--spacing-xs); }
+.salePrice { color: var(--sale-accent, var(--color-action-primary)); font-size: 17px; font-weight: 700; }
+.saleDiscount { background: var(--sale-accent, var(--color-action-primary)); border-color: var(--sale-accent, var(--color-action-primary)); color: #fff; font-weight: 600; }

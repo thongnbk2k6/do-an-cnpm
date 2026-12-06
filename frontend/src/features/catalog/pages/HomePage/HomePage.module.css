@@ -89,7 +89,8 @@ a.banner:hover { filter: brightness(0.95); }
 
 /* Flash sale */
 .flash {
-  background: var(--color-action-primary);
+  background: var(--sale-accent, var(--color-action-primary));
+  scroll-margin-top: 96px;
   border-radius: var(--radius-md);
   padding: var(--spacing-md);
   color: var(--color-text-inverse);
@@ -104,7 +105,8 @@ a.banner:hover { filter: brightness(0.95); }
   padding: 2px 6px;
   margin-right: 4px;
 }
-.flashMore { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-weight: 500; }
+.flashEnds { font-weight: 600; }
+.flashName { margin-left: auto; font-weight: 600; opacity: 0.9; }
 
 .block {
   background: var(--color-bg-page);
