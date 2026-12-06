@@ -41,6 +41,7 @@ const AdminOrdersPage = lazy(() => import("../features/admin/pages/OrdersPage/Or
 const AdminOrderDetailPage = lazy(() => import("../features/admin/pages/OrderDetailPage/OrderDetailPage"));
 const AdminUsersPage = lazy(() => import("../features/admin/pages/UsersPage/UsersPage"));
 const AdminAuditPage = lazy(() => import("../features/admin/pages/AuditPage/AuditPage"));
+const AdminFlashSalesPage = lazy(() => import("../features/flashsale/admin/AdminFlashSalesPage"));
 const CrmOverviewPage = lazy(() => import("../features/crm/pages/CrmOverviewPage"));
 const CrmCustomersPage = lazy(() => import("../features/crm/pages/CrmCustomersPage"));
 const CrmCustomerDetailPage = lazy(() => import("../features/crm/pages/CrmCustomerDetailPage"));
@@ -94,6 +95,9 @@ export default function AppRoutes() {
         <Route path="products" element={<AdminProductsPage />} />
         <Route path="categories" element={<AdminCategoriesPage />} />
         <Route path="inventory" element={<AdminInventoryPage />} />
+        <Route path="flash-sales" element={<AdminFlashSalesPage list />} />
+        <Route path="flash-sales/new" element={<AdminFlashSalesPage />} />
+        <Route path="flash-sales/:id" element={<AdminFlashSalesPage />} />
         <Route path="orders" element={<AdminOrdersPage />} /> {/* ADM-07 */}
         <Route path="orders/:orderId" element={<AdminOrderDetailPage />} /> {/* ADM-08 */}
         <Route path="users" element={guard(<AdminUsersPage />, ["OWNER"])} />

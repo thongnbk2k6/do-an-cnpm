@@ -1,0 +1,27 @@
+.editor, .card { min-width: 0; margin: 0; display: grid; gap: var(--spacing-md); }
+.editor { border: 0; padding: 0; gap: var(--spacing-lg); }
+.card, .sticky { padding: var(--spacing-lg); background: var(--color-bg-page); border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); }
+.card h2 { font-size: 18px; }
+.card h3 { font-size: 15px; }
+.heading, .tools, .actions, .tabs { display: flex; gap: var(--spacing-sm); align-items: center; flex-wrap: wrap; }
+.heading { justify-content: space-between; }
+.actions { margin-inline-start: auto; }
+.tools { align-items: end; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--spacing-md); }
+.field { display: grid; gap: 5px; min-width: 0; font-size: 14px; font-weight: 500; }
+.input, .number { padding: 8px 10px; border-radius: var(--radius-md); border: 1px solid var(--color-border-default); background: var(--color-bg-page); color: inherit; }
+.number { width: 95px; }
+.swatch { border: 2px solid white; box-shadow: 0 0 0 1px var(--color-border-default); width: 27px; height: 27px; border-radius: 50%; margin-bottom: 5px; }
+.preview { display: grid; overflow: hidden; gap: 8px; }
+.choice { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--color-border-default); }
+.choice span:last-child { margin-left: auto; white-space: nowrap; }
+.choice small, .card td small, .name + small, .name:only-child { display: block; }
+.name { font-weight: 600; color: var(--color-action-primary); }
+.name:hover { text-decoration: underline; }
+.progress { display: block; width: 100%; max-width: 120px; height: 7px; accent-color: var(--color-action-primary); }
+.tabs button { padding: 6px 12px; border-radius: var(--radius-md); border: 1px solid var(--color-border-default); background: var(--color-bg-page); color: inherit; }
+.tabs button[aria-pressed=true] { background: var(--color-action-primary); color: var(--color-text-on-action); }
+.sticky { position: sticky; bottom: 0; z-index: 2; }
+.error { color: var(--color-status-error); }
+.warn { color: #825400; background: #fff5d9; padding: 4px 8px; border-radius: 4px; }
+.sticky p { margin-bottom: 8px; }

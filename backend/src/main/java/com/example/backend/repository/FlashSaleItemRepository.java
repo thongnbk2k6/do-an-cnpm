@@ -11,6 +11,43 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface FlashSaleItemRepository extends JpaRepository<FlashSaleItem, UUID> {
+    interface CampaignSize {
+        UUID getId();
+        long getProductCount();
+        long getQuota();
+    }
+
+    @Query("""
+            select i.flashSale.id as id, count(i) as productCount, sum(i.quota) as quota
+            from FlashSaleItem i where i.flashSale.id in :saleIds group by i.flashSale.id
+            """)
+    List<CampaignSize> sizes(Collection<UUID> saleIds);
+
+    interface SalesTotals {
+        UUID getId();
+        long getSold();
+        long getHeld();
+        long getRevenue();
+        long getOrderCount();
+    }
+
+    // sold gồm cả suất đang giữ như PricingService; doanh thu là giá trị dòng đơn chưa hủy/hoàn tiền.
+    String TOTALS = """
+            sum(case when o.status <> :pending or o.reservedUntil > :now then l.quantity else 0 end) as sold,
+            sum(case when o.status = :pending and o.reservedUntil > :now then l.quantity else 0 end) as held,
+            sum(l.unitPrice * l.quantity) as revenue, count(distinct o.id) as orderCount
+            from OrderItem l join l.order o join l.flashSaleItem i
+            where i.flashSale.id in :saleIds and o.status not in :released
+            """;
+
+    @Query("select i.flashSale.id as id, " + TOTALS + " group by i.flashSale.id")
+    List<SalesTotals> campaignTotals(Collection<UUID> saleIds, OrderStatus pending, Instant now,
+                                     Collection<OrderStatus> released);
+
+    @Query("select i.id as id, " + TOTALS + " group by i.id")
+    List<SalesTotals> itemTotals(Collection<UUID> saleIds, OrderStatus pending, Instant now,
+                                 Collection<OrderStatus> released);
+
     /** Suất sale đang hiệu lực của các sản phẩm (chiến dịch đã công bố và đang trong giờ). */
     @Query("""
             select i from FlashSaleItem i join fetch i.flashSale s

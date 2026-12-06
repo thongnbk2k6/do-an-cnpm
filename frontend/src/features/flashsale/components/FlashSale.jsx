@@ -38,6 +38,10 @@ export function FlashSaleStrip() {
     return () => root.style.removeProperty("--sale-accent");
   }, [color]);
   if (!sale) return null;
+  return <FlashSaleStripView sale={sale} />;
+}
+
+export function FlashSaleStripView({ sale }) {
   return (
     <div className={styles.strip} style={saleThemeStyle(sale)}>
       <div className={styles.stripInner}>
@@ -61,6 +65,7 @@ export function FlashSaleBanner({ sale }) {
     <a href="#flash-sale" className={styles.banner} style={saleThemeStyle(sale)}>
       {sale.bannerImageUrl && (
         <img
+          key={sale.bannerImageUrl}
           src={sale.bannerImageUrl}
           alt=""
           className={styles.bannerImg}

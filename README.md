@@ -48,6 +48,8 @@ Chiến dịch flash sale đặt giá sale (kèm số suất, giới hạn mỗi
 - **Không bán vượt suất:** checkout khóa dòng sản phẩm và khách hàng rồi mới đếm suất. Số suất đã bán được tính từ `order_items` (bỏ đơn đã hủy và đơn SePay quá hạn), nên đơn hủy tự trả suất.
 - **Mỗi lúc chỉ 1 chiến dịch đã công bố** (ràng buộc `flash_sales_no_overlap` trong DB).
 - API công khai: `GET /api/v1/flash-sales/current` (204 nếu không có chiến dịch nào đang diễn ra).
+- Quản trị tại `/admin/flash-sales` với quyền `FLASH_SALE_MANAGE`. Tạo nháp, chọn sản phẩm, đặt giá và lịch theo giờ Việt Nam, xem trước banner rồi công bố. Chiến dịch đã lên lịch có thể hủy; chiến dịch đang chạy có thể kết thúc sớm. Hai lịch có thể nối tiếp nhau tại cùng một thời điểm.
+- Báo cáo theo chiến dịch và từng sản phẩm. “Suất đã dùng” gồm cả đơn SePay đang giữ suất còn hạn. Doanh thu và số đơn tính theo dòng hàng có giá sale lúc đặt, bỏ đơn đã hủy hoặc hoàn tiền.
 - **Database cũ:** áp `backend/db/init/018_flash_sales.sql` theo hướng dẫn ở trên; script tạo sẵn một chiến dịch demo 30 ngày.
 
 ## Load balancing (Nginx)
