@@ -1,0 +1,35 @@
+# Dùng cùng compose.yaml. Reverse proxy HTTPS trên VPS chuyển tiếp tới 127.0.0.1:3000.
+x-backend: &backend
+  image: ${IMAGE_PREFIX:?}/backend:${IMAGE_TAG:?}
+  build: !reset null
+  environment:
+    DB_PASSWORD: ${DB_PASSWORD:?Thiếu DB_PASSWORD trong .env}
+    JWT_SECRET: ${JWT_SECRET:?Thiếu JWT_SECRET trong .env}
+
+services:
+  backend1: *backend
+  backend2: *backend
+  backend3: *backend
+  frontend:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?}/frontend:${IMAGE_TAG:?}
+    ports: !override ["127.0.0.1:3000:80"]
+  database:
+    ports: !reset []
+    # Flyway áp SQL cho cả lần cài đầu và các lần nâng cấp.
+    volumes: !override ["postgres_data:/var/lib/postgresql/data"]
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+  mailpit:
+    ports: !reset []
+  migrate:
+    image: flyway/flyway:11.20.3@sha256:01605f443e1a891b3762f66e66d92403c33b6e0c29099ad550af94b6c1cbc3c1
+    profiles: [migration]
+    volumes:
+      - ./backend/db/init:/flyway/sql:ro
+    environment:
+      FLYWAY_URL: jdbc:postgresql://database:5432/smart_pc_builder
+      FLYWAY_USER: smartpc
+      FLYWAY_PASSWORD: ${DB_PASSWORD:?}
+      FLYWAY_CONNECT_RETRIES: "10"
+    command: ["-sqlMigrationPrefix=", "-sqlMigrationSeparator=_", "-validateMigrationNaming=true", "migrate"]

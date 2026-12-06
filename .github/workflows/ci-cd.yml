@@ -1,0 +1,170 @@
+name: Smart PC Builder CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  backend:
+    name: Kiểm thử backend
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: smart_pc_builder
+          POSTGRES_USER: smartpc
+          POSTGRES_PASSWORD: ci-test-only
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U smartpc -d smart_pc_builder" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/smart_pc_builder
+      DB_USERNAME: smartpc
+      DB_PASSWORD: ci-test-only
+      APP_JOBS_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Khởi tạo database kiểm thử
+        run: |
+          export PGPASSWORD="$DB_PASSWORD"
+          for file in backend/db/init/*.sql; do
+            psql -X -h localhost -U smartpc -d smart_pc_builder -v ON_ERROR_STOP=1 -f "$file"
+          done
+      - name: Chạy test Maven
+        working-directory: backend
+        run: |
+          JWT_SECRET="$(openssl rand -base64 48)" bash ./mvnw -B test
+
+  frontend:
+    name: Kiểm thử và build frontend
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test -- --watchAll=false --runInBand
+      - run: npm run build
+
+  docker-check:
+    name: Kiểm tra Docker Compose trên PR
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: docker compose build backend1 frontend
+
+  publish:
+    name: Xuất bản image lên GHCR
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend]
+    runs-on: ${{ vars.VPS_ARCH == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Build cả hai image trước khi publish
+        run: docker compose -p smartpc-ci build backend1 frontend
+      - name: Đẩy hai image cùng tag commit
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag smartpc-backend "$prefix/backend:$GITHUB_SHA"
+          docker tag smartpc-ci-frontend "$prefix/frontend:$GITHUB_SHA"
+          docker push "$prefix/backend:$GITHUB_SHA"
+          docker push "$prefix/frontend:$GITHUB_SHA"
+
+  deploy:
+    name: Triển khai lên VPS
+    needs: publish
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (needs.publish.result == 'success' && vars.AUTO_DEPLOY == 'true'))
+    runs-on: ubuntu-24.04
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: smartpc-production
+      cancel-in-progress: false
+    env:
+      VPS_HOST: ${{ vars.VPS_HOST }}
+      VPS_USER: ${{ vars.VPS_USER }}
+      VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Chuẩn bị SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.VPS_KNOWN_HOSTS }}
+        run: |
+          : "${VPS_HOST:?}" "${VPS_USER:?}" "${SSH_KEY:?}" "${KNOWN_HOSTS:?}"
+          install -d -m 700 ~/.ssh
+          umask 077
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' 'Host *' '  BatchMode yes' '  StrictHostKeyChecking yes' >> ~/.ssh/config
+      - name: Kéo image đã publish về Docker của VPS
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          export DOCKER_HOST="ssh://$VPS_USER@$VPS_HOST:$VPS_PORT"
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker pull "$prefix/backend:$GITHUB_SHA"
+          docker pull "$prefix/frontend:$GITHUB_SHA"
+      - name: Cập nhật ứng dụng và kiểm tra API
+        run: |
+          if [[ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]]; then
+            echo "::error::main đã có commit mới hơn. Hãy triển khai lượt chạy mới nhất."
+            exit 1
+          fi
+          remote=(ssh -p "$VPS_PORT" "$VPS_USER@$VPS_HOST")
+          release="/opt/smartpc/releases/$GITHUB_SHA"
+          "${remote[@]}" "mkdir -p '$release' && test -r /opt/smartpc/.env"
+          git archive HEAD compose.yaml compose.production.yaml backend/db/init |
+            "${remote[@]}" "tar -xf - -C '$release'"
+          "${remote[@]}" bash -s -- "$release" "ghcr.io/${GITHUB_REPOSITORY,,}" "$GITHUB_SHA" <<'DEPLOY'
+          set -euo pipefail
+          cd "$1"
+          export IMAGE_PREFIX="$2" IMAGE_TAG="$3"
+          compose=(docker compose -p smartpc --env-file /opt/smartpc/.env -f compose.yaml -f compose.production.yaml)
+          "${compose[@]}" up -d --wait database
+          "${compose[@]}" run --rm --no-deps migrate
+          "${compose[@]}" up -d --no-build --wait --wait-timeout 180
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 2 \
+            'http://127.0.0.1:3000/api/v1/products?size=1' >/dev/null
+          DEPLOY

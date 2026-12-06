@@ -90,7 +90,7 @@ Sau khi publish/end/cancel: invalidate `["flash-sale"]`, `["products"]`.
 - Outbox hiện xóa cache, không lưu số suất đã bán hoặc số lượng từng khách trong Redis. Nếu cần Redis từ chối sớm, phải thiết kế snapshot có version và giao thức phục hồi riêng, sau đó kiểm thử dưới tải.
 - Kiểm tra script 019 hai lần trên database thử và áp vào database đang chạy. Test phải bao gồm lease hết hạn, rollback, hủy đơn, SePay hết hạn, Redis gián đoạn và checkout đồng thời.
 
-### P6 – k6 cho flash sale (đã kiểm thử, chờ duyệt, chưa commit)
+### P6 – k6 cho flash sale (đã kiểm thử, chờ duyệt, )
 
 - `loadtest/measure-flash-sale.py` chạy `loadtest/flash-sale.js` với seed và stack Compose riêng cho từng lượt. 500 khách chuẩn bị giỏ trước khi cùng checkout COD; quota 20.
 - Đã đối chiếu PostgreSQL: mỗi lượt có 20 đơn giá sale của 20 khách và 480 checkout nhận `409 PRICE_OR_STOCK_CHANGED`. p95 nhóm 409 là 4,762 s khi tắt Redis và 5,786 s khi bật. CPU PostgreSQL trung bình lần lượt 29,5% và 34,2%. Lệnh chạy lại và kết quả chi tiết ở [loadtest/README.md](../loadtest/README.md#flash-sale--500-khách-tranh-20-suất).
@@ -135,14 +135,6 @@ Tài khoản demo: `customer@smartpc.vn / Customer@123`, `admin@smartpc.vn / Adm
 
 Lưu ý môi trường Windows: Git `core.autocrlf=true` (cảnh báo LF/CRLF là bình thường). Khi sửa file bằng script Python, đọc/ghi UTF-8.
 
-## 5. Checklist để Claude rà lại sau mỗi giai đoạn
 
-- [ ] Script SQL mới chạy 2 lần liên tiếp không lỗi; đã áp vào DB đang chạy.
-- [ ] Không có chỗ nào sửa `products.price` vì flash sale; mọi giá bán đi qua `PricingService`.
-- [ ] Checkout vẫn báo giá **sau** khi khóa khách + sản phẩm; không bán vượt `quota`, không vượt `per_customer_limit` (có test).
-- [ ] Endpoint admin đều gọi `access.require(..., FLASH_SALE_MANAGE)`; có test 403.
-- [ ] Chiến dịch PUBLISHED không sửa được giá/sản phẩm; publish trùng giờ → 409 rõ ràng.
-- [ ] Hết giờ / kết thúc sớm: `/current` 204, sản phẩm không còn `flashSale`, giỏ về giá thường (test sẵn có `endedCampaignFallsBackToRegularPriceEverywhere` vẫn pass).
-- [ ] `./mvnw -B test` pass toàn bộ (kể cả test cũ); `CI=true npm run build` không cảnh báo; test frontend pass.
-- [ ] README cập nhật (mục "Flash sale", áp script mới, Redis nếu có).
-- [ ] Mỗi giai đoạn một commit trên `feat/flash-sale`, message tiếng Việt kiểu `feat(flash-sale): P3 ...`, kết thúc bằng dòng `Co-Authored-By` theo cấu hình của người dùng.
+
+đã merge vào main
