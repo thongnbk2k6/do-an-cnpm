@@ -40,6 +40,16 @@ Muốn làm lại từ đầu (**xóa toàn bộ dữ liệu**, seed lại): `do
 
 **Quy ước khi thêm script mới:** đặt tên `NNN_mo_ta.sql` với số tiếp theo (không sửa file đã merge vào `main`); viết sao cho chạy lại không lỗi (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `ON CONFLICT DO NOTHING`), vì có người sẽ áp tay vào database cũ.
 
+## Flash sale
+
+Chiến dịch flash sale đặt giá sale (kèm số suất, giới hạn mỗi khách) và giao diện cho một khoảng thời gian; hết giờ mọi nơi tự về giá thường.
+
+- **Giá tính lúc có request** (`PricingService`), không sửa `products.price`, nên không cần job hoàn tác. `GET /api/v1/products` và chi tiết sản phẩm trả thêm `flashSale`; giỏ hàng và checkout tính tiền theo giá sale.
+- **Không bán vượt suất:** checkout khóa dòng sản phẩm và khách hàng rồi mới đếm suất. Số suất đã bán được tính từ `order_items` (bỏ đơn đã hủy và đơn SePay quá hạn), nên đơn hủy tự trả suất.
+- **Mỗi lúc chỉ 1 chiến dịch đã công bố** (ràng buộc `flash_sales_no_overlap` trong DB).
+- API công khai: `GET /api/v1/flash-sales/current` (204 nếu không có chiến dịch nào đang diễn ra).
+- **Database cũ:** áp `backend/db/init/018_flash_sales.sql` theo hướng dẫn ở trên; script tạo sẵn một chiến dịch demo 30 ngày.
+
 ## Load balancing (Nginx)
 
 ```

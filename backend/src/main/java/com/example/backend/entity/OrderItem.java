@@ -13,11 +13,18 @@ public class OrderItem {
     @Column(nullable = false, length = 80) private String sku;
     @Column(name = "unit_price", nullable = false) private long unitPrice;
     @Column(nullable = false) private int quantity;
+    /** Suất flash sale đã dùng cho dòng này; null = mua giá thường. Dùng để đếm số suất đã bán. */
+    @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "flash_sale_item_id") private FlashSaleItem flashSaleItem;
     protected OrderItem() {}
     public OrderItem(CustomerOrder order, int lineNo, Product product, int quantity) {
+        this(order, lineNo, product, quantity, product.getPrice(), null);
+    }
+    /** unitPrice là giá thực tính (giá sale nếu có flashSaleItem), chụp lại lúc đặt. */
+    public OrderItem(CustomerOrder order, int lineNo, Product product, int quantity, long unitPrice, FlashSaleItem flashSaleItem) {
         if (lineNo < 1) throw new IllegalArgumentException("Line number must be positive");
         this.order = order; this.lineNo = lineNo; this.product = product; this.productName = product.getName();
-        this.sku = product.getSku(); this.unitPrice = product.getPrice(); this.quantity = quantity;
+        this.sku = product.getSku(); this.unitPrice = unitPrice; this.quantity = quantity;
+        this.flashSaleItem = flashSaleItem;
     }
     public CustomerOrder getOrder() { return order; }
     public int getLineNo() { return lineNo; }
@@ -26,4 +33,5 @@ public class OrderItem {
     public String getSku() { return sku; }
     public long getUnitPrice() { return unitPrice; }
     public int getQuantity() { return quantity; }
+    public FlashSaleItem getFlashSaleItem() { return flashSaleItem; }
 }

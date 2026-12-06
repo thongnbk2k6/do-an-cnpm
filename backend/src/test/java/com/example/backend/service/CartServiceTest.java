@@ -33,12 +33,15 @@ class CartServiceTest {
         OrderItemRepository orderItems = mock(OrderItemRepository.class);
         Instant now = Instant.parse("2026-11-20T08:00:00Z");
         CartService service = new CartService(customers, carts, items, products,
-                new InventoryService(orderItems), Clock.fixed(now, ZoneOffset.UTC));
+                new InventoryService(orderItems), new PricingService(mock(com.example.backend.repository.FlashSaleItemRepository.class)), Clock.fixed(now, ZoneOffset.UTC));
 
         UUID userId = UUID.randomUUID();
         UUID cartId = UUID.randomUUID();
         UUID productId = UUID.randomUUID();
         Cart cart = mock(Cart.class);
+        Customer cartOwner = mock(Customer.class);
+        when(cartOwner.getId()).thenReturn(userId);
+        when(cart.getCustomer()).thenReturn(cartOwner);
         CartItem item = mock(CartItem.class);
         Product product = mock(Product.class);
         when(customers.findForUpdate(userId)).thenReturn(Optional.of(mock(Customer.class)));

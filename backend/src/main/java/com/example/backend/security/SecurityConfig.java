@@ -28,7 +28,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.POST, SepayIpnController.PATH).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/products", "/api/v1/products/*",
-                                "/api/v1/combos", "/api/v1/combos/*").permitAll()
+                                "/api/v1/combos", "/api/v1/combos/*", "/api/v1/flash-sales/current").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/ai/constraints", "/api/v1/ai/builds").permitAll()
                         // CRM tracking: khách chưa đăng nhập cũng được ghi (nếu đã đồng ý ở banner cookie).
                         .requestMatchers(HttpMethod.GET, "/api/v1/tracking/config").permitAll()

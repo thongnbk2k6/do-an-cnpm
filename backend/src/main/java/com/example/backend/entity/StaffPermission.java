@@ -11,6 +11,8 @@ public final class StaffPermission {
     public static final String STAFF_MANAGE = "STAFF_MANAGE";
     /** CRM: xem dữ liệu quan tâm của khách, duyệt và gửi thông báo / email marketing. */
     public static final String CRM_MARKETING = "CRM_MARKETING";
+    /** Tạo, công bố, kết thúc sớm, hủy chiến dịch flash sale. */
+    public static final String FLASH_SALE_MANAGE = "FLASH_SALE_MANAGE";
 
     /** Quyền mặc định khi tạo nhân viên mới. */
     public static final Set<String> DEFAULT_STAFF = Set.of(PRODUCT_MANAGE, INVENTORY_MANAGE, ORDER_MANAGE);

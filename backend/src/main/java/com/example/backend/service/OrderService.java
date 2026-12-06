@@ -35,13 +35,16 @@ public class OrderService {
     private final SepayProperties sepayProperties;
     private final SepayCheckoutSigner signer;
     private final ShipmentRepository shipments;
+    private final PricingService pricing;
 
     public OrderService(CartService cartService, CartItemRepository cartItems, CustomerRepository customers,
                         StaffRepository staff, PaymentRepository payments, OrderStatusHistoryRepository history,
                         ProductRepository products, CustomerOrderRepository orders, OrderItemRepository orderItems,
                         EntityManager entityManager, InventoryService inventory, Clock clock,
-                        SepayProperties sepayProperties, SepayCheckoutSigner signer, ShipmentRepository shipments) {
+                        SepayProperties sepayProperties, SepayCheckoutSigner signer, ShipmentRepository shipments,
+                        PricingService pricing) {
         this.shipments = shipments;
+        this.pricing = pricing;
         this.cartService = cartService;
         this.cartItems = cartItems;
         this.customers = customers;
@@ -100,6 +103,10 @@ public class OrderService {
         }
         Instant now = clock.instant();
         var reserved = inventory.reservedQuantities(lockedProducts.stream().map(Product::getId).toList(), now);
+        // Flash sale: báo giá sau khi đã khóa khách hàng (giỏ) và các dòng sản phẩm. Mọi đơn dùng một suất sale
+        // đều chứa sản phẩm đó, nên khóa sản phẩm tuần tự hóa việc đếm suất: không bán vượt quota, không vượt giới hạn mỗi khách.
+        var quotes = pricing.quote(java.util.stream.IntStream.range(0, entries.size())
+                .mapToObj(i -> new PricingService.Line(lockedProducts.get(i), entries.get(i).getQuantity())).toList(), userId, now);
         long total = 0;
         try {
             for (int i = 0; i < entries.size(); i++) {
@@ -108,7 +115,7 @@ public class OrderService {
                 if (!product.isActive() || quantity > inventory.availableQuantity(product, reserved)) {
                     throw CartService.conflict("Product unavailable or stock changed");
                 }
-                total = Math.addExact(total, Math.multiplyExact(product.getPrice(), (long) quantity));
+                total = Math.addExact(total, Math.multiplyExact(quotes.get(i).unitPrice(), (long) quantity));
             }
         } catch (ArithmeticException ex) { throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Order total is too large"); }
         if (total != request.confirmedTotal()) throw CartService.conflict("PRICE_OR_STOCK_CHANGED: review the current cart");
@@ -129,7 +136,8 @@ public class OrderService {
             if (!sepay) {
                 product.setQuantity(product.getQuantity() - quantity);
             }
-            lines.add(new OrderItem(order, i + 1, product, quantity));
+            var quote = quotes.get(i);
+            lines.add(new OrderItem(order, i + 1, product, quantity, quote.unitPrice(), quote.item()));
         }
         orderItems.saveAll(lines);
         Payment payment = payments.save(sepay
