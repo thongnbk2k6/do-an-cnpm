@@ -34,7 +34,8 @@ class OrderDeliveryLifecycleTest {
     private final OrderService service = new OrderService(mock(CartService.class), mock(CartItemRepository.class),
             customers, staffRepo, mock(PaymentRepository.class), history, mock(ProductRepository.class), orders,
             mock(OrderItemRepository.class), mock(EntityManager.class), mock(InventoryService.class),
-            Clock.fixed(NOW, ZoneOffset.UTC), mock(SepayProperties.class), mock(SepayCheckoutSigner.class), mock(ShipmentRepository.class));
+            Clock.fixed(NOW, ZoneOffset.UTC), mock(SepayProperties.class), mock(SepayCheckoutSigner.class), mock(ShipmentRepository.class),
+            mock(PricingService.class), mock(FlashSaleGate.class));
 
     private final UUID userId = UUID.randomUUID();
     private final Customer customer =

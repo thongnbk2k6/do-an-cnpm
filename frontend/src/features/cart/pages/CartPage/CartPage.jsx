@@ -9,6 +9,7 @@ import { useAuth } from "../../../auth/AuthContext";
 import { useAllProducts } from "../../../catalog/hooks/useCatalog";
 import { CATEGORY_META } from "../../../../utils/constants";
 import { formatVnd, specSummary } from "../../../../utils/format";
+import { SaleTag } from "../../../flashsale/components/FlashSale";
 import { useCart, useRemoveCartItem, useUpdateCartItem } from "../../hooks/useCart";
 import OrderSummary, { SecureNote } from "../../components/OrderSummary/OrderSummary";
 import styles from "./CartPage.module.css";
@@ -44,6 +45,33 @@ function usePriceMemory(items) {
     }
   }, [items]);
   return changes;
+}
+
+/**
+ * Flash sale của một dòng giỏ: backend đã tính `price` là giá sale nếu được áp.
+ * reason SOLD_OUT / LIMIT_REACHED -> dòng tính giá thường, giải thích cho khách.
+ */
+function FlashSaleLine({ item }) {
+  const fs = item.flashSale;
+  if (!fs) return null;
+  if (!fs.reason)
+    return (
+      <p className={styles.flashLine}>
+        <SaleTag label={fs.badgeText} />
+        <span className={styles.flashOld}>{formatVnd(item.originalPrice)}</span>
+        <strong className={styles.flashPrice}>{formatVnd(item.price)}</strong>
+        <span className="caption text-tertiary">-{fs.discountPercent}%</span>
+      </p>
+    );
+  return (
+    <Badge status="warning">
+      {fs.reason === "LIMIT_REACHED"
+        ? `Giá flash sale chỉ áp tối đa ${fs.perCustomerLimit} sản phẩm/khách – dòng này tính giá thường`
+        : fs.remaining > 0
+          ? `Flash sale chỉ còn ${fs.remaining} suất – giảm số lượng để được giá sale`
+          : "Flash sale đã hết suất – dòng này tính giá thường"}
+    </Badge>
+  );
 }
 
 /** CRT-01 Giỏ hàng (Default / Empty). */
@@ -131,7 +159,8 @@ export default function CartPage() {
                       {i.name}
                     </Link>
                     <p className="caption text-secondary">{p ? `${CATEGORY_META[p.category]?.short} · ${specSummary(p)}` : ""}</p>
-                    {old && (
+                    <FlashSaleLine item={i} />
+                    {old && !(i.flashSale && !i.flashSale.reason) && (
                       <Badge status="warning">
                         Giá vừa {i.price > old ? "tăng" : "giảm"}: {formatVnd(old)} → {formatVnd(i.price)}
                       </Badge>

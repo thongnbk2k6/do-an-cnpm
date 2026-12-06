@@ -11,6 +11,7 @@ import com.example.backend.repository.ProductRepository;
 import com.example.backend.repository.SpecDefinitionRepository;
 import jakarta.persistence.criteria.Predicate;
 import com.example.backend.event.ProductChangedEvent;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -33,10 +34,12 @@ public class ProductService {
     private final CategoryRepository categories;
     private final SpecDefinitionRepository specDefinitions;
     private final ApplicationEventPublisher events;
+    private final PricingService pricing;
+    private final Clock clock;
     public ProductService(ProductRepository products, CategoryRepository categories, SpecDefinitionRepository specDefinitions,
-                          ApplicationEventPublisher events) {
+                          ApplicationEventPublisher events, PricingService pricing, Clock clock) {
         this.products = products; this.categories = categories; this.specDefinitions = specDefinitions;
-        this.events = events;
+        this.events = events; this.pricing = pricing; this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -83,11 +86,17 @@ public class ProductService {
             return cb.and(predicates.toArray(Predicate[]::new));
         };
         var result = products.findAll(filter, PageRequest.of(page, size, ordering.and(Sort.by("id"))));
-        return new ProductPageResponse(result.getContent().stream().map(ProductResponse::from).toList(), page, size, result.getTotalElements());
+        // Trang admin hiển thị giá thường để sửa giá; trang khách gắn thêm thông tin flash sale (1 truy vấn cho cả trang).
+        Map<UUID, FlashSaleInfo> sales = includeInactive ? Map.of() : pricing.flashSales(result.getContent(), clock.instant());
+        return new ProductPageResponse(result.getContent().stream().map(p -> ProductResponse.from(p, sales.get(p.getId()))).toList(),
+                page, size, result.getTotalElements());
     }
 
     @Transactional(readOnly = true)
-    public ProductResponse get(UUID id) { return ProductResponse.from(products.findByIdAndActiveTrue(id).orElseThrow(ProductService::notFound)); }
+    public ProductResponse get(UUID id) {
+        Product p = products.findByIdAndActiveTrue(id).orElseThrow(ProductService::notFound);
+        return ProductResponse.from(p, pricing.flashSales(List.of(p), clock.instant()).get(p.getId()));
+    }
 
     @Transactional
     public ProductResponse create(CreateProductRequest request) {

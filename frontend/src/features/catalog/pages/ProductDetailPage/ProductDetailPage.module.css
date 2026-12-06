@@ -94,3 +94,15 @@
 @media (max-width: 960px) {
   .top, .specGrid, .desc { grid-template-columns: 1fr; }
 }
+
+/* Flash sale */
+.salePrice { color: var(--sale-accent, var(--color-action-primary)); }
+.oldPrice { font-size: 16px; color: var(--color-text-tertiary); text-decoration: line-through; }
+.saleDiscount {
+  background: var(--sale-accent, var(--color-action-primary));
+  color: #fff;
+  border-radius: var(--radius-sm);
+  padding: 2px 6px;
+  font-size: 13px;
+  font-weight: 700;
+}

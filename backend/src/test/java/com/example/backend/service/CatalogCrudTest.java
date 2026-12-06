@@ -51,7 +51,8 @@ class CatalogCrudTest {
 
         var error = assertThrows(ResponseStatusException.class,
                 () -> new ProductService(products, mock(CategoryRepository.class), mock(SpecDefinitionRepository.class),
-                        mock(org.springframework.context.ApplicationEventPublisher.class)).delete(id));
+                        mock(org.springframework.context.ApplicationEventPublisher.class), mock(PricingService.class),
+                        java.time.Clock.systemUTC()).delete(id));
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
     }

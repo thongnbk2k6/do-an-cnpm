@@ -5,6 +5,8 @@ import com.example.backend.entity.BuildItem;
 import com.example.backend.entity.Customer;
 import com.example.backend.entity.PCBuild;
 import com.example.backend.entity.Product;
+import com.example.backend.dto.product.FlashSaleInfo;
+import java.time.Instant;
 import com.example.backend.repository.BuildItemRepository;
 import com.example.backend.repository.PCBuildRepository;
 import com.example.backend.repository.ProductRepository;
@@ -26,16 +28,18 @@ public class PCBuildService {
     private final ProductRepository products;
     private final CompatibilityService compatibilityService;
     private final CartService cartService;
+    private final PricingService pricing;
 
     public PCBuildService(PCBuildRepository builds, BuildItemRepository buildItems,
                           CustomerRepository customers, ProductRepository products,
-                          CompatibilityService compatibilityService, CartService cartService) {
+                          CompatibilityService compatibilityService, CartService cartService, PricingService pricing) {
         this.builds = builds;
         this.buildItems = buildItems;
         this.customers = customers;
         this.products = products;
         this.compatibilityService = compatibilityService;
         this.cartService = cartService;
+        this.pricing = pricing;
     }
 
     @Transactional
@@ -169,17 +173,19 @@ public class PCBuildService {
 
     private BuildResponse toResponse(PCBuild build, List<BuildItem> items) {
         List<Product> selectedProducts = items.stream().map(BuildItem::getProduct).toList();
-        List<BuildItemResponse> itemResponses = items.stream().map(item -> {
-            Product product = item.getProduct();
-            return new BuildItemResponse(product.getId(), product.getCategory().getCode(),
-                    product.getName(), product.getPrice(), item.getQuantity(),
-                    product.isActive(), product.getQuantity());
-        }).toList();
+        var quotes = pricing.quote(items.stream()
+                .map(item -> new PricingService.Line(item.getProduct(), item.getQuantity())).toList(), null, Instant.now());
+        List<BuildItemResponse> itemResponses = new java.util.ArrayList<>();
         long total = 0;
         try {
-            for (BuildItem item : items) {
-                long subtotal = Math.multiplyExact(item.getProduct().getPrice(), (long) item.getQuantity());
-                total = Math.addExact(total, subtotal);
+            for (int index = 0; index < items.size(); index++) {
+                BuildItem item = items.get(index);
+                Product product = item.getProduct();
+                var quote = quotes.get(index);
+                itemResponses.add(new BuildItemResponse(product.getId(), product.getCategory().getCode(),
+                        product.getName(), quote.unitPrice(), item.getQuantity(), product.isActive(),
+                        product.getQuantity(), product.getPrice(), quote.flashSale()));
+                total = Math.addExact(total, Math.multiplyExact(quote.unitPrice(), (long) item.getQuantity()));
             }
         } catch (ArithmeticException exception) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Build total is too large");
@@ -189,7 +195,7 @@ public class PCBuildService {
     }
 
     public record BuildItemResponse(UUID productId, String category, String name, long price,
-                                    int quantity, boolean active, int availableQuantity) {}
+                                    int quantity, boolean active, int availableQuantity, long originalPrice, FlashSaleInfo flashSale) {}
     public record BuildResponse(UUID buildId, String name, Long targetBudget, long total,
                                 List<BuildItemResponse> items,
                                 List<CompatibilityService.CompatibilityResult> compatibility) {}

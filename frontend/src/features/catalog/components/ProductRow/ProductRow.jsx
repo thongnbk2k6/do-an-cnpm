@@ -9,6 +9,8 @@ import { useAddToCart } from "../../../cart/hooks/useCart";
 import { useAddToBuild } from "../../../builder/hooks/useBuilder";
 import { isBuildCategory } from "../../../../utils/constants";
 import { compareStore, useCompare, MAX_COMPARE } from "../../compareStore";
+import { displayPrice } from "../../../flashsale/pricing";
+import { SaleTag } from "../../../flashsale/components/FlashSale";
 import styles from "./ProductRow.module.css";
 
 /** Dạng danh sách của CUS-02 (toggle list view) — có ô chọn so sánh. */
@@ -19,6 +21,7 @@ export default function ProductRow({ product }) {
   const toast = useToast();
   const inCompare = compare.some((c) => c.id === product.id);
   const outOfStock = product.availableQuantity <= 0;
+  const { price, originalPrice, sale } = displayPrice(product);
 
   const toggleCompare = () => {
     const r = compareStore.toggle(product);
@@ -45,7 +48,9 @@ export default function ProductRow({ product }) {
         </div>
       </div>
       <div className={styles.side}>
-        <span className={styles.price}>{formatVnd(product.price)}</span>
+        {sale && <SaleTag label={`${sale.badgeText || "FLASH SALE"} -${sale.discountPercent}%`} />}
+        <span className={`${styles.price} ${sale ? styles.salePrice : ""}`}>{formatVnd(price)}</span>
+        {sale && <span className={styles.oldPrice}>{formatVnd(originalPrice)}</span>}
         {isBuildCategory(product.category) && (
           <Button variant="outline" size="sm" icon="plus" onClick={() => build.add(product)} loading={build.isPending && build.pendingId === product.id}>
             Thêm vào build

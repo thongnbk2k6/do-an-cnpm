@@ -51,6 +51,7 @@ public class CampaignService {
     private final MarketingQueryRepository queries;
     private final RecommendationEngine engine;
     private final ProductRepository products;
+    private final PricingService pricing;
     private final UserRepository users;
     private final AuditLogRepository audit;
     private final EmailOutboxService emails;
@@ -68,7 +69,7 @@ public class CampaignService {
 
     public CampaignService(MarketingCampaignRepository campaigns, CampaignRecipientRepository recipients,
                            MarketingQueryRepository queries, RecommendationEngine engine,
-                           ProductRepository products, UserRepository users, AuditLogRepository audit,
+                           ProductRepository products, PricingService pricing, UserRepository users, AuditLogRepository audit,
                            EmailOutboxService emails, EmailOutboxRepository outbox, EmailRenderer renderer,
                            JsonMapper jsonMapper, UnsubscribeTokens tokens,
                            @Value("${app.crm.price-drop-percent:5}") double priceDropPercent,
@@ -83,6 +84,7 @@ public class CampaignService {
         this.queries = queries;
         this.engine = engine;
         this.products = products;
+        this.pricing = pricing;
         this.users = users;
         this.audit = audit;
         this.emails = emails;
@@ -326,12 +328,13 @@ public class CampaignService {
         Map<UUID, EmailStatus> emailStatus = outbox.findAllById(list.stream().map(CampaignRecipient::getEmailId)
                         .filter(Objects::nonNull).toList())
                 .stream().collect(Collectors.toMap(EmailOutbox::getId, EmailOutbox::getStatus));
+        var displayPrices = pricing.flashSales(byId.values(), Instant.now());
         List<CampaignRecipientRow> rows = list.stream().map(r -> {
             User u = people.get(r.getCustomerId());
             return new CampaignRecipientRow(r.getCustomerId(), u == null ? "(đã xoá)" : u.getFullName(),
                     u == null ? null : u.getEmail(), r.getStatus(), r.getSuppressReason(),
                     r.productIdList().stream().map(byId::get).filter(Objects::nonNull)
-                            .map(p -> new CampaignRecipientRow.ProductBrief(p.getId(), p.getName(), p.getPrice(),
+                            .map(p -> new CampaignRecipientRow.ProductBrief(p.getId(), p.getName(), effectivePrice(p, displayPrices),
                                     p.getImageUrl())).toList(),
                     r.getEmailId() == null ? null : emailStatus.get(r.getEmailId()));
         }).toList();
@@ -362,10 +365,11 @@ public class CampaignService {
         };
     }
 
-    private static String subject(MarketingCampaign c, List<Product> items) {
+    private String subject(MarketingCampaign c, List<Product> items) {
+        var prices = pricing.flashSales(items, Instant.now());
         return switch (c.getTrigger()) {
             case PRICE_DROP_INTEREST -> items.isEmpty() ? "[Smart PC] Sản phẩm bạn quan tâm đang giảm giá"
-                    : "[Smart PC] " + items.getFirst().getName() + " bạn quan tâm đang giảm còn " + vnd(items.getFirst().getPrice());
+                    : "[Smart PC] " + items.getFirst().getName() + " bạn quan tâm đang giảm còn " + vnd(effectivePrice(items.getFirst(), prices));
             case ABANDONED_CART -> "[Smart PC] Bạn còn " + items.size() + " sản phẩm trong giỏ hàng";
             case ENGAGED_DIGEST -> "[Smart PC] Gợi ý dành riêng cho bạn";
         };
@@ -398,15 +402,22 @@ public class CampaignService {
             }
         }
         Long oldPrice = c.getTrigger() == CampaignTrigger.PRICE_DROP_INTEREST ? c.getOldPrice() : null;
+        var prices = pricing.flashSales(items, Instant.now());
         m.put("products", items.stream().map(p -> {
             Map<String, Object> item = new HashMap<>();
             item.put("name", p.getName());
             item.put("url", productUrl(p));
             item.put("imageUrl", absolute(p.getImageUrl()));
-            item.put("price", vnd(p.getPrice()));
-            boolean cheaper = oldPrice != null && oldPrice > p.getPrice();
-            item.put("oldPrice", cheaper ? vnd(oldPrice) : null);
-            item.put("dropPercent", cheaper ? percent(oldPrice, p.getPrice()) : null);
+            var sale = prices.get(p.getId());
+            long price = effectivePrice(p, prices);
+            Long previous = sale != null && sale.applied() ? p.getPrice() : oldPrice;
+            boolean cheaper = previous != null && previous > price;
+            item.put("price", vnd(price));
+            item.put("oldPrice", cheaper ? vnd(previous) : null);
+            item.put("dropPercent", cheaper ? percent(previous, price) : null);
+            item.put("saleEndsAt", sale != null && sale.applied()
+                    ? java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM").withZone(zone).format(sale.endsAt())
+                    : null);
             return item;
         }).toList());
         m.put("message", message == null || message.isBlank() ? null : message.strip());
@@ -415,6 +426,11 @@ public class CampaignService {
         m.put("listUnsubscribeUrl", apiUrl + "/api/v1/marketing/unsubscribe?token=" + token);
         m.put("preferencesUrl", publicUrl + "/account/watches");
         return m;
+    }
+
+    private static long effectivePrice(Product product, Map<UUID, com.example.backend.dto.product.FlashSaleInfo> prices) {
+        var sale = prices.get(product.getId());
+        return sale != null && sale.applied() ? sale.salePrice() : product.getPrice();
     }
 
     // =================================================================== helper

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Icon from "../../../../components/ui/Icon/Icon";
 import Button from "../../../../components/ui/Button/Button";
 import { Chip, SectionHeader, ProductImage } from "../../../../components/ui/misc/misc";
@@ -8,6 +8,9 @@ import CategoryMenu from "../../../../components/layout/CategoryMenu/CategoryMen
 import { ProductGrid } from "../../components/ProductCard/ProductCard";
 import { useProducts } from "../../hooks/useCatalog";
 import { CATEGORY_META, EXTRA_MENU, GEAR_CATEGORIES, GEAR_QUERY } from "../../../../utils/constants";
+import { useCurrentFlashSale } from "../../../flashsale/hooks/useFlashSale";
+import { Countdown, FlashSaleBanner } from "../../../flashsale/components/FlashSale";
+import { saleThemeStyle } from "../../../flashsale/pricing";
 import styles from "./HomePage.module.css";
 
 const SLIDES = [
@@ -57,33 +60,16 @@ function BannerImage({ src, alt }) {
   );
 }
 
-function Countdown() {
-  const [left, setLeft] = useState(2 * 3600 + 15 * 60 + 47);
-  useEffect(() => {
-    const t = setInterval(() => setLeft((s) => (s > 0 ? s - 1 : 0)), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const parts = [Math.floor(left / 3600), Math.floor((left % 3600) / 60), left % 60].map((n) => String(n).padStart(2, "0"));
-  return (
-    <span className={styles.countdown}>
-      {parts.map((p, i) => (
-        <span key={i}>
-          <b>{p}</b>
-          {i < 2 && ":"}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 /** CUS-01 Trang chủ */
 export default function HomePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [slide, setSlide] = useState(0);
   const [aiPrompt, setAiPrompt] = useState("");
   const [componentTab, setComponentTab] = useState("CPU");
 
-  const deals = useProducts({ sort: "price,asc", size: 5, inStock: true });
+  // Flash sale: chiến dịch đang diễn ra do admin thiết lập (null -> ẩn banner và khung flash sale).
+  const { data: flashSale } = useCurrentFlashSale();
   const featured = useProducts({ sort: "price,desc", size: 5 });
   const components = useProducts({ category: componentTab, size: 5 });
 
@@ -92,8 +78,17 @@ export default function HomePage() {
     return () => clearInterval(t);
   }, []);
 
+  // Link "/#flash-sale" từ thanh flash sale ở header: cuộn tới khung flash sale khi đã có dữ liệu.
+  useEffect(() => {
+    if (location.hash === "#flash-sale" && flashSale) {
+      document.getElementById("flash-sale")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [location.hash, flashSale]);
+
   return (
     <div className={styles.page}>
+      {flashSale && <FlashSaleBanner sale={flashSale} />}
+
       {/* Hero */}
       <section className={styles.hero}>
         <CategoryMenu className={styles.menu} />
@@ -164,18 +159,19 @@ export default function HomePage() {
         </form>
       </section>
 
-      {/* Flash sale */}
-      <section className={styles.flash}>
-        <div className={styles.flashHead}>
-          <Icon name="bolt" size={24} />
-          <h2 className={styles.flashTitle}>FLASH SALE</h2>
-          <Countdown />
-          <Link to="/products?sort=price,asc" className={styles.flashMore}>
-            Xem tất cả <Icon name="chevronRight" size={14} />
-          </Link>
-        </div>
-        {deals.isLoading ? <PageLoader /> : <ProductGrid products={deals.data?.items || []} />}
-      </section>
+      {/* Flash sale: chỉ hiện khi có chiến dịch đang diễn ra */}
+      {flashSale && flashSale.products.length > 0 && (
+        <section id="flash-sale" className={styles.flash} style={saleThemeStyle(flashSale)}>
+          <div className={styles.flashHead}>
+            <Icon name="bolt" size={24} />
+            <h2 className={styles.flashTitle}>{flashSale.badgeText || "FLASH SALE"}</h2>
+            <span className={styles.flashEnds}>Kết thúc sau</span>
+            <Countdown endsAt={flashSale.endsAt} />
+            <span className={styles.flashName}>{flashSale.name}</span>
+          </div>
+          <ProductGrid products={flashSale.products} />
+        </section>
+      )}
 
       {/* Featured */}
       <section className={styles.block}>

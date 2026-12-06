@@ -1,3 +1,4 @@
+import { displayPrice } from "../../flashsale/pricing";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../../../components/ui/Icon/Icon";
@@ -20,7 +21,7 @@ export function ReplaceModal({ open, current, next, selected, meta, onCancel, on
     .filter(([cat]) => cat !== next.category)
     .map(([, p]) => ({ p, reason: incompatibilityReason(p, after) }))
     .filter((x) => x.reason);
-  const diff = next.price - current.price;
+  const diff = displayPrice(next).price - displayPrice(current).price;
   return (
     <Modal
       open={open}
@@ -45,7 +46,7 @@ export function ReplaceModal({ open, current, next, selected, meta, onCancel, on
           <div>
             <p className="caption text-tertiary">Hiện tại</p>
             <strong>{current.name}</strong>
-            <p className="caption">{formatVnd(current.price)}</p>
+            <p className="caption">{formatVnd(displayPrice(current).price)}</p>
           </div>
         </div>
         <Icon name="chevronRight" size={20} />
@@ -54,7 +55,7 @@ export function ReplaceModal({ open, current, next, selected, meta, onCancel, on
           <div>
             <p className="caption text-tertiary">Thay bằng</p>
             <strong>{next.name}</strong>
-            <p className="caption">{formatVnd(next.price)}</p>
+            <p className="caption">{formatVnd(displayPrice(next).price)}</p>
           </div>
         </div>
       </div>

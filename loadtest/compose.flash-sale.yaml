@@ -1,0 +1,28 @@
+# Dùng cùng compose.yaml gốc với tên project riêng cho mỗi lượt đo.
+services:
+  database:
+    environment:
+      POSTGRES_DB: flash_sale_k6
+    ports: !reset []
+  backend1:
+    image: smartpc-k6-backend
+    environment: &db
+      DB_URL: jdbc:postgresql://database:5432/flash_sale_k6
+      FLASH_SALE_REDIS_ENABLED: ${FLASH_SALE_REDIS_ENABLED:-true}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+  backend2:
+    image: smartpc-k6-backend
+    environment: *db
+  backend3:
+    image: smartpc-k6-backend
+    environment: *db
+  mailpit:
+    ports: !reset []
+  frontend:
+    image: smartpc-k6-frontend
+    ports: !reset []
+  k6:
+    image: grafana/k6:2.4.0
+    volumes:
+      - ./loadtest/flash-sale.js:/scripts/flash-sale.js:ro

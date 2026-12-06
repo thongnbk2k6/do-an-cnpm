@@ -4,6 +4,7 @@ import com.example.backend.dto.cart.CartResponse;
 import com.example.backend.entity.*;
 import com.example.backend.repository.*;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -19,15 +20,17 @@ public class CartService {
     private final CartItemRepository items;
     private final ProductRepository products;
     private final InventoryService inventory;
+    private final PricingService pricing;
     private final Clock clock;
 
     public CartService(CustomerRepository customers, CartRepository carts, CartItemRepository items,
-            ProductRepository products, InventoryService inventory, Clock clock) {
+            ProductRepository products, InventoryService inventory, PricingService pricing, Clock clock) {
         this.customers = customers; 
         this.carts = carts; 
         this.items = items; 
         this.products = products;
         this.inventory = inventory;
+        this.pricing = pricing;
         this.clock = clock;
     }
 
@@ -82,18 +85,24 @@ public class CartService {
     CartResponse view(Cart cart) {
         List<CartItem> entries = items.findByCartId(cart.getId()).stream()
                 .sorted(Comparator.comparing(i -> i.getProduct().getId())).toList();
+        Instant now = clock.instant();
         var reserved = inventory.reservedQuantities(
-                entries.stream().map(item -> item.getProduct().getId()).toList(), clock.instant());
+                entries.stream().map(item -> item.getProduct().getId()).toList(), now);
+        // Cùng quy tắc giá với checkout (OrderService), nên tổng tiền khách thấy khớp với lúc đặt hàng.
+        var quotes = pricing.quote(entries.stream().map(i -> new PricingService.Line(i.getProduct(), i.getQuantity())).toList(),
+                cart.getCustomer().getId(), now);
         try {
             long total = 0;
             var result = new java.util.ArrayList<CartResponse.Item>();
-            for (CartItem item : entries) {
+            for (int i = 0; i < entries.size(); i++) {
+                CartItem item = entries.get(i);
                 Product p = item.getProduct();
-                long subtotal = Math.multiplyExact(p.getPrice(), (long) item.getQuantity());
+                PricingService.LineQuote quote = quotes.get(i);
+                long subtotal = Math.multiplyExact(quote.unitPrice(), (long) item.getQuantity());
                 total = Math.addExact(total, subtotal);
                 int available = inventory.availableQuantity(p, reserved);
-                result.add(new CartResponse.Item(p.getId(), p.getName(), p.getPrice(), item.getQuantity(), subtotal,
-                        p.isActive() && item.getQuantity() <= available, available));
+                result.add(new CartResponse.Item(p.getId(), p.getName(), quote.unitPrice(), item.getQuantity(), subtotal,
+                        p.isActive() && item.getQuantity() <= available, available, p.getPrice(), quote.flashSale()));
             }
             return new CartResponse(List.copyOf(result), total);
         } catch (ArithmeticException ex) { throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Cart total is too large"); }

@@ -37,6 +37,8 @@ function ComboCard({ combo, cart }) {
               {item.quantity > 1 ? `${item.quantity} × ` : ""}
               {item.name}
             </Link>
+            <span><strong>{formatVnd(item.price)}</strong>{item.flashSale && !item.flashSale.reason &&
+              <del className="caption text-tertiary"> {formatVnd(item.originalPrice)}</del>}</span>
           </li>
         ))}
       </ul>

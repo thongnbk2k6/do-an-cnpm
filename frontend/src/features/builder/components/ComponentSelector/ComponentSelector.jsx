@@ -1,3 +1,5 @@
+import Price from "../../../flashsale/components/Price";
+import { displayPrice } from "../../../flashsale/pricing";
 import { useMemo, useState } from "react";
 import Icon from "../../../../components/ui/Icon/Icon";
 import Button from "../../../../components/ui/Button/Button";
@@ -5,7 +7,7 @@ import Badge from "../../../../components/ui/Badge/Badge";
 import Checkbox from "../../../../components/ui/Checkbox/Checkbox";
 import { Drawer } from "../../../../components/ui/Modal/Modal";
 import { Chip, EmptyState, ProductImage } from "../../../../components/ui/misc/misc";
-import { formatVnd, specSummary } from "../../../../utils/format";
+import { specSummary } from "../../../../utils/format";
 import { incompatibilityReason } from "../../compatibility";
 import styles from "./ComponentSelector.module.css";
 
@@ -33,11 +35,11 @@ export default function ComponentSelector({ open, category, meta, products, sele
       .filter((p) => !brand || p.brand === brand)
       .map((p) => {
         const reason = incompatibilityReason(p, others);
-        const overBudget = budgetLeft != null && p.price > budgetLeft + (selected[category]?.price || 0);
+        const overBudget = budgetLeft != null && displayPrice(p).price > budgetLeft + (displayPrice(selected[category]).price || 0);
         const outOfStock = p.availableQuantity <= 0;
         return { p, reason, overBudget, outOfStock, ok: !reason && !outOfStock };
       })
-      .sort((a, b) => (sort === "price,asc" ? a.p.price - b.p.price : b.p.price - a.p.price));
+      .sort((a, b) => (sort === "price,asc" ? displayPrice(a.p).price - displayPrice(b.p).price : displayPrice(b.p).price - displayPrice(a.p).price));
   }, [products, category, keyword, brand, others, budgetLeft, selected, sort]);
 
   const brands = [...new Set(products.filter((p) => p.category === category).map((p) => p.brand))];
@@ -93,7 +95,7 @@ export default function ComponentSelector({ open, category, meta, products, sele
                   )}
                 </div>
                 <div className={styles.side}>
-                  <strong>{formatVnd(p.price)}</strong>
+                  <Price product={p} />
                   {current ? (
                     <Badge status="neutral" icon={false}>
                       Đang chọn

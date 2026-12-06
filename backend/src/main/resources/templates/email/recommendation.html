@@ -34,6 +34,8 @@
                     style="background:#fdecee;color:#c8102e;border-radius:4px;padding:2px 6px;font-size:12px;margin-left:6px"
                     th:text="'−' + ${p.dropPercent} + '%'">−10%</span>
             </div>
+            <div th:if="${p.saleEndsAt != null}" style="margin-top:4px;color:#c8102e;font-size:12px"
+                 th:text="'Flash sale ??n ' + ${p.saleEndsAt}">Flash sale ??n 12:00 31/12</div>
           </td>
         </tr>
       </table>

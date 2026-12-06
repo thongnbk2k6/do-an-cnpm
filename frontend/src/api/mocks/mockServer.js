@@ -331,6 +331,8 @@ on("DELETE", "/me/addresses/:id", ({ headers, p }) => {
 // Catalog
 on("GET", "/categories", () => db.categories);
 on("GET", "/products", ({ params }) => paginate(filterProducts(params), params));
+// Flash sale: mock không có chiến dịch (backend trả 204) -> giao diện hiển thị như bình thường.
+on("GET", "/flash-sales/current", () => null);
 on("GET", "/products/:id", ({ p }) => {
   const prod = findProduct(p.id);
   if (!prod) throw new HttpError(404, "Không tìm thấy sản phẩm.", "NOT_FOUND");

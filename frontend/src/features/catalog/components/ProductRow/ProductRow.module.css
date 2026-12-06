@@ -13,3 +13,6 @@
 .meta { display: flex; align-items: center; gap: var(--spacing-md); margin-top: var(--spacing-2xs); }
 .side { display: flex; flex-direction: column; align-items: stretch; gap: var(--spacing-xs); min-width: 160px; }
 .price { font-size: 18px; line-height: 26px; font-weight: 600; color: var(--color-action-primary); text-align: right; }
+
+.salePrice { color: var(--sale-accent, var(--color-action-primary)); font-weight: 700; }
+.oldPrice { font-size: 13px; color: var(--color-text-tertiary); text-decoration: line-through; text-align: right; }

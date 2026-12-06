@@ -21,6 +21,8 @@ import { incompatibilityReason } from "../../../builder/compatibility";
 import { compareStore, useCompare, MAX_COMPARE } from "../../compareStore";
 import { CATEGORY_META, isBuildCategory } from "../../../../utils/constants";
 import { formatSpecValue, formatVnd, SPEC_LABELS, specSummary } from "../../../../utils/format";
+import { displayPrice } from "../../../flashsale/pricing";
+import { SaleBox } from "../../../flashsale/components/FlashSale";
 import styles from "./ProductDetailPage.module.css";
 
 /** Danh mục thường build cùng, theo category của sản phẩm đang xem. */
@@ -101,6 +103,7 @@ export default function ProductDetailPage() {
     );
 
   const outOfStock = product.availableQuantity <= 0 || !product.active;
+  const shown = displayPrice(product);
   const specs = Object.entries(product.specifications || {});
   const half = Math.ceil(specs.length / 2);
   const inCompare = compare.some((c) => c.id === product.id);
@@ -140,9 +143,16 @@ export default function ProductDetailPage() {
           </p>
           <h1 className={styles.title}>{product.name}</h1>
           <div className={styles.priceRow}>
-            <span className={styles.price}>{formatVnd(product.price)}</span>
+            <span className={`${styles.price} ${shown.sale ? styles.salePrice : ""}`}>{formatVnd(shown.price)}</span>
+            {shown.sale && (
+              <>
+                <span className={styles.oldPrice}>{formatVnd(shown.originalPrice)}</span>
+                <span className={styles.saleDiscount}>-{shown.sale.discountPercent}%</span>
+              </>
+            )}
             {outOfStock ? <Badge status="error">Tạm hết hàng</Badge> : <Badge status="success">Còn {product.availableQuantity} sản phẩm</Badge>}
           </div>
+          {product.flashSale && <SaleBox flashSale={product.flashSale} />}
           <ul className={styles.highlights}>
             {specs.slice(0, 3).map(([k, v]) => (
               <li key={k}>

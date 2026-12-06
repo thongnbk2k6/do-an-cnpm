@@ -4,6 +4,7 @@ import Header from "../Header/Header";
 import Footer from "../Footer/Footer";
 import { PageLoader } from "../../ui/Spinner/Spinner";
 import ConsentBanner from "../../../features/crm/components/ConsentBanner";
+import { FlashSaleStrip } from "../../../features/flashsale/components/FlashSale";
 import styles from "./MainLayout.module.css";
 
 /** Layout trang khách hàng: Header + nội dung + Footer. */
@@ -15,6 +16,7 @@ export default function MainLayout() {
   }, [pathname]);
   return (
     <div className={styles.shell}>
+      <FlashSaleStrip />
       <Header />
       <main className={styles.main}>
         <Suspense fallback={<PageLoader />}>
