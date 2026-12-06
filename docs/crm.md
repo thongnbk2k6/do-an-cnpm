@@ -291,7 +291,7 @@ Trong `backend/src/main/resources/application.properties`; giá trị thời gia
 | `app.marketing.cap-short-window` / `cap-short-max` | `PT48H` / `1` | Giới hạn tần suất ngắn hạn |
 | `app.marketing.cap-long-window` / `cap-long-max` | `P7D` / `2` | Giới hạn tần suất dài hạn |
 | `app.marketing.unsubscribe-secret` | `UNSUBSCRIBE_SECRET`; không đặt hoặc để rỗng thì dùng `JWT_SECRET` | Khoá ký link hủy đăng ký (≥ 16 ký tự). Đổi khoá = mọi link cũ mất hiệu lực |
-| `app.marketing.api-url` | `APP_API_URL` hoặc `http://localhost:8080` | Địa chỉ backend trong header `List-Unsubscribe` |
+| `app.marketing.api-url` | `APP_API_URL`; Docker Compose mặc định `http://localhost:3000` (qua Nginx), chạy backend từ IDE thì `http://localhost:8080` | Địa chỉ API trong header `List-Unsubscribe` |
 | `app.mail.public-url` | `APP_PUBLIC_URL` hoặc `http://localhost:3000` | Địa chỉ frontend trong link email |
 | `app.mail.from` | `MAIL_FROM` | Địa chỉ người gửi |
 | `app.mail.batch-size` / `max-attempts` | `50` / `3` | Số email mỗi lượt job / số lần thử trước khi `FAILED` |

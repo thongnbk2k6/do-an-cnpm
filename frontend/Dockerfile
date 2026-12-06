@@ -6,7 +6,8 @@ COPY . .
 ENV REACT_APP_USE_MOCK=false
 RUN npm run build
 
-FROM nginx:alpine
+# Cần Nginx >= 1.27.3 cho tham số "resolve" trong upstream (nginx.conf)
+FROM nginx:1.28-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/build /usr/share/nginx/html
 EXPOSE 80

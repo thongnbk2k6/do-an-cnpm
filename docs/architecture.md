@@ -15,7 +15,7 @@
 
 The only intended public runtime endpoint is `GET /actuator/health`. All other routes fail closed. There is no JWT implementation, business controller, datasource, provider client, AI execution or production security setup yet.
 
-Frontend development calls relative `/api/v1` paths. Vite proxies `/api` to localhost:8080; no permissive CORS policy is introduced. For production, choose same-origin reverse proxy or a reviewed explicit-origin policy.
+Frontend development calls relative `/api/v1` paths. Vite proxies `/api` to localhost:8080; no permissive CORS policy is introduced. In Docker Compose, Nginx (`frontend/nginx.conf`) is the same-origin reverse proxy and round-robin load balancer for `backend1`–`backend3`; backends expose no host port (see README, "Load balancing").
 
 ## Transaction and integration decisions to make before checkout
 
