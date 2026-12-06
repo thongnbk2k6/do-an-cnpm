@@ -1,0 +1,3 @@
+# Kết quả đo phụ thuộc từng máy, không commit
+*.json
+*.html
