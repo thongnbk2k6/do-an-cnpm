@@ -10,9 +10,11 @@ import com.example.backend.integration.llm.LlmException;
 import com.example.backend.integration.llm.LlmGateway;
 import com.example.backend.repository.ProductRepository;
 import com.example.backend.service.CompatibilityService.CompatibilityResult;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -58,7 +60,8 @@ public class RecommendationService {
     private static final Map<String, String> CULPRIT = Map.of(
             "CPU_MAINBOARD_SOCKET", "MAINBOARD",
             "RAM_MAINBOARD_TYPE", "RAM",
-            "PSU_WATTAGE", "PSU");
+            "PSU_WATTAGE", "PSU",
+            "PSU_POWER_BUDGET", "PSU");
 
     /** Tỉ lệ ngân sách theo mục đích, thứ tự giống PICK_ORDER: CPU, MAIN, RAM, GPU, PSU, COOLER, STORAGE, CASE. */
     private static final Map<Purpose, double[]> RATIOS = new EnumMap<>(Map.of(
@@ -251,6 +254,8 @@ public class RecommendationService {
         private final Set<String> tradeOffs = new LinkedHashSet<>();
         private final long limit;
         private boolean needIntegratedGraphics;
+        /** Rule ước tính công suất (FR-16); null khi rule không bật thì không ràng buộc. */
+        private final CompatibilityService.PowerBudget power;
 
         BuildRun(AiConstraints constraints, Map<String, List<Product>> pool) {
             this.c = constraints;
@@ -258,6 +263,7 @@ public class RecommendationService {
             this.ratios = ratiosFor(constraints);
             this.limit = Math.round(constraints.budget() * (1 + TOLERANCE));
             this.needIntegratedGraphics = ratios.get("GPU") == 0 && !ownedCategories(c).contains("GPU");
+            this.power = compatibility.powerBudget().orElse(null);
         }
 
         AiBuildResponse run() {
@@ -338,18 +344,31 @@ public class RecommendationService {
             Product psu = other(parts, cat, "PSU"), cooler = other(parts, cat, "COOLER");
             Product pcCase = other(parts, cat, "CASE");
             return switch (cat) {
-                case "CPU" -> same(p, "socket", board, "socket") && listHas(cooler, "sockets", p, "socket");
+                case "CPU" -> same(p, "socket", board, "socket") && listHas(cooler, "sockets", p, "socket")
+                        && powerFits(cat, p, parts);
                 case "MAINBOARD" -> same(p, "socket", cpu, "socket") && same(p, "ramType", ram, "ramType")
                         && listHas(pcCase, "formFactors", p, "formFactor");
                 case "RAM" -> same(p, "ramType", board, "ramType");
                 case "GPU" -> atLeast(psu, "wattage", p, "recommendedPsuW")
-                        && atLeast(pcCase, "maxGpuLengthMm", p, "lengthMm");
-                case "PSU" -> atLeast(p, "wattage", gpu, "recommendedPsuW");
+                        && atLeast(pcCase, "maxGpuLengthMm", p, "lengthMm") && powerFits(cat, p, parts);
+                case "PSU" -> atLeast(p, "wattage", gpu, "recommendedPsuW") && powerFits(cat, p, parts);
                 case "COOLER" -> listHas(p, "sockets", cpu, "socket");
                 case "CASE" -> listHas(p, "formFactors", board, "formFactor")
                         && atLeast(p, "maxGpuLengthMm", gpu, "lengthMm");
                 default -> true;
             };
+        }
+
+        /** Nguồn (đã chọn hoặc đang xét) phải ≥ công suất ước tính khi thay món cat bằng p. Thiếu số liệu thì không chặn. */
+        private boolean powerFits(String cat, Product p, Map<String, Product> parts) {
+            if (power == null) return true;
+            Map<String, Product> next = new HashMap<>(parts);
+            next.put(cat, p);
+            Product psu = next.get(power.supply().category());
+            if (psu == null || !power.hasConsumer(next.values())) return true;
+            BigDecimal supply = power.supplyWatts(psu);
+            Long required = power.requiredWatts(next.values());
+            return supply == null || required == null || supply.compareTo(BigDecimal.valueOf(required)) >= 0;
         }
 
         private static Product other(Map<String, Product> parts, String self, String cat) {
@@ -428,7 +447,7 @@ public class RecommendationService {
         private void repair() {
             for (int round = 0; round < MAX_REPAIR_ROUNDS; round++) {
                 List<CompatibilityResult> warnings = check().stream()
-                        .filter(r -> "WARNING".equals(r.status())).toList();
+                        .filter(r -> "WARNING".equals(r.status()) || "ERROR".equals(r.status())).toList();
                 if (warnings.isEmpty()) return;
                 boolean changed = false;
                 for (CompatibilityResult warning : warnings) {
@@ -463,7 +482,7 @@ public class RecommendationService {
                     .filter(r -> !"PASS".equals(r.status()))
                     .map(r -> new AiBuildResponse.Issue(r.rule(), r.status(), r.message()))
                     .toList();
-            boolean hasWarning = issues.stream().anyMatch(i -> "WARNING".equals(i.status()));
+            boolean hasWarning = issues.stream().anyMatch(i -> "WARNING".equals(i.status()) || "ERROR".equals(i.status()));
 
             List<String> unmet = new ArrayList<>();
             for (String cat : PICK_ORDER) {

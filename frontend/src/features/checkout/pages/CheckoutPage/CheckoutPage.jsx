@@ -14,6 +14,7 @@ import { USE_MOCK } from "../../../../api/httpClient";
 import { useAuth } from "../../../auth/AuthContext";
 import { useAllProducts } from "../../../catalog/hooks/useCatalog";
 import { CART_KEY, useCart } from "../../../cart/hooks/useCart";
+import { forgetPurchased, useCartSelection } from "../../../cart/cartSelection";
 import { useAddresses, useAddressActions, useProfile } from "../../../account/hooks/useAccount";
 import AddressForm, { EMPTY_ADDRESS, formatAddress, validateAddress } from "../../../account/components/AddressForm/AddressForm";
 import OrderSummary from "../../../cart/components/OrderSummary/OrderSummary";
@@ -80,11 +81,14 @@ export default function CheckoutPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { user } = useAuth();
-  const { data: cart, isLoading } = useCart();
+  const { data: fullCart, isLoading } = useCart();
+  // Chỉ các sản phẩm khách đã chọn ở trang giỏ hàng; phần còn lại ở lại giỏ sau khi đặt.
+  const { checkout: cart } = useCartSelection(fullCart?.items);
+  const selectedIds = cart.productIds;
   const { data: products = [] } = useAllProducts();
-  const { data: mockProfile } = useProfile(USE_MOCK);
-  const profile = USE_MOCK ? mockProfile : user;
-  const { data: addresses = [] } = useAddresses(USE_MOCK);
+  const { data: me } = useProfile();   // có số điện thoại để điền sẵn bước thông tin liên hệ
+  const profile = me || user;
+  const { data: addresses = [] } = useAddresses(USE_MOCK || user?.role === "CUSTOMER");
   const { create: createAddress } = useAddressActions();
   const paymentOptions = useQuery({ queryKey: ["checkout-payment-options"], queryFn: orderApi.paymentOptions });
   const sepayAvailable = paymentOptions.data?.sepay === true;
@@ -138,10 +142,13 @@ export default function CheckoutPage() {
       const errors = validateAddress(newAddress || {});
       setAddressErrors(errors);
       if (Object.keys(errors).length) return;
-      if (USE_MOCK) {
+      // Địa chỉ mới được lưu vào sổ địa chỉ để lần sau chọn lại nhanh; lưu lỗi (ví dụ đã đủ 10 địa chỉ) vẫn đặt hàng được.
+      try {
         const saved = await createAddress.mutateAsync({ ...newAddress, label: newAddress.label || "Địa chỉ giao hàng" });
         setAddressId(saved.id);
         setNewAddress(null);
+      } catch {
+        /* giữ newAddress, đơn vẫn dùng địa chỉ vừa nhập */
       }
     }
     setStep(2);
@@ -149,7 +156,7 @@ export default function CheckoutPage() {
 
   /** Kiểm tra lại giá + tồn kho ngay trước khi đặt (API /checkout/previews). */
   const revalidate = async () => {
-    const preview = await orderApi.preview();
+    const preview = await orderApi.preview(selectedIds);
     setCheckedAt(new Date());
     const before = Object.fromEntries((cart?.items || []).map((i) => [i.productId, i]));
     const diffs = preview.items
@@ -162,7 +169,12 @@ export default function CheckoutPage() {
       .filter(Boolean);
     if (diffs.length || preview.total !== confirmedTotal) {
       setChanges({ items: diffs, total: preview.total });
-      qc.setQueryData(CART_KEY, { items: preview.items, total: preview.total });
+      // Cập nhật các dòng đã chọn trong giỏ, giữ nguyên các dòng không chọn.
+      qc.setQueryData(CART_KEY, (old) => {
+        const fresh = Object.fromEntries(preview.items.map((i) => [i.productId, i]));
+        const items = (old?.items || []).map((i) => fresh[i.productId] || i);
+        return { items, total: items.reduce((s, i) => s + i.subtotal, 0) };
+      });
       return false;
     }
     return true;
@@ -176,6 +188,7 @@ export default function CheckoutPage() {
       shippingAddress: { recipientName: address.recipientName, phone: address.phone, street: address.street, ward: address.ward, province: address.province },
       paymentMethod: payment,
       confirmedTotal,
+      productIds: selectedIds,
     };
     const isSepay = body.paymentMethod === "SEPAY";
     const fingerprint = JSON.stringify(body);
@@ -198,8 +211,14 @@ export default function CheckoutPage() {
       if (!order?.orderId) throw new Error("Chưa nhận được thông tin đơn hàng. Vui lòng thử lại.");
       setPendingCheckout(null);
 
+      // Bỏ các sản phẩm vừa mua khỏi giỏ (backend chỉ xóa đúng các dòng này).
+      const purchased = new Set(body.productIds || []);
+      forgetPurchased([...purchased]);
       if (!retry || order.checkout) {
-        qc.setQueryData(CART_KEY, { items: [], total: 0 });
+        qc.setQueryData(CART_KEY, (old) => {
+          const items = (old?.items || []).filter((i) => !purchased.has(i.productId));
+          return { items, total: items.reduce((s, i) => s + i.subtotal, 0) };
+        });
       }
       qc.invalidateQueries({ queryKey: CART_KEY });
       qc.invalidateQueries({ queryKey: ["orders"] });
@@ -254,9 +273,15 @@ export default function CheckoutPage() {
             {placeError}
           </Alert>
         ) : (
-          <Alert tone="info" title="Giỏ hàng trống" action={<Button size="sm" to="/products">Mua sắm</Button>}>
-            <Button size="sm" variant="ghost" to="/account/orders">Xem đơn hàng của tôi</Button>
-          </Alert>
+          fullCart?.items?.length ? (
+            <Alert tone="info" title="Chưa chọn sản phẩm nào để thanh toán" action={<Button size="sm" to="/cart">Về giỏ hàng</Button>}>
+              Chọn sản phẩm cần thanh toán ở trang giỏ hàng.
+            </Alert>
+          ) : (
+            <Alert tone="info" title="Giỏ hàng trống" action={<Button size="sm" to="/products">Mua sắm</Button>}>
+              <Button size="sm" variant="ghost" to="/account/orders">Xem đơn hàng của tôi</Button>
+            </Alert>
+          )
         )}
       </div>
     );

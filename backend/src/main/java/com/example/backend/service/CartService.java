@@ -82,8 +82,11 @@ public class CartService {
         return customers.findForUpdate(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Only customer accounts can shop"));
     }
-    CartResponse view(Cart cart) {
-        List<CartItem> entries = items.findByCartId(cart.getId()).stream()
+    CartResponse view(Cart cart) { return view(cart, null); }
+
+    /** Giỏ hàng, hoặc chỉ các dòng được chọn để thanh toán (selection null = cả giỏ). */
+    CartResponse view(Cart cart, java.util.Collection<UUID> selection) {
+        List<CartItem> entries = select(items.findByCartId(cart.getId()), selection).stream()
                 .sorted(Comparator.comparing(i -> i.getProduct().getId())).toList();
         Instant now = clock.instant();
         var reserved = inventory.reservedQuantities(
@@ -106,6 +109,18 @@ public class CartService {
             }
             return new CartResponse(List.copyOf(result), total);
         } catch (ArithmeticException ex) { throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Cart total is too large"); }
+    }
+    /**
+     * Lọc các dòng giỏ theo danh sách sản phẩm được chọn. Sản phẩm không có trong giỏ → 400,
+     * để khách không đặt nhầm hàng đã bị xóa khỏi giỏ ở tab khác.
+     */
+    static List<CartItem> select(List<CartItem> entries, java.util.Collection<UUID> selection) {
+        if (selection == null) return entries;
+        var wanted = new java.util.HashSet<>(selection);
+        var inCart = entries.stream().map(i -> i.getProduct().getId()).collect(java.util.stream.Collectors.toSet());
+        if (wanted.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chọn ít nhất một sản phẩm để thanh toán");
+        if (!inCart.containsAll(wanted)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sản phẩm được chọn không còn trong giỏ hàng");
+        return entries.stream().filter(i -> wanted.contains(i.getProduct().getId())).toList();
     }
     private static ResponseStatusException badQuantity() { return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be positive"); }
     private static ResponseStatusException itemNotFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"); }

@@ -14,6 +14,12 @@ public final class StaffPermission {
     /** Tạo, công bố, kết thúc sớm, hủy chiến dịch flash sale. */
     public static final String FLASH_SALE_MANAGE = "FLASH_SALE_MANAGE";
 
+    /**
+     * Quyền Owner cấp hoặc thu được cho từng nhân viên (PATCH /admin/staff/{id}/permissions).
+     * Chỉ gồm các quyền backend thực sự kiểm tra (StaffAccess); quyền mặc định không cấp/thu ở đây.
+     */
+    public static final Set<String> GRANTABLE = Set.of(FLASH_SALE_MANAGE, CRM_MARKETING);
+
     /** Quyền mặc định khi tạo nhân viên mới. */
     public static final Set<String> DEFAULT_STAFF = Set.of(PRODUCT_MANAGE, INVENTORY_MANAGE, ORDER_MANAGE);
 

@@ -44,4 +44,6 @@ public class User {
     public String getPasswordHash() { return passwordHash; }
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 }

@@ -41,6 +41,8 @@ const AdminOrdersPage = lazy(() => import("../features/admin/pages/OrdersPage/Or
 const AdminOrderDetailPage = lazy(() => import("../features/admin/pages/OrderDetailPage/OrderDetailPage"));
 const AdminUsersPage = lazy(() => import("../features/admin/pages/UsersPage/UsersPage"));
 const AdminAuditPage = lazy(() => import("../features/admin/pages/AuditPage/AuditPage"));
+const AdminCompatibilityRulesPage = lazy(() => import("../features/admin/pages/CompatibilityRulesPage/CompatibilityRulesPage"));
+const AdminPaymentReviewsPage = lazy(() => import("../features/admin/pages/PaymentReviewsPage/PaymentReviewsPage"));
 const AdminFlashSalesPage = lazy(() => import("../features/flashsale/admin/AdminFlashSalesPage"));
 const CrmOverviewPage = lazy(() => import("../features/crm/pages/CrmOverviewPage"));
 const CrmCustomersPage = lazy(() => import("../features/crm/pages/CrmCustomersPage"));
@@ -49,11 +51,16 @@ const CrmNoticesPage = lazy(() => import("../features/crm/pages/CrmNoticesPage")
 const WatchesPage = lazy(() => import("../features/crm/pages/WatchesPage"));
 const CrmCampaignsPage = lazy(() => import("../features/crm/pages/CrmCampaignsPage"));
 const UnsubscribePage = lazy(() => import("../features/crm/pages/UnsubscribePage"));
+const AdminReportsPage = lazy(() => import("../features/admin/pages/ReportsPage/ReportsPage"));
+const DealsPage = lazy(() => import("../features/deals/DealsPage"));
+const InfoPage = lazy(() => import("../features/info/InfoPage"));
 const ComingSoonPage = lazy(() => import("../features/misc/ComingSoonPage"));
 const NotFoundPage = lazy(() => import("../features/misc/NotFoundPage"));
 const ForbiddenPage = lazy(() => import("../features/misc/ForbiddenPage"));
 
 const STAFF = ["STAFF", "OWNER"];
+/** Trang hướng dẫn / hỗ trợ / chính sách (nội dung ở features/info/infoContent.js). */
+const INFO_SLUGS = ["guides", "shipping-policy", "payment", "returns", "warranty", "privacy", "about", "contact"];
 const guard = (el, roles) => <RequireAuth roles={roles}>{el}</RequireAuth>;
 
 /** Toàn bộ route của app. Mã màn hình theo Figma ghi ở comment. */
@@ -66,6 +73,10 @@ export default function AppRoutes() {
         <Route path="products/:id" element={<ProductDetailPage />} /> {/* CUS-03 */}
         <Route path="compare" element={<ComparePage />} /> {/* CUS-04 */}
         <Route path="prebuilt" element={<PrebuiltPage />} /> {/* PC lắp sẵn (combo) */}
+        <Route path="deals" element={<DealsPage />} /> {/* Deals: flash sale đang diễn ra */}
+        {INFO_SLUGS.map((slug) => (
+          <Route key={slug} path={slug} element={<InfoPage slug={slug} />} />
+        ))}
 
         <Route path="builder" element={<BuilderPage />} /> {/* BLD-01 */}
         <Route path="builder/ai" element={<AiBuilderPage />} /> {/* BLD-02 */}
@@ -102,6 +113,9 @@ export default function AppRoutes() {
         <Route path="orders/:orderId" element={<AdminOrderDetailPage />} /> {/* ADM-08 */}
         <Route path="users" element={guard(<AdminUsersPage />, ["OWNER"])} />
         <Route path="audit" element={guard(<AdminAuditPage />, ["OWNER"])} />
+        <Route path="reports" element={guard(<AdminReportsPage />, ["OWNER"])} /> {/* ADM-10 */}
+        <Route path="payment-reviews" element={<AdminPaymentReviewsPage />} />
+        <Route path="compatibility" element={<AdminCompatibilityRulesPage />} />
         {/* CRM: quyền CRM_MARKETING do backend kiểm tra; thiếu quyền thì trang hiện thông báo 403 */}
         <Route path="crm" element={<CrmOverviewPage />} />
         <Route path="crm/customers" element={<CrmCustomersPage />} />

@@ -64,6 +64,12 @@ public class Payment {
     @Column(name = "completed_at")
     private Instant completedAt;
 
+    @Column(name = "refund_evidence_ref", length = 128)
+    private String refundEvidenceRef;
+
+    @Column(name = "refund_confirmed_by")
+    private UUID refundConfirmedBy;
+
     protected Payment() {}
 
     public static Payment pendingSepay(CustomerOrder order, Instant now) {
@@ -139,6 +145,28 @@ public class Payment {
     public void cancelCod(Instant now) {
         requireCod();
         finishPending(PaymentStatus.CANCELLED, now);
+    }
+
+    /**
+     * Nhân viên đã chuyển khoản trả khách: REFUND PENDING → SUCCESS.
+     * SePay không hoàn tiền tự động nên mã giao dịch ngân hàng là chứng từ (unique trong DB).
+     */
+    public void confirmRefund(String evidenceRef, UUID staffUserId, Instant now) {
+        if (type != PaymentType.REFUND || status != PaymentStatus.PENDING) {
+            throw new IllegalStateException("Expected a pending refund");
+        }
+        refundEvidenceRef = Objects.requireNonNull(evidenceRef, "refundEvidenceRef");
+        refundConfirmedBy = Objects.requireNonNull(staffUserId, "refundConfirmedBy");
+        completedAt = Objects.requireNonNull(now, "completedAt");
+        status = PaymentStatus.SUCCESS;
+    }
+
+    public String getRefundEvidenceRef() {
+        return refundEvidenceRef;
+    }
+
+    public Instant getCompletedAt() {
+        return completedAt;
     }
 
     private void requireCod() {

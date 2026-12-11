@@ -2,7 +2,8 @@ import { http } from "./httpClient";
 
 export const orderApi = {
   paymentOptions: () => http.get("/checkout/payment-options"),
-  preview: () => http.post("/checkout/previews"),
+  /** productIds: sản phẩm được chọn để thanh toán (bỏ trống = cả giỏ). */
+  preview: (productIds) => http.post("/checkout/previews", productIds ? { productIds } : undefined),
   place: (body, checkoutKey) => http.post("/orders", body, {
     headers: checkoutKey ? { "Idempotency-Key": checkoutKey } : undefined,
   }),

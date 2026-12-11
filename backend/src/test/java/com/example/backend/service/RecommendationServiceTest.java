@@ -123,10 +123,10 @@ class RecommendationServiceTest {
     /** Catalog giống seed 006, giá đặt tay. */
     private List<Product> catalog() {
         List<Product> list = new ArrayList<>();
-        list.add(product("CPU", "Ryzen 5 7600", "AMD", 5_500_000, Map.of("socket", "AM5", "cores", 6, "threads", 12, "integratedGraphics", true)));
-        list.add(product("CPU", "Ryzen 7 7800X3D", "AMD", 10_500_000, Map.of("socket", "AM5", "cores", 8, "threads", 16, "integratedGraphics", true)));
-        list.add(product("CPU", "Core i5-14400F", "Intel", 4_500_000, Map.of("socket", "LGA1700", "cores", 10, "threads", 16, "integratedGraphics", false)));
-        list.add(product("CPU", "Core i7-14700K", "Intel", 10_000_000, Map.of("socket", "LGA1700", "cores", 20, "threads", 28, "integratedGraphics", true)));
+        list.add(product("CPU", "Ryzen 5 7600", "AMD", 5_500_000, Map.of("socket", "AM5", "cores", 6, "threads", 12, "tdpW", 65, "integratedGraphics", true)));
+        list.add(product("CPU", "Ryzen 7 7800X3D", "AMD", 10_500_000, Map.of("socket", "AM5", "cores", 8, "threads", 16, "tdpW", 120, "integratedGraphics", true)));
+        list.add(product("CPU", "Core i5-14400F", "Intel", 4_500_000, Map.of("socket", "LGA1700", "cores", 10, "threads", 16, "tdpW", 65, "integratedGraphics", false)));
+        list.add(product("CPU", "Core i7-14700K", "Intel", 10_000_000, Map.of("socket", "LGA1700", "cores", 20, "threads", 28, "tdpW", 125, "integratedGraphics", true)));
         list.add(product("MAINBOARD", "B650M", "Gigabyte", 3_500_000, Map.of("socket", "AM5", "chipset", "B650", "ramType", "DDR5", "formFactor", "mATX")));
         list.add(product("MAINBOARD", "B760M", "ASUS", 3_200_000, Map.of("socket", "LGA1700", "chipset", "B760", "ramType", "DDR5", "formFactor", "mATX")));
         list.add(product("MAINBOARD", "H610M", "ASUS", 1_800_000, Map.of("socket", "LGA1700", "chipset", "H610", "ramType", "DDR4", "formFactor", "mATX")));
@@ -150,10 +150,10 @@ class RecommendationServiceTest {
 
     private List<Product> gpus() {
         return List.of(
-                product("GPU", "RTX 4060", "ASUS", 8_000_000, Map.of("chipset", "RTX 4060", "vramGB", 8, "lengthMm", 227, "recommendedPsuW", 550)),
-                product("GPU", "RTX 4070 SUPER", "MSI", 16_500_000, Map.of("chipset", "RTX 4070 SUPER", "vramGB", 12, "lengthMm", 242, "recommendedPsuW", 650)),
-                product("GPU", "RX 7800 XT", "Sapphire", 13_500_000, Map.of("chipset", "RX 7800 XT", "vramGB", 16, "lengthMm", 280, "recommendedPsuW", 700)),
-                product("GPU", "RTX 3060", "Gigabyte", 7_000_000, Map.of("chipset", "RTX 3060", "vramGB", 12, "lengthMm", 282, "recommendedPsuW", 550)));
+                product("GPU", "RTX 4060", "ASUS", 8_000_000, Map.of("chipset", "RTX 4060", "vramGB", 8, "tdpW", 115, "lengthMm", 227, "recommendedPsuW", 550)),
+                product("GPU", "RTX 4070 SUPER", "MSI", 16_500_000, Map.of("chipset", "RTX 4070 SUPER", "vramGB", 12, "tdpW", 220, "lengthMm", 242, "recommendedPsuW", 650)),
+                product("GPU", "RX 7800 XT", "Sapphire", 13_500_000, Map.of("chipset", "RX 7800 XT", "vramGB", 16, "tdpW", 263, "lengthMm", 280, "recommendedPsuW", 700)),
+                product("GPU", "RTX 3060", "Gigabyte", 7_000_000, Map.of("chipset", "RTX 3060", "vramGB", 12, "tdpW", 170, "lengthMm", 282, "recommendedPsuW", 550)));
     }
 
     private AiBuildResponse recommend(List<Product> catalog, AiConstraints constraints) {
@@ -222,6 +222,22 @@ class RecommendationServiceTest {
         assertFalse(byCategory(build).containsKey("PSU"));
         assertFalse(build.valid());
         assertTrue(build.unmet().stream().anyMatch(u -> u.contains("Nguồn")), () -> "unmet=" + build.unmet());
+    }
+
+    @Test
+    void picksPsuLargeEnoughForEstimatedPowerDraw() {
+        List<Product> catalog = new ArrayList<>(catalog());
+        catalog.removeIf(p -> p.getCategory().getCode().equals("GPU"));
+        // GPU chỉ khuyến nghị 500W nhưng tiêu thụ 300W: với CPU 65–125W cần (TDP CPU + 300 + 100) × 1.2 ≥ 558W.
+        catalog.add(product("GPU", "Hungry GPU", "Test", 8_000_000,
+                Map.of("chipset", "TEST", "vramGB", 12, "tdpW", 300, "lengthMm", 250, "recommendedPsuW", 500)));
+
+        AiBuildResponse build = recommend(catalog, gaming(30 * M, null));
+
+        assertTrue(byCategory(build).containsKey("PSU"));
+        assertNotEquals("500W", byCategory(build).get("PSU").name());
+        assertTrue(build.issues().stream().noneMatch(i -> i.rule().equals("PSU_POWER_BUDGET")),
+                () -> "issues=" + build.issues());
     }
 
     @Test

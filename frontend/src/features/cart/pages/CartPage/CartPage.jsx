@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Icon from "../../../../components/ui/Icon/Icon";
 import Button from "../../../../components/ui/Button/Button";
 import Badge from "../../../../components/ui/Badge/Badge";
+import Checkbox from "../../../../components/ui/Checkbox/Checkbox";
 import { Breadcrumb, Card, EmptyState, ProductImage, QuantityStepper } from "../../../../components/ui/misc/misc";
 import { PageLoader } from "../../../../components/ui/Spinner/Spinner";
 import { useAuth } from "../../../auth/AuthContext";
@@ -12,6 +13,7 @@ import { formatVnd, specSummary } from "../../../../utils/format";
 import { SaleTag } from "../../../flashsale/components/FlashSale";
 import { useCart, useRemoveCartItem, useUpdateCartItem } from "../../hooks/useCart";
 import OrderSummary, { SecureNote } from "../../components/OrderSummary/OrderSummary";
+import { useCartSelection } from "../../cartSelection";
 import styles from "./CartPage.module.css";
 
 const PRICE_KEY = "smartpc-cart-prices";
@@ -83,6 +85,7 @@ export default function CartPage() {
   const update = useUpdateCartItem();
   const remove = useRemoveCartItem();
   const priceChanges = usePriceMemory(cart?.items);
+  const selection = useCartSelection(cart?.items);
 
   if (!isAuthenticated)
     return (
@@ -110,6 +113,9 @@ export default function CartPage() {
   const count = items.reduce((s, i) => s + i.quantity, 0);
   const byId = Object.fromEntries(products.map((p) => [p.id, p]));
   const unavailable = items.filter((i) => !i.available);
+  const selectable = items.filter((i) => i.available);
+  const { checkout } = selection;
+  const allSelected = selectable.length > 0 && selectable.every((i) => selection.isSelected(i.productId));
 
   if (!items.length)
     return (
@@ -144,8 +150,12 @@ export default function CartPage() {
         <div className={styles.groups}>
           <section className={styles.group}>
             <header className={styles.groupHead}>
-              <Icon name="cart" size={18} />
-              <strong>Sản phẩm trong giỏ</strong>
+              <Checkbox
+                label={`Chọn tất cả (${selectable.length})`}
+                checked={allSelected}
+                disabled={!selectable.length}
+                onChange={() => selection.setAll(!allSelected)}
+              />
               {unavailable.length > 0 && <Badge status="error">{unavailable.length} sản phẩm không đủ hàng</Badge>}
             </header>
             {items.map((i) => {
@@ -153,6 +163,14 @@ export default function CartPage() {
               const old = priceChanges[i.productId];
               return (
                 <div key={i.productId} className={`${styles.item} ${!i.available ? styles.itemUnavailable : ""}`}>
+                  <span title={i.available ? "Chọn để thanh toán" : "Sản phẩm không đủ hàng – không thể thanh toán"}>
+                    <Checkbox
+                      label={<span className="sr-only">Chọn {i.name} để thanh toán</span>}
+                      checked={i.available && selection.isSelected(i.productId)}
+                      disabled={!i.available}
+                      onChange={() => selection.toggle(i.productId)}
+                    />
+                  </span>
                   <ProductImage src={p?.imageUrl} productId={i.productId} alt={i.name} size={64} />
                   <div className={styles.info}>
                     <Link to={`/products/${i.productId}`} className={styles.name}>
@@ -179,15 +197,19 @@ export default function CartPage() {
         </div>
 
         <OrderSummary
-          itemCount={count}
-          subtotal={cart.total}
+          title={`Đã chọn ${checkout.count}/${count} sản phẩm`}
+          itemCount={checkout.count}
+          subtotal={checkout.total}
           showCoupon
           footer={
             <>
-              <Button block size="lg" onClick={() => navigate("/checkout")} disabled={unavailable.length > 0}>
-                Tiến hành thanh toán
+              <Button block size="lg" onClick={() => navigate("/checkout")} disabled={!checkout.items.length}>
+                Thanh toán ({checkout.count} sản phẩm)
               </Button>
-              {unavailable.length > 0 && <p className="caption" style={{ color: "var(--color-status-error)" }}>Giảm số lượng hoặc xóa sản phẩm không đủ hàng để tiếp tục.</p>}
+              {!checkout.items.length && <p className="caption text-secondary">Chọn ít nhất một sản phẩm để thanh toán.</p>}
+              {unavailable.length > 0 && (
+                <p className="caption text-secondary">Sản phẩm không đủ hàng không được thanh toán; các sản phẩm khác vẫn đặt bình thường.</p>
+              )}
               <SecureNote>Giá, tồn kho và tương thích được kiểm tra lại khi thanh toán.</SecureNote>
               <Link to="/products" className={styles.continue}>
                 ← Tiếp tục mua sắm

@@ -28,7 +28,11 @@ public class OrderController {
         this.sepayReconciliation = sepayReconciliation;
     }
 
-    @PostMapping("/checkout/previews") public CartResponse preview(@AuthenticationPrincipal UUID userId) { return service.preview(userId); }
+    /** Body tùy chọn { productIds }: chỉ xem lại các sản phẩm được chọn để thanh toán. */
+    @PostMapping("/checkout/previews") public CartResponse preview(@AuthenticationPrincipal UUID userId,
+            @Valid @RequestBody(required = false) CheckoutPreviewRequest request) {
+        return service.preview(userId, request == null ? null : request.productIds());
+    }
 
     @GetMapping("/checkout/payment-options")
     public Map<String, Boolean> paymentOptions() {

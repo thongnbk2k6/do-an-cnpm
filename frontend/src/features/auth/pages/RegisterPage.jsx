@@ -65,7 +65,6 @@ export default function RegisterPage() {
     <AuthLayout
       heading="Tạo tài khoản để lưu build và theo dõi đơn"
       benefits={["Lưu không giới hạn build, mở lại trên mọi thiết bị", "Build đang làm được giữ lại sau khi đăng ký", "Theo dõi đơn hàng và lịch sử mua"]}
-      showImage={false}
     >
       <div>
         <h2 className={styles.title}>Đăng ký</h2>
@@ -95,7 +94,7 @@ export default function RegisterPage() {
           />
           {show("agree") && <p className="caption" style={{ color: "var(--color-status-error)", marginTop: 4 }}>{errors.agree}</p>}
         </div>
-        <Button type="submit" block loading={loading}>
+        <Button type="submit" size="lg" block loading={loading}>
           Tạo tài khoản
         </Button>
       </form>

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Button from "../../../components/ui/Button/Button";
 import Input from "../../../components/ui/Input/Input";
-import Checkbox from "../../../components/ui/Checkbox/Checkbox";
 import { Alert } from "../../../components/ui/misc/misc";
 import { USE_MOCK } from "../../../api/httpClient";
 import AuthLayout from "../components/AuthLayout";
@@ -24,7 +23,6 @@ export default function LoginPage() {
   const hint = REDIRECT_HINTS.find(([re]) => re.test(redirect))?.[1] || (params.get("redirect") ? "Vui lòng đăng nhập để tiếp tục." : null);
 
   const [form, setForm] = useState({ email: "", password: "" });
-  const [remember, setRemember] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -75,16 +73,14 @@ export default function LoginPage() {
           required
         />
         <div className={styles.row}>
-          <Checkbox label="Ghi nhớ đăng nhập" checked={remember} onChange={() => setRemember((r) => !r)} />
           <Link to="/forgot-password" className={styles.strongLink}>
             Quên mật khẩu?
           </Link>
         </div>
-        <Button type="submit" block loading={loading} disabled={!form.email || !form.password}>
+        <Button type="submit" size="lg" block loading={loading} disabled={!form.email || !form.password}>
           Đăng nhập
         </Button>
       </form>
-      <div className={styles.divider}>hoặc</div>
       <p className={styles.switch}>
         Chưa có tài khoản?{" "}
         <Link to={`/register${params.get("redirect") ? `?redirect=${encodeURIComponent(redirect)}` : ""}`} className={styles.strongLink}>

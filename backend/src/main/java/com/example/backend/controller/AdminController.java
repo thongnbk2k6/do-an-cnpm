@@ -5,7 +5,9 @@ import com.example.backend.dto.admin.*;
 import com.example.backend.dto.order.*;
 import com.example.backend.dto.product.ProductPageResponse;
 import com.example.backend.service.AdminService;
+import com.example.backend.service.AuditService;
 import com.example.backend.service.OrderService;
+import com.example.backend.service.PaymentReviewService;
 import com.example.backend.service.ProductService;
 import com.example.backend.service.ShipmentService;
 import jakarta.validation.Valid;
@@ -26,8 +28,18 @@ public class AdminController {
     private final ProductService products;
     private final OrderService orders;
     private final ShipmentService shipments;
-    public AdminController(AdminService admin, ProductService products, OrderService orders, ShipmentService shipments) {
+    private final PaymentReviewService paymentReviews;
+    private final AuditService audit;
+    public AdminController(AdminService admin, ProductService products, OrderService orders, ShipmentService shipments,
+                           PaymentReviewService paymentReviews, AuditService audit) {
         this.admin = admin; this.products = products; this.orders = orders; this.shipments = shipments;
+        this.paymentReviews = paymentReviews; this.audit = audit;
+    }
+    /** FR-34: audit log cho owner (SecurityConfig giới hạn OWNER); lọc tùy chọn theo resourceType. */
+    @GetMapping("/audit")
+    public AuditLogPageResponse audit(@RequestParam(required = false) String resourceType,
+                                      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
+        return audit.list(resourceType, page, size);
     }
     @GetMapping("/products")
     public ProductPageResponse products(@RequestParam(required = false) String keyword,
@@ -68,6 +80,28 @@ public class AdminController {
         return shipments.sync(staffId, id, request.event());
     }
 
+    /** Xác nhận đã chuyển khoản hoàn tiền cho đơn SePay: REFUND_PENDING → REFUNDED. */
+    @PostMapping("/orders/{id}/refund-confirmations")
+    public OrderResponse confirmRefund(@AuthenticationPrincipal UUID staffId, @PathVariable UUID id,
+                                       @Valid @RequestBody RefundConfirmationRequest request) {
+        return orders.confirmRefund(staffId, id, request.evidenceRef());
+    }
+
+    // ---------- Thanh toán SePay cần xem lại (trả trễ, sai số tiền, giao dịch trùng, void) ----------
+    /** status: OPEN (mặc định), RESOLVED, ALL. */
+    @GetMapping("/payment-reviews")
+    public PaymentReviewPageResponse paymentReviews(@RequestParam(defaultValue = "OPEN") String status,
+                                                    @RequestParam(defaultValue = "0") int page,
+                                                    @RequestParam(defaultValue = "20") int size) {
+        return paymentReviews.list(status, page, size);
+    }
+    /** Xử lý: REFUNDED kèm mã giao dịch chuyển khoản trả khách, hoặc NO_ACTION kèm ghi chú. */
+    @PostMapping("/payment-reviews/{id}/resolutions")
+    public PaymentReviewResponse resolvePaymentReview(@AuthenticationPrincipal UUID staffId, @PathVariable UUID id,
+                                                      @Valid @RequestBody ResolvePaymentReviewRequest request) {
+        return paymentReviews.resolve(staffId, id, request.action(), request.reference());
+    }
+
     /** Thông báo: các đơn khách đã xác nhận nhận hàng kể từ `since` (mặc định 7 ngày trước). */
     @GetMapping("/notifications/receipt-confirmations")
     public List<ReceiptConfirmation> receiptConfirmations(
@@ -85,6 +119,10 @@ public class AdminController {
     public UserResponse createStaff(@Valid @RequestBody CreateStaffRequest request) { return admin.createStaff(request); }
     @GetMapping("/staff")
     public StaffPageResponse staff(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) { return admin.staff(page, size); }
+    @PatchMapping("/staff/{id}/permissions")
+    public StaffResponse permissions(@PathVariable UUID id, @Valid @RequestBody StaffPermissionsRequest request) {
+        return admin.setPermissions(id, request.permissions());
+    }
     @PatchMapping("/staff/{id}/role")
     public UserResponse role(@PathVariable UUID id, @Valid @RequestBody StaffRoleRequest request) { return admin.changeStaffRole(id, request.role()); }
 }

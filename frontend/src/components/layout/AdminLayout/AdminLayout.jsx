@@ -12,12 +12,13 @@ import styles from "./AdminLayout.module.css";
 /** Item `ownerOnly` chỉ hiện với OWNER (theo mô tả component Admin Sidebar trên Figma). */
 const NAV = [
   { to: "/admin", label: "Dashboard", icon: "grid", end: true, ownerOnly: true },
+  { to: "/admin/reports", label: "Báo cáo", icon: "list", ownerOnly: true },
   { to: "/admin/products", label: "Sản phẩm", icon: "cpu" },
   { to: "/admin/categories", label: "Danh mục & Thuộc tính", icon: "list" },
   { to: "/admin/inventory", label: "Tồn kho & Giá", icon: "ssd" },
   { to: "/admin/compatibility", label: "Quy tắc tương thích", icon: "link" },
   { to: "/admin/orders", label: "Đơn hàng", icon: "truck" },
-  { to: "/admin/promotions", label: "Khuyến mãi", icon: "bolt" },
+  { to: "/admin/payment-reviews", label: "Thanh toán cần xử lý", icon: "shield" },
   { to: "/admin/flash-sales", label: "Flash sale", icon: "bolt", flashSale: true },
   { to: "/admin/crm", label: "CRM khách hàng", icon: "heart", crm: true },
   { to: "/admin/users", label: "Người dùng & Vai trò", icon: "user", ownerOnly: true },

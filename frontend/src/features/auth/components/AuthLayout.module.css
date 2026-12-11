@@ -1,36 +1,32 @@
-.shell {
-  min-height: 100vh;
-  display: grid;
-  grid-template-columns: 9fr 7fr;
-  background: var(--color-bg-page);
-}
-.aside {
-  background: var(--color-bg-subtle);
-  display: flex;
-  align-items: center;
-  padding: var(--spacing-2xl) 120px;
-}
-.asideInner { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: var(--spacing-lg); }
-.logo { display: inline-flex; align-items: center; gap: var(--spacing-xs); font-weight: 600; }
-.mark {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-md);
-  background: var(--color-action-primary);
-  color: var(--color-text-on-action);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.heading { font-size: 32px; line-height: 40px; font-weight: 700; }
-.benefits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--spacing-lg); color: var(--color-text-secondary); }
-.benefits li { display: flex; align-items: center; gap: var(--spacing-sm); }
-.benefits svg { color: var(--color-status-success); }
-.image { margin-top: var(--spacing-sm); }
-.main { display: flex; align-items: center; justify-content: center; padding: var(--spacing-2xl) var(--spacing-lg); }
-.form { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: var(--spacing-md); }
-
+.shell { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(480px, 1fr); background: #fff; }
+.aside { position: relative; overflow: hidden; background: #14151b; color: #fff; padding: 48px clamp(40px, 7vw, 112px); }
+.aside::before { content: ""; position: absolute; width: 420px; height: 420px; right: -180px; top: -170px; border-radius: 50%; background: #e30019; filter: blur(130px); opacity: .22; pointer-events: none; }
+.asideInner { position: relative; max-width: 560px; min-height: calc(100vh - 96px); margin: auto; display: flex; flex-direction: column; }
+.logo { display: inline-flex; align-items: center; align-self: flex-start; gap: 10px; color: inherit; font-size: 19px; line-height: 19px; font-weight: 800; letter-spacing: -.7px; }
+.logoAccent { color: #e30019; }
+.logo small { display: block; margin-top: 3px; font-size: 9px; line-height: 10px; font-weight: 600; letter-spacing: 2.6px; }
+.mark { width: 42px; height: 42px; border-radius: 12px; background: #e30019; color: #fff; display: grid; place-items: center; }
+.intro { margin-top: clamp(56px, 10vh, 110px); }
+.eyebrow { display: inline-block; color: #ff6878; font-size: 11px; letter-spacing: 2px; font-weight: 700; margin-bottom: 18px; }
+.heading { max-width: 520px; font-size: clamp(30px, 3.1vw, 46px); line-height: 1.18; letter-spacing: -1.5px; }
+.description { margin-top: 16px; color: #aaaab4; font-size: 15px; line-height: 24px; }
+.benefits { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 15px; color: #e1e1e6; font-size: 14px; }
+.benefits li { display: flex; align-items: center; gap: 12px; }
+.check { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: rgba(227,0,25,.16); color: #ff6878; }
+.showcase { min-height: 185px; margin-top: 36px; padding: 26px; border: 1px solid rgba(255,255,255,.1); border-radius: 20px; background: linear-gradient(120deg, #29242c, #202127); display: flex; align-items: center; justify-content: space-between; overflow: hidden; }
+.showcase div { display: grid; gap: 4px; color: #b5afb5; font-size: 12px; letter-spacing: 2px; }
+.showcase strong { color: white; font-size: 22px; letter-spacing: -.3px; }
+.showcase img { width: 155px; height: 145px; object-fit: contain; mix-blend-mode: screen; }
+.asideFooter { margin-top: auto; padding-top: 32px; color: #85858e; font-size: 10px; font-weight: 600; letter-spacing: 1.4px; }
+.asideFooter span { color: #e30019; padding: 0 5px; }
+.main { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 32px; }
+.form { width: 100%; max-width: 410px; display: flex; flex-direction: column; gap: 22px; }
+.mobileLogo { display: none; }
+.mainFooter { position: absolute; bottom: 24px; color: #aaa; font-size: 12px; }
 @media (max-width: 960px) {
-  .shell { grid-template-columns: 1fr; }
+  .shell { display: block; }
   .aside { display: none; }
+  .main { min-height: 100vh; padding: 40px 24px 72px; }
+  .mobileLogo { display: block; width: 100%; max-width: 410px; margin-bottom: 48px; color: #14151b; }
 }
+@media (max-width: 480px) { .main { justify-content: flex-start; padding: 28px 20px 72px; } .mobileLogo { margin-bottom: 48px; } }

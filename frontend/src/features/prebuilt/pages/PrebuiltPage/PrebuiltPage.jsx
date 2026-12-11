@@ -16,6 +16,8 @@ function ComboCard({ combo, cart }) {
   const [open, setOpen] = useState(false);
   const shown = open ? combo.items : combo.items.slice(0, 4);
   const pending = cart.isPending && cart.pendingId === combo.comboId;
+  // FR-13/FR-19: cảnh báo tương thích chỉ để khách biết, không chặn thêm vào giỏ.
+  const notices = (combo.compatibility || []).filter((r) => r.status === "WARNING" || r.status === "UNKNOWN");
   return (
     <article className={styles.card}>
       <div className={styles.cardHead}>
@@ -47,6 +49,16 @@ function ComboCard({ combo, cart }) {
           {open ? "Thu gọn" : `Xem đủ ${combo.items.length} linh kiện`}
           <Icon name="chevronDown" size={14} style={{ transform: open ? "rotate(180deg)" : "none" }} />
         </button>
+      )}
+
+      {notices.length > 0 && (
+        <ul className={styles.notices} aria-label="Lưu ý tương thích">
+          {notices.map((r) => (
+            <li key={r.rule}>
+              <Icon name="alert" size={14} /> {r.message}
+            </li>
+          ))}
+        </ul>
       )}
 
       <div className={styles.footer}>

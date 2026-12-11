@@ -79,4 +79,4 @@ export function timelineIndex(status) {
 export function timelineTime(order, index) {
   return [order.createdAt, null, null, null, order.shipment?.shippedAt, order.deliveredAt, order.completedAt][index] ?? null;
 }
-export const canCancel = (status) => ["CONFIRMED", "PROCESSING"].includes(status);
+export const canCancel = (status) => ["CONFIRMED", "PROCESSING", "ON_HOLD"].includes(status);

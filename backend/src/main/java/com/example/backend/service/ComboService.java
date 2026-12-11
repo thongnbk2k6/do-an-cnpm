@@ -58,17 +58,34 @@ public class ComboService {
         if (items.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Combo has no products");
         }
-        List<Product> products = items.stream().map(ComboItem::getProduct).toList();
-        boolean hasUnresolvedIssue = compatibilityService.check(products).stream()
-                .anyMatch(result -> !"PASS".equals(result.status()) && !"INFO".equals(result.status()));
-        if (hasUnresolvedIssue) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Combo has unresolved compatibility issues");
+        // FR-19: cảnh báo tương thích không chặn; chỉ chặn khi có sản phẩm ngừng bán hoặc không đủ hàng,
+        // và nêu tên sản phẩm đó (UC-01 E1). Kiểm tra hết trước khi thêm món nào.
+        for (ComboItem item : items) {
+            Product product = item.getProduct();
+            if (!product.isActive()) throw unavailable(product.getName() + " đã ngừng bán");
+            if (product.getQuantity() < item.getQuantity()) {
+                throw unavailable(product.getName() + " chỉ còn " + Math.max(product.getQuantity(), 0) + " sản phẩm");
+            }
         }
+        // Cả combo nằm trong một transaction: món nào lỗi (vd hàng đang được giữ cho đơn chờ thanh toán,
+        // hoặc giỏ đã có sẵn món đó) thì không món nào được thêm.
         CartResponse result = null;
         for (ComboItem item : items) {
-            result = cartService.add(userId, item.getProduct().getId(), item.getQuantity());
+            try {
+                result = cartService.add(userId, item.getProduct().getId(), item.getQuantity());
+            } catch (ResponseStatusException ex) {
+                if (ex.getStatusCode() == HttpStatus.NOT_FOUND) throw unavailable(item.getProduct().getName() + " đã ngừng bán");
+                if (ex.getStatusCode() == HttpStatus.CONFLICT) {
+                    throw unavailable(item.getProduct().getName() + " không còn đủ hàng cho combo");
+                }
+                throw ex;
+            }
         }
         return result;
+    }
+
+    private static ResponseStatusException unavailable(String reason) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, reason + ". Combo chưa được thêm vào giỏ.");
     }
 
     private Combo findActiveCombo(UUID comboId) {
@@ -96,12 +113,15 @@ public class ComboService {
         }
         boolean available = !items.isEmpty() && items.stream().allMatch(item ->
                 item.getProduct().isActive() && item.getProduct().getQuantity() >= item.getQuantity());
+        // Kết quả tương thích chỉ để hiển thị (FR-13); không chặn thêm vào giỏ.
+        var compatibility = compatibilityService.check(items.stream().map(ComboItem::getProduct).toList());
         return new ComboResponse(combo.getId(), combo.getName(), combo.getDescription(), combo.getUseCase(),
-                total, available, itemResponses);
+                total, available, itemResponses, compatibility);
     }
 
     public record ComboItemResponse(UUID productId, String category, String name, long price,
                                     int quantity, boolean active, int availableQuantity, long originalPrice, FlashSaleInfo flashSale) {}
     public record ComboResponse(UUID comboId, String name, String description, String useCase, long total,
-                                boolean available, List<ComboItemResponse> items) {}
+                                boolean available, List<ComboItemResponse> items,
+                                List<CompatibilityService.CompatibilityResult> compatibility) {}
 }

@@ -32,7 +32,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PricingService {
     /** Đơn ở các trạng thái này trả lại suất sale (cùng với đơn SePay quá hạn giữ chỗ). */
-    static final Set<OrderStatus> RELEASED_STATUSES = EnumSet.of(OrderStatus.CANCELLED, OrderStatus.REFUNDED);
+    /** Đơn ở các trạng thái này không còn giữ suất sale; REFUND_PENDING đã trả hàng về kho nên trả suất luôn. */
+    static final Set<OrderStatus> RELEASED_STATUSES =
+            EnumSet.of(OrderStatus.CANCELLED, OrderStatus.REFUND_PENDING, OrderStatus.REFUNDED);
 
     private final FlashSaleItemRepository items;
 

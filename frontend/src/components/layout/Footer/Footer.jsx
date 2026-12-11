@@ -2,14 +2,14 @@ import { Link } from "react-router-dom";
 import styles from "./Footer.module.css";
 
 const COLUMNS = [
-  { title: "Về Smart PC", links: [["Giới thiệu", "/about"], ["Tuyển dụng", "/careers"], ["Liên hệ", "/contact"]] },
+  { title: "Về Smart PC", links: [["Giới thiệu", "/about"], ["Liên hệ & hỗ trợ", "/contact"], ["Quyền riêng tư", "/privacy"]] },
   {
     title: "Chính sách",
-    links: [["Bảo hành", "/warranty"], ["Giao hàng", "/shipping-policy"], ["Đổi trả", "/returns"], ["Bảo mật", "/privacy"], ["Thanh toán", "/payment"]],
+    links: [["Bảo hành", "/warranty"], ["Giao hàng", "/shipping-policy"], ["Hủy đơn & đổi trả", "/returns"], ["Thanh toán", "/payment"]],
   },
   {
     title: "Thông tin",
-    links: [["Hệ thống cửa hàng", "/stores"], ["Hướng dẫn build PC", "/guides"], ["Tra cứu đơn hàng", "/account/orders"], ["Build with AI", "/builder/ai"]],
+    links: [["Deals & flash sale", "/deals"], ["Hướng dẫn build PC", "/guides"], ["Tra cứu đơn hàng", "/account/orders"], ["Build with AI", "/builder/ai"]],
   },
 ];
 

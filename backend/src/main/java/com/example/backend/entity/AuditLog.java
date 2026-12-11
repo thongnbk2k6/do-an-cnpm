@@ -24,17 +24,25 @@ public class AuditLog {
     @Column(name = "resource_id", length = 80)
     private String resourceId;
 
+    @Column(length = 500)
+    private String detail;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
     protected AuditLog() {}
 
     public AuditLog(User user, String action, String resourceType, String resourceId) {
+        this(user, action, resourceType, resourceId, null);
+    }
+
+    public AuditLog(User user, String action, String resourceType, String resourceId, String detail) {
         this.id = UUID.randomUUID();
         this.user = user;
         this.action = action;
         this.resourceType = resourceType;
         this.resourceId = resourceId;
+        this.detail = detail == null || detail.length() <= 500 ? detail : detail.substring(0, 500);
         this.createdAt = Instant.now();
     }
 
@@ -43,5 +51,6 @@ public class AuditLog {
     public String getAction() { return action; }
     public String getResourceType() { return resourceType; }
     public String getResourceId() { return resourceId; }
+    public String getDetail() { return detail; }
     public Instant getCreatedAt() { return createdAt; }
 }

@@ -49,7 +49,8 @@ public class SepayReconciliation {
             return order;
         }
         if (order.status() != OrderStatus.PENDING_PAYMENT) {
-            throw CartService.conflict("Đơn hàng không còn chờ thanh toán. Vui lòng liên hệ cửa hàng để được hỗ trợ.");
+            // Đơn đã thanh toán: gửi yêu cầu hủy như COD; nhân viên duyệt thì chuyển sang chờ hoàn tiền.
+            return orders.requestCancellation(userId, orderId);
         }
 
         var attempt = attempts.snapshot(userId, orderId);

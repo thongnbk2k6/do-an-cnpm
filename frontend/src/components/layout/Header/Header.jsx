@@ -146,7 +146,7 @@ export default function Header() {
           <NavLink to="/builder/ai" className={`${styles.subLink} ${styles.accent}`}>
             <Icon name="sparkle" size={16} /> Build with AI
           </NavLink>
-          <NavLink to="/products?sort=price,asc" className={styles.subLink}>
+          <NavLink to="/deals" className={styles.subLink}>
             <Icon name="bolt" size={16} /> Deals hot
           </NavLink>
           <NavLink to="/guides" className={styles.subLink}>
