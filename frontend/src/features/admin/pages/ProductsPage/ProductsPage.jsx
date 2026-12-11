@@ -152,7 +152,7 @@ export default function ProductsPage() {
                 </td>
                 <td>
                   <button className={styles.iconBtn} onClick={() => setEditing(p)} aria-label={`Sửa ${p.name}`}>
-                    <Icon name="edit" size={16} />
+                    <Icon name="pen" size={16} />
                   </button>
                   <button className={styles.iconBtn} onClick={() => setDeleting(p)} aria-label={`Xóa ${p.name}`}>
                     <Icon name="trash" size={16} />

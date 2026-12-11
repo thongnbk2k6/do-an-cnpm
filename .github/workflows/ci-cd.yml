@@ -163,8 +163,9 @@ jobs:
           export IMAGE_PREFIX="$2" IMAGE_TAG="$3"
           compose=(docker compose -p smartpc --env-file /opt/smartpc/.env -f compose.yaml -f compose.production.yaml)
           "${compose[@]}" up -d --wait database
-          "${compose[@]}" run --rm --no-deps migrate
+          # bash đang đọc script qua SSH; container migration cần stdin riêng.
+          "${compose[@]}" run -T --rm --no-deps migrate </dev/null
           "${compose[@]}" up -d --no-build --wait --wait-timeout 180
-          curl -fsS --retry 5 --retry-all-errors --retry-delay 2 \
-            'http://127.0.0.1:3000/api/v1/products?size=1' >/dev/null
           DEPLOY
+          "${remote[@]}" "curl -fsS --noproxy '*' --retry 5 --retry-all-errors --retry-delay 2 \
+            'http://127.0.0.1:3000/api/v1/products?size=1' >/dev/null"

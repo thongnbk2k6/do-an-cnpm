@@ -456,15 +456,22 @@ on("GET", "/checkout/payment-options", ({ headers }) => {
   currentUser(headers);
   return { sepay: false };
 });
-on("POST", "/checkout/previews", ({ headers }) => {
+/** Mock: chỉ các dòng được chọn (productIds) giống backend; không gửi = cả giỏ. */
+function selectedCart(userId, productIds) {
+  const cart = cartDto(userId);
+  if (!productIds) return cart;
+  const items = cart.items.filter((i) => productIds.includes(i.productId));
+  return { ...cart, items, total: items.reduce((s, i) => s + i.subtotal, 0) };
+}
+on("POST", "/checkout/previews", ({ headers, body }) => {
   const u = currentUser(headers);
-  const cart = cartDto(u.id);
+  const cart = selectedCart(u.id, body?.productIds);
   const problems = cart.items.filter((i) => !i.available);
   return { ...cart, shippingFee: 0, problems };
 });
 on("POST", "/orders", ({ headers, body }) => {
   const u = currentUser(headers);
-  const cart = cartDto(u.id);
+  const cart = selectedCart(u.id, body.productIds);
   if (!cart.items.length) throw new HttpError(400, "Giỏ hàng trống.");
   if (cart.items.some((i) => !i.available)) throw new HttpError(409, "Một số sản phẩm đã hết hàng.", "OUT_OF_STOCK");
   if (Number(body.confirmedTotal) !== cart.total) throw new HttpError(409, "Giá sản phẩm đã thay đổi. Vui lòng xác nhận lại.", "PRICE_CHANGED");
@@ -484,7 +491,8 @@ on("POST", "/orders", ({ headers, body }) => {
     findProduct(i.productId).availableQuantity -= i.quantity;
   });
   db.orders.unshift(order);
-  db.carts[u.id] = [];
+  const bought = new Set(cart.items.map((i) => i.productId));
+  db.carts[u.id] = (db.carts[u.id] || []).filter((line) => !bought.has(line.productId));
   persist();
   return orderDto(order);
 });
@@ -497,7 +505,7 @@ on("GET", "/orders/:id", ({ headers, p }) => {
 on("POST", "/orders/:id/cancellations", ({ headers, p, body }) => {
   const o = db.orders.find((x) => x.orderId === p.id && x.userId === currentUser(headers).id);
   if (!o) throw new HttpError(404, "Không tìm thấy đơn hàng.");
-  if (!["CONFIRMED", "PROCESSING"].includes(o.status)) throw new HttpError(409, "Đơn hàng không thể hủy ở trạng thái hiện tại.");
+  if (!["CONFIRMED", "PROCESSING", "ON_HOLD"].includes(o.status)) throw new HttpError(409, "Đơn hàng không thể hủy ở trạng thái hiện tại.");
   o.status = o.status === "CONFIRMED" ? "CANCELLED" : "CANCEL_REQUESTED";
   o.cancelReason = body?.reason;
   if (o.status === "CANCELLED") o.items.forEach((i) => (findProduct(i.productId).availableQuantity += i.quantity));
@@ -582,10 +590,81 @@ on("PATCH", "/admin/orders/:id/status", ({ headers, p, body }) => {
 on("POST", "/admin/orders/:id/cancellation-decisions", ({ headers, p, body }) => {
   requireStaff(currentUser(headers));
   const o = db.orders.find((x) => x.orderId === p.id);
-  o.status = body.approved ? "CANCELLED" : "PROCESSING";
+  o.status = !body.approved ? "PROCESSING" : o.paymentMethod === "SEPAY" ? "REFUND_PENDING" : "CANCELLED";
+  if (o.status === "REFUND_PENDING") o.refund = { paymentId: uuid(), status: "PENDING", amount: o.total };
   if (body.approved) o.items.forEach((i) => (findProduct(i.productId).availableQuantity += i.quantity));
   persist();
   return o;
+});
+on("POST", "/admin/orders/:id/refund-confirmations", ({ headers, p, body }) => {
+  requireStaff(currentUser(headers));
+  const o = db.orders.find((x) => x.orderId === p.id);
+  if (!o) throw new HttpError(404, "Không tìm thấy đơn hàng.");
+  if (o.status !== "REFUND_PENDING") throw new HttpError(409, "Đơn không ở trạng thái chờ hoàn tiền.");
+  if (!body?.evidenceRef?.trim()) throw new HttpError(400, "Thiếu mã giao dịch hoàn tiền.");
+  o.status = "REFUNDED";
+  o.refund = { ...(o.refund || { paymentId: uuid(), amount: o.total }), status: "SUCCESS",
+    evidenceRef: body.evidenceRef.trim(), completedAt: new Date().toISOString() };
+  persist();
+  return o;
+});
+// Quy tắc tương thích (FR-30): mock lưu trong bộ nhớ; chạy thử cần backend thật.
+const mockRules = [
+  { id: uuid(), name: "CPU_MAINBOARD_SOCKET", severity: "WARNING", active: true,
+    parameters: { type: "MATCH", label: "Socket CPU và mainboard", left: { category: "CPU", spec: "socket" }, right: { category: "MAINBOARD", spec: "socket" } } },
+  { id: uuid(), name: "PSU_POWER_BUDGET", severity: "WARNING", active: true,
+    parameters: { type: "POWER_BUDGET", label: "Công suất nguồn so với mức tiêu thụ ước tính",
+      consumers: [{ category: "CPU", spec: "tdpW" }, { category: "GPU", spec: "tdpW" }], supply: { category: "PSU", spec: "wattage" }, baseW: 100, margin: 1.2 } },
+];
+const ruleParams = (b) => {
+  const { name, severity, ...parameters } = b;
+  return parameters;
+};
+on("GET", "/admin/compatibility-rules", ({ headers }) => {
+  requireStaff(currentUser(headers));
+  return mockRules;
+});
+on("GET", "/admin/compatibility-rules/spec-options", ({ headers }) => {
+  requireStaff(currentUser(headers));
+  return db.categories.map((c) => {
+    const keys = {};
+    db.products.filter((p) => p.category === c.code).forEach((p) =>
+      Object.entries(p.specifications || {}).forEach(([k, v]) => (keys[k] = typeof v === "number" ? "NUMBER" : "STRING")));
+    return { category: c.code, categoryName: c.name, specs: Object.entries(keys).map(([key, valueType]) => ({ key, valueType, unit: null })) };
+  });
+});
+on("POST", "/admin/compatibility-rules", ({ headers, body }) => {
+  requireStaff(currentUser(headers));
+  if (mockRules.some((r) => r.name === body.name)) throw new HttpError(409, "Rule name already exists");
+  const rule = { id: uuid(), name: body.name, severity: body.severity, active: true, parameters: ruleParams(body) };
+  mockRules.push(rule);
+  return rule;
+});
+on("PUT", "/admin/compatibility-rules/:id", ({ headers, p, body }) => {
+  requireStaff(currentUser(headers));
+  const rule = mockRules.find((r) => r.id === p.id);
+  if (!rule) throw new HttpError(404, "Rule not found");
+  Object.assign(rule, { severity: body.severity, parameters: ruleParams(body) });
+  return rule;
+});
+on("PATCH", "/admin/compatibility-rules/:id/status", ({ headers, p, body }) => {
+  requireStaff(currentUser(headers));
+  const rule = mockRules.find((r) => r.id === p.id);
+  if (!rule) throw new HttpError(404, "Rule not found");
+  rule.active = !!body.active;
+  return rule;
+});
+on("POST", "/admin/compatibility-rules/tests", () => {
+  throw new HttpError(400, "Chạy thử rule cần backend thật (chế độ mock không hỗ trợ).");
+});
+// Thanh toán SePay cần xem lại: chế độ mock không có SePay nên danh sách luôn rỗng.
+on("GET", "/admin/payment-reviews", ({ headers, params }) => {
+  requireStaff(currentUser(headers));
+  return { items: [], page: Number(params?.page || 0), size: Number(params?.size || 20), totalItems: 0 };
+});
+on("POST", "/admin/payment-reviews/:id/resolutions", ({ headers }) => {
+  requireStaff(currentUser(headers));
+  throw new HttpError(404, "Payment review not found");
 });
 /* ---- Vận chuyển (API-70/71/83/84/85), giả lập theo luồng backend ShipmentService ---- */
 const DELIVERY_EVENTS = {
@@ -690,6 +769,14 @@ on("PATCH", "/admin/staff/:id/role", ({ headers, p, body }) => {
   u.role = body.role;
   persist();
   return userDto(u);
+});
+on("PATCH", "/admin/staff/:id/permissions", ({ headers, p, body }) => {
+  requireStaff(currentUser(headers));
+  const u = db.users.find((x) => x.id === p.id);
+  const base = (u.permissions || ["PRODUCT_MANAGE", "INVENTORY_MANAGE", "ORDER_MANAGE"]).filter((x) => !["FLASH_SALE_MANAGE", "CRM_MARKETING"].includes(x));
+  u.permissions = [...base, ...body.permissions].sort();
+  persist();
+  return { ...userDto(u), permissions: u.permissions };
 });
 on("GET", "/admin/audit", ({ headers, params }) => {
   requireStaff(currentUser(headers));

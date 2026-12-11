@@ -190,6 +190,14 @@ export default function OrderDetailPage() {
               <dd>
                 <strong>{formatVnd(order.total)}</strong>
               </dd>
+              {order.refund && (
+                <>
+                  <dt>Hoàn tiền</dt>
+                  <dd>{formatVnd(order.refund.amount)} · {order.refund.status === "SUCCESS" ? "Đã chuyển khoản" : "Đang chờ cửa hàng chuyển khoản"}</dd>
+                  {order.refund.evidenceRef && (<><dt>Mã giao dịch</dt><dd className="mono">{order.refund.evidenceRef}</dd></>)}
+                  {order.refund.completedAt && (<><dt>Ngày hoàn</dt><dd>{formatDateTime(order.refund.completedAt)}</dd></>)}
+                </>
+              )}
             </dl>
           </div>
           <div className={styles.box}>

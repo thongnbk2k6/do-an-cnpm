@@ -11,7 +11,7 @@ docker compose ps
 
 Mở http://localhost:3000. Nginx phục vụ frontend và chia các request `/api/` cho 3 bản backend (xem mục [Load balancing](#load-balancing-nginx)); backend kết nối PostgreSQL qua mạng Docker. Backend **không** mở port ra máy (không còn http://localhost:8080): mọi API phải đi qua Nginx. PostgreSQL chỉ mở trên localhost cổng 5432. Lần đầu khởi tạo, các file trong `backend/db/init` tạo schema và dữ liệu demo.
 
-Tài khoản demo: `customer@smartpc.vn / Customer@123` và `admin@smartpc.vn / Admin@123`. Mật khẩu database và JWT mặc định chỉ dành cho máy phát triển; có thể đặt `DB_PASSWORD` và `JWT_SECRET` qua biến môi trường trước khi chạy. `JWT_SECRET` phải là chuỗi Base64 giải mã ra ít nhất 32 byte.
+Tài khoản demo: `customer@smartpc.vn / Customer@123` (khách hàng), `admin@smartpc.vn / Admin@123` (owner) và `staff@smartpc.vn / Staff@123` (nhân viên, không có quyền flash sale/CRM). Mật khẩu database và JWT mặc định chỉ dành cho máy phát triển; có thể đặt `DB_PASSWORD` và `JWT_SECRET` qua biến môi trường trước khi chạy. `JWT_SECRET` phải là chuỗi Base64 giải mã ra ít nhất 32 byte.
 
 ```sh
 docker compose logs -f backend1 backend2 backend3

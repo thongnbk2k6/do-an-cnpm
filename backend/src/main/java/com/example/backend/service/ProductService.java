@@ -36,10 +36,11 @@ public class ProductService {
     private final ApplicationEventPublisher events;
     private final PricingService pricing;
     private final Clock clock;
+    private final AuditService audit;
     public ProductService(ProductRepository products, CategoryRepository categories, SpecDefinitionRepository specDefinitions,
-                          ApplicationEventPublisher events, PricingService pricing, Clock clock) {
+                          ApplicationEventPublisher events, PricingService pricing, Clock clock, AuditService audit) {
         this.products = products; this.categories = categories; this.specDefinitions = specDefinitions;
-        this.events = events; this.pricing = pricing; this.clock = clock;
+        this.events = events; this.pricing = pricing; this.clock = clock; this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -106,8 +107,12 @@ public class ProductService {
         Product product = new Product(UUID.randomUUID(), sku, request.name().trim(), request.brand().trim(),
                 request.description(), request.price(), request.quantity(), request.imageUrl(), category);
         applySpecifications(product, request.specifications() == null ? Map.of() : request.specifications());
-        try { return ProductResponse.from(products.saveAndFlush(product)); }
+        Product saved;
+        try { saved = products.saveAndFlush(product); }
         catch (DataIntegrityViolationException ex) { throw new ResponseStatusException(HttpStatus.CONFLICT, "Product could not be created", ex); }
+        audit.record("PRODUCT_CREATED", "PRODUCT", saved.getId(),
+                saved.getSku() + " · " + saved.getName() + " · giá " + saved.getPrice() + " · tồn " + saved.getQuantity());
+        return ProductResponse.from(saved);
     }
 
     @Transactional
@@ -116,7 +121,8 @@ public class ProductService {
         if (r.quantity() != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use inventory adjustments to change stock");
         // Ảnh chụp trước khi sửa để CRM biết cái gì thay đổi (đề xuất thông báo cho người theo dõi).
         long oldPrice = p.getPrice();
-        String oldName = p.getName(), oldDescription = p.getDescription();
+        String oldName = p.getName(), oldDescription = p.getDescription(), oldBrand = p.getBrand(), oldImage = p.getImageUrl();
+        UUID oldCategory = p.getCategory().getId();
         Map<String, Object> oldSpecs = p.getSpecifications();
         if (r.name() != null) p.setName(r.name().trim());
         if (r.brand() != null) p.setBrand(r.brand().trim());
@@ -138,21 +144,33 @@ public class ProductService {
         if (oldPrice != p.getPrice() || !infoChanges.isEmpty()) {
             events.publishEvent(ProductChangedEvent.price(p.getId(), oldPrice, p.getPrice(), infoChanges));
         }
+        List<String> changes = new ArrayList<>();
+        if (oldPrice != p.getPrice()) changes.add("giá " + oldPrice + " → " + p.getPrice());
+        if (!Objects.equals(oldBrand, p.getBrand())) changes.add("hãng");
+        if (!Objects.equals(oldImage, p.getImageUrl())) changes.add("ảnh");
+        if (!oldCategory.equals(p.getCategory().getId())) changes.add("danh mục → " + p.getCategory().getCode());
+        changes.addAll(infoChanges);
+        if (!changes.isEmpty()) audit.record("PRODUCT_UPDATED", "PRODUCT", p.getId(), p.getSku() + ": " + String.join(", ", changes));
         return ProductResponse.from(p);
     }
 
     @Transactional
     public ProductResponse setStatus(UUID id, boolean active) {
         Product p = products.findForUpdate(id).orElseThrow(ProductService::notFound);
-        p.setActive(active);
+        if (p.isActive() != active) {
+            p.setActive(active);
+            audit.record(active ? "PRODUCT_ACTIVATED" : "PRODUCT_DEACTIVATED", "PRODUCT", p.getId(), p.getSku());
+        }
         return ProductResponse.from(p);
     }
     @Transactional
     public void delete(UUID id) {
         Product product = products.findForUpdate(id).orElseThrow(ProductService::notFound);
+        String label = product.getSku() + " · " + product.getName();
         try {
             products.delete(product);
             products.flush();
+            audit.record("PRODUCT_DELETED", "PRODUCT", id, label);
         } catch (DataIntegrityViolationException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Không thể xóa sản phẩm đã được sử dụng trong giỏ hàng, đơn hàng, cấu hình hoặc lịch sử kho. Hãy ngừng bán sản phẩm.", ex);

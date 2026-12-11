@@ -25,6 +25,20 @@ export const adminApi = {
   getOrder: (id) => http.get(`/admin/orders/${id}`),
   updateOrderStatus: (id, status) => http.patch(`/admin/orders/${id}/status`, { status }),
   decideCancellation: (id, approved) => http.post(`/admin/orders/${id}/cancellation-decisions`, { approved }),
+  /** Đơn SePay chờ hoàn tiền: nhân viên nhập mã giao dịch chuyển khoản → REFUNDED. */
+  confirmRefund: (id, evidenceRef) => http.post(`/admin/orders/${id}/refund-confirmations`, { evidenceRef }),
+  /** Quy tắc tương thích (FR-30): không xoá, chỉ bật/tắt. */
+  listCompatibilityRules: () => http.get("/admin/compatibility-rules"),
+  ruleSpecOptions: () => http.get("/admin/compatibility-rules/spec-options"),
+  createCompatibilityRule: (body) => http.post("/admin/compatibility-rules", body),
+  updateCompatibilityRule: (id, body) => http.put(`/admin/compatibility-rules/${id}`, body),
+  setCompatibilityRuleStatus: (id, active) => http.patch(`/admin/compatibility-rules/${id}/status`, { active }),
+  /** body { ruleId } hoặc { rule }, cases: [{ productIds, expected }] */
+  testCompatibilityRule: (body) => http.post("/admin/compatibility-rules/tests", body),
+  /** Thanh toán SePay cần xem lại (trả trễ, sai lệch); status OPEN | RESOLVED | ALL. */
+  listPaymentReviews: (params) => http.get("/admin/payment-reviews", { params }),
+  /** body { action: "REFUNDED" | "NO_ACTION", reference } */
+  resolvePaymentReview: (id, body) => http.post(`/admin/payment-reviews/${id}/resolutions`, body),
 
   // Vận chuyển
   /** API-70: { carrier, trackingNumber } — PROCESSING → READY_TO_SHIP. */
@@ -42,8 +56,10 @@ export const adminApi = {
   // Nhân viên
   listStaff: (params) => http.get("/admin/staff", { params }),
   createStaff: (data) => http.post("/admin/staff", data),
+  /** Owner cấp/thu quyền: permissions ⊆ ["FLASH_SALE_MANAGE", "CRM_MARKETING"]; quyền mặc định giữ nguyên. */
+  updateStaffPermissions: (id, permissions) => http.patch(`/admin/staff/${id}/permissions`, { permissions }),
   updateStaffRole: (id, role) => http.patch(`/admin/staff/${id}/role`, { role }),
 
-  /** TODO(backend): chưa có audit log endpoint */
+  /** Audit log (OWNER): { items: [{ id, at, actor, actorEmail, action, resourceType, resourceId, target, detail }] }. */
   listAudit: (params) => http.get("/admin/audit", { params }),
 };

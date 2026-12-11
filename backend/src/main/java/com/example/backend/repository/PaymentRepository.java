@@ -30,4 +30,9 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     Optional<Payment> findByOrder_IdAndTypeAndStatus(UUID orderId, PaymentType type, PaymentStatus status);
 
     Optional<Payment> findByOrder_IdAndTypeAndAppliedToOrderTrue(UUID orderId, PaymentType type);
+
+    boolean existsByRefundEvidenceRef(String refundEvidenceRef);
+
+    Optional<Payment> findByOriginalPayment_IdAndTypeAndStatus(UUID originalPaymentId, PaymentType type,
+                                                               PaymentStatus status);
 }

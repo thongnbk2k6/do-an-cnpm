@@ -24,7 +24,7 @@ class CatalogCrudTest {
         Category category = new Category(id, "CPU", "Old name");
         when(categories.findById(id)).thenReturn(Optional.of(category));
 
-        var result = new CategoryService(categories).update(id, new UpdateCategoryRequest("  New name  "));
+        var result = new CategoryService(categories, mock(AuditService.class)).update(id, new UpdateCategoryRequest("  New name  "));
 
         assertEquals("CPU", result.code());
         assertEquals("New name", result.name());
@@ -37,7 +37,7 @@ class CatalogCrudTest {
         when(categories.findById(id)).thenReturn(Optional.of(new Category(id, "CPU", "CPU")));
         doThrow(new DataIntegrityViolationException("foreign key")).when(categories).flush();
 
-        var error = assertThrows(ResponseStatusException.class, () -> new CategoryService(categories).delete(id));
+        var error = assertThrows(ResponseStatusException.class, () -> new CategoryService(categories, mock(AuditService.class)).delete(id));
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
     }
@@ -52,7 +52,7 @@ class CatalogCrudTest {
         var error = assertThrows(ResponseStatusException.class,
                 () -> new ProductService(products, mock(CategoryRepository.class), mock(SpecDefinitionRepository.class),
                         mock(org.springframework.context.ApplicationEventPublisher.class), mock(PricingService.class),
-                        java.time.Clock.systemUTC()).delete(id));
+                        java.time.Clock.systemUTC(), mock(AuditService.class)).delete(id));
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
     }

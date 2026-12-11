@@ -102,7 +102,7 @@ export default function InventoryPage() {
                       </div>
                     ) : (
                       <button className={styles.iconBtn} onClick={() => setEditing({ product: p, change: "", reason: "", price: String(p.price) })} aria-label="Sửa">
-                        <Icon name="edit" size={16} />
+                        <Icon name="pen" size={16} />
                       </button>
                     )}
                   </td>

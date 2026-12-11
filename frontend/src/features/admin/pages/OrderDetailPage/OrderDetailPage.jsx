@@ -4,6 +4,7 @@ import Icon from "../../../../components/ui/Icon/Icon";
 import Button from "../../../../components/ui/Button/Button";
 import Badge from "../../../../components/ui/Badge/Badge";
 import Modal from "../../../../components/ui/Modal/Modal";
+import Input from "../../../../components/ui/Input/Input";
 import { Alert, Card, ProductImage } from "../../../../components/ui/misc/misc";
 import { PageLoader } from "../../../../components/ui/Spinner/Spinner";
 import { useToast } from "../../../../components/ui/Toast/ToastContext";
@@ -53,8 +54,10 @@ export default function AdminOrderDetailPage() {
   const { data: products = [] } = useAllProducts();
   const [returnOpen, setReturnOpen] = useState(false);
   const [editingShipment, setEditingShipment] = useState(false);
+  const [refundRef, setRefundRef] = useState("");
   const setStatus = useAdminMutation(({ status }) => adminApi.updateOrderStatus(orderId, status), "Đã cập nhật trạng thái đơn");
   const decide = useAdminMutation((approved) => adminApi.decideCancellation(orderId, approved), "Đã xử lý yêu cầu hủy");
+  const refund = useAdminMutation((ref) => adminApi.confirmRefund(orderId, ref), "Đã xác nhận hoàn tiền");
   const createShipment = useAdminMutation((body) => adminApi.createShipment(orderId, body), "Đã tạo vận đơn");
   const updateShipment = useAdminMutation((body) => adminApi.updateShipment(orderId, body), "Đã cập nhật vận đơn");
   const sync = useAdminMutation((event) => adminApi.syncDelivery(orderId, event));
@@ -87,7 +90,7 @@ export default function AdminOrderDetailPage() {
         <Alert
           tone="warning"
           title="Khách yêu cầu hủy đơn"
-          action={!usesSepay && (
+          action={(
             <div style={{ display: "flex", gap: 8 }}>
               <Button size="sm" variant="secondary" onClick={() => decide.mutate(false)} loading={decide.isPending}>
                 Từ chối
@@ -98,7 +101,8 @@ export default function AdminOrderDetailPage() {
             </div>
           )}
         >
-          {order.cancelReason ? `Lý do: ${order.cancelReason}` : "Đơn đang xử lý nên cần nhân viên duyệt."}
+          {order.cancelReason ? `Lý do: ${order.cancelReason}. ` : "Đơn đang xử lý nên cần nhân viên duyệt. "}
+          {usesSepay && "Đơn đã thanh toán SePay: duyệt hủy sẽ trả hàng về kho và chuyển sang Chờ hoàn tiền."}
         </Alert>
       )}
       {order.status === "ON_HOLD" && <Alert tone="error" title="Đơn đang tạm giữ">Kiểm tra tồn kho / thanh toán rồi tiếp tục xử lý hoặc liên hệ khách.</Alert>}
@@ -108,7 +112,31 @@ export default function AdminOrderDetailPage() {
         </Alert>
       )}
       {order.status === "REFUND_PENDING" && (
-        <Alert tone="warning" title="Chờ hoàn tiền">Hàng đã hoàn về kho. Đơn SePay đã thanh toán cần được hoàn tiền cho khách.</Alert>
+        <Alert
+          tone="warning"
+          title="Chờ hoàn tiền"
+          action={
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <Input
+                aria-label="Mã giao dịch hoàn tiền"
+                placeholder="Mã giao dịch chuyển khoản"
+                value={refundRef}
+                maxLength={128}
+                onChange={(e) => setRefundRef(e.target.value)}
+              />
+              <Button
+                size="sm"
+                disabled={!refundRef.trim()}
+                loading={refund.isPending}
+                onClick={() => refund.mutate(refundRef.trim(), { onSuccess: () => setRefundRef("") })}
+              >
+                Xác nhận đã hoàn tiền
+              </Button>
+            </div>
+          }
+        >
+          Hàng đã về kho. Chuyển khoản trả {formatVnd(order.total)} cho khách rồi nhập mã giao dịch ngân hàng để hoàn tất.
+        </Alert>
       )}
       {shortage.length > 0 && <Alert tone="error">Thiếu hàng: {shortage.map((i) => i.productName).join(", ")}</Alert>}
 
@@ -208,6 +236,21 @@ export default function AdminOrderDetailPage() {
                   )}
                 </>
               )}
+            </Card>
+          )}
+          {order.refund && (
+            <Card>
+              <h2 className="h3" style={{ marginBottom: 8 }}>
+                Hoàn tiền
+              </h2>
+              <dl className={styles.shipment}>
+                <dt>Số tiền</dt>
+                <dd><strong>{formatVnd(order.refund.amount)}</strong></dd>
+                <dt>Trạng thái</dt>
+                <dd>{order.refund.status === "SUCCESS" ? "Đã chuyển khoản" : "Chờ chuyển khoản"}</dd>
+                {order.refund.evidenceRef && (<><dt>Mã giao dịch</dt><dd className={styles.mono}>{order.refund.evidenceRef}</dd></>)}
+                {order.refund.completedAt && (<><dt>Ngày hoàn</dt><dd>{formatDateTime(order.refund.completedAt)}</dd></>)}
+              </dl>
             </Card>
           )}
           <Card>

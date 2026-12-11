@@ -10,4 +10,6 @@ public interface CustomerAddressRepository extends JpaRepository<CustomerAddress
     List<CustomerAddress> findByCustomerId(UUID customerId);
 
     Optional<CustomerAddress> findByIdAndCustomerId(UUID id, UUID customerId);
+
+    long countByCustomerId(UUID customerId);
 }

@@ -20,9 +20,11 @@ export default function SecurityPage() {
 
   const change = useMutation({
     mutationFn: accountApi.changePassword,
-    onSuccess: () => {
-      toast.success("Đã đổi mật khẩu");
-      setForm({ currentPassword: "", newPassword: "", confirm: "" });
+    onSuccess: async () => {
+      // Backend thu hồi mọi phiên sau khi đổi mật khẩu → đăng nhập lại bằng mật khẩu mới.
+      toast.success("Đã đổi mật khẩu. Vui lòng đăng nhập lại.");
+      await logout();
+      navigate("/login");
     },
     onError: (e) => setError({ currentPassword: e.message }),
   });
@@ -64,6 +66,12 @@ export default function SecurityPage() {
           <Button
             variant="secondary"
             onClick={async () => {
+              try {
+                await accountApi.logoutEverywhere();
+              } catch (e) {
+                toast.error(e.message);
+                return;
+              }
               await logout();
               navigate("/login");
             }}

@@ -5,14 +5,14 @@ import { formatDateTime } from "../../../../utils/format";
 import { useAudit } from "../../hooks/useAdmin";
 import styles from "../../components/admin.module.css";
 
-/** Audit log (Owner). TODO(backend): chưa có endpoint /admin/audit — hiện chỉ có dữ liệu khi chạy mock. */
+/** Audit log (Owner) — GET /admin/audit, mới nhất trước. */
 export default function AuditPage() {
   const { data, isLoading, error } = useAudit({ page: 0, size: 100 });
   if (isLoading) return <PageLoader />;
   const rows = data?.items || [];
   return (
     <>
-      <AdminPageHeader title="Audit log" description="Mọi điều chỉnh tồn kho và chuyển trạng thái đơn được ghi lại." />
+      <AdminPageHeader title="Audit log" description="Thay đổi sản phẩm, danh mục, tồn kho, trạng thái đơn, nhân viên, flash sale và CRM." />
       {error || !rows.length ? (
         <Card>
           <EmptyState icon="shield" title={error ? "Chưa kết nối được audit log" : "Chưa có bản ghi"} description={error?.message || "Thao tác của nhân viên sẽ xuất hiện tại đây."} />
@@ -35,7 +35,7 @@ export default function AuditPage() {
                   <td>{formatDateTime(r.at)}</td>
                   <td>{r.actor}</td>
                   <td className={styles.mono}>{r.action}</td>
-                  <td className={styles.mono}>{r.target}</td>
+                  <td className={styles.mono} title={r.target}>{r.resourceType || r.target}</td>
                   <td>{r.detail}</td>
                 </tr>
               ))}

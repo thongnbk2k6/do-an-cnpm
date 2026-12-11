@@ -14,6 +14,12 @@ export const useAdminOrder = (id) => useQuery({ queryKey: ["admin", "order", id]
 export const useInventoryReport = (params) => useQuery({ queryKey: ["admin", "inventory", params], queryFn: () => adminApi.inventoryReport(params) });
 export const useSalesReport = (range) => useQuery({ queryKey: ["admin", "sales", range], queryFn: () => adminApi.salesReport(range) });
 export const useStaff = (params) => useQuery({ queryKey: ["admin", "staff", params], queryFn: () => adminApi.listStaff(params) });
+export const useCompatibilityRules = () =>
+  useQuery({ queryKey: ["admin", "compatibility-rules"], queryFn: () => adminApi.listCompatibilityRules() });
+export const useRuleSpecOptions = () =>
+  useQuery({ queryKey: ["admin", "compatibility-rules", "spec-options"], queryFn: () => adminApi.ruleSpecOptions(), staleTime: 5 * 60 * 1000 });
+export const usePaymentReviews = (params) =>
+  useQuery({ queryKey: ["admin", "payment-reviews", params], queryFn: () => adminApi.listPaymentReviews(params) });
 export const useAudit = (params) => useQuery({ queryKey: ["admin", "audit", params], queryFn: () => adminApi.listAudit(params) });
 
 /** Mutation admin chung: báo toast + làm mới mọi query admin. */

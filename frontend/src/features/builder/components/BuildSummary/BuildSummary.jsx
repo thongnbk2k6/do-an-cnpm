@@ -1,5 +1,6 @@
 import Icon from "../../../../components/ui/Icon/Icon";
 import { formatVnd } from "../../../../utils/format";
+import { requiredPsuWatts } from "../../compatibility";
 import styles from "./BuildSummary.module.css";
 
 /** Thanh tiến độ ngân sách / công suất. */
@@ -70,7 +71,7 @@ export default function BuildSummary({ build, onEditBudget, children, title = "T
         label="Công suất ước tính"
         value={wattage}
         max={psuWattage || Math.max(wattage, 1)}
-        tone={psuWattage && wattage * 1.2 > psuWattage ? "warning" : "success"}
+        tone={psuWattage && requiredPsuWatts(wattage) > psuWattage ? "warning" : "success"}
         valueText={`${wattage}W${psuWattage ? ` / nguồn ${psuWattage}W` : ""}`}
         hint={`Đã cộng hệ số an toàn 20%${selected.GPU ? "" : " · chưa tính VGA"}`}
       />

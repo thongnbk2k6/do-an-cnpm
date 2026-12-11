@@ -63,8 +63,8 @@ export default function DashboardPage() {
                 </option>
               ))}
             </select>
-            <Button variant="secondary" onClick={() => window.print()}>
-              Xuất báo cáo
+            <Button variant="secondary" to="/admin/reports">
+              Báo cáo chi tiết
             </Button>
           </>
         }

@@ -23,6 +23,9 @@ x-backend-env: &backend-env
   MAIL_USERNAME: ${MAIL_USERNAME:-}
   MAIL_PASSWORD: ${MAIL_PASSWORD:-}
   MAIL_FROM: ${MAIL_FROM:-no-reply@smartpc.local}
+  # SMTP thật (Gmail, Mailgun...) cần xác thực + STARTTLS; Mailpit thì không.
+  MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+  MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
   APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:3000}
   # CRM: link hủy đăng ký email gợi ý. Backend không còn mở port 8080, nên link phải đi qua Nginx (cổng 3000).
   APP_API_URL: ${APP_API_URL:-http://localhost:3000}

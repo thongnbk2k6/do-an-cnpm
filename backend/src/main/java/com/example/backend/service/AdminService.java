@@ -11,6 +11,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import jakarta.persistence.LockModeType;
 import java.time.*;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -33,12 +35,13 @@ public class AdminService {
     private final InventoryService inventory;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final AuditService audit;
 
     public AdminService(ProductRepository products, UserRepository users, StaffRepository staffMembers, CustomerRepository customers,
                         InventoryAdjustmentRepository adjustments, CustomerOrderRepository orders,
                         PasswordEncoder passwords, EntityManager entityManager,
-                        InventoryService inventory, Clock clock, ApplicationEventPublisher events) {
-        this.events = events;
+                        InventoryService inventory, Clock clock, ApplicationEventPublisher events, AuditService audit) {
+        this.events = events; this.audit = audit;
         this.products = products; this.users = users; this.staffMembers = staffMembers; this.customers = customers;
         this.adjustments = adjustments; this.orders = orders;
         this.passwords = passwords; this.entityManager = entityManager;
@@ -66,6 +69,8 @@ public class AdminService {
         events.publishEvent(ProductChangedEvent.stock(productId, before, after));   // CRM: có hàng lại → đề xuất thông báo
         String reason = request.reason().trim();
         InventoryAdjustment entry = adjustments.save(new InventoryAdjustment(product, staff, request.change(), before, after, reason));
+        audit.record("INVENTORY_ADJUSTED", "PRODUCT", productId,
+                product.getSku() + ": " + (request.change() > 0 ? "+" : "") + request.change() + " (" + before + " → " + after + ") · " + reason);
         return new InventoryAdjustmentResponse(entry.getId(), productId, request.change(), before, after, reason, entry.getCreatedAt());
     }
     @Transactional
@@ -76,6 +81,7 @@ public class AdminService {
         try {
             User saved = users.saveAndFlush(user);
             staffMembers.saveAndFlush(new Staff(saved, StaffPermission.DEFAULT_STAFF));
+            audit.record("STAFF_CREATED", "USER", saved.getId(), saved.getEmail());
             return userResponse(saved);
         }
         catch (DataIntegrityViolationException ex) { throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use", ex); }
@@ -84,7 +90,36 @@ public class AdminService {
     public StaffPageResponse staff(int page, int size) {
         checkPage(page, size);
         var result = users.findByRole(Role.STAFF, PageRequest.of(page, size, Sort.by("email").and(Sort.by("id"))));
-        return new StaffPageResponse(result.getContent().stream().map(AdminService::userResponse).toList(), page, size, result.getTotalElements());
+        Map<UUID, Staff> byId = staffMembers.findAllById(result.getContent().stream().map(User::getId).toList()).stream()
+                .collect(Collectors.toMap(Staff::getId, Function.identity()));
+        return new StaffPageResponse(result.getContent().stream().map(u -> staffResponse(u, byId.get(u.getId()))).toList(),
+                page, size, result.getTotalElements());
+    }
+    /**
+     * Owner đặt lại quyền flash sale / CRM của một nhân viên (FR-FS-10, FR-CRM-09).
+     * Body là danh sách mong muốn trong nhóm GRANTABLE; quyền mặc định giữ nguyên. Chỉ áp dụng cho role STAFF.
+     */
+    @Transactional
+    public StaffResponse setPermissions(UUID id, Set<String> requested) {
+        Set<String> wanted = requested.stream().map(p -> p.trim().toUpperCase(Locale.ROOT)).collect(Collectors.toSet());
+        if (!StaffPermission.GRANTABLE.containsAll(wanted)) throw bad("Chỉ cấp được quyền " + String.join(", ", new TreeSet<>(StaffPermission.GRANTABLE)));
+        Staff staff = staffMembers.findById(id)
+                .filter(s -> s.getUser().getRole() == Role.STAFF)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff not found"));
+        var added = new TreeSet<String>();
+        var removed = new TreeSet<String>();
+        for (String permission : StaffPermission.GRANTABLE) {
+            boolean has = staff.getPermissions().contains(permission);
+            if (wanted.contains(permission) && !has) { staff.grant(permission); added.add(permission); }
+            if (!wanted.contains(permission) && has) { staff.revoke(permission); removed.add(permission); }
+        }
+        if (!added.isEmpty() || !removed.isEmpty()) {
+            staffMembers.flush();
+            audit.record("STAFF_PERMISSIONS_CHANGED", "USER", id, staff.getUser().getEmail()
+                    + (added.isEmpty() ? "" : " +" + String.join(" +", added))
+                    + (removed.isEmpty() ? "" : " -" + String.join(" -", removed)));
+        }
+        return staffResponse(staff.getUser(), staff);
     }
     @Transactional
     public UserResponse changeStaffRole(UUID id, Role role) {
@@ -105,6 +140,7 @@ public class AdminService {
         user.setRole(role);
         users.flush();
         customers.save(new Customer(user, null));
+        audit.record("STAFF_ROLE_CHANGED", "USER", id, user.getEmail() + ": STAFF → " + role);
         return userResponse(user);
     }
     @Transactional(readOnly = true)
@@ -126,6 +162,10 @@ public class AdminService {
         return new ProductPageResponse(result.getContent().stream().map(ProductResponse::from).toList(), page, size, result.getTotalElements());
     }
     public record SalesStatusReport(OrderStatus status, long orderCount, long orderValue) {}
+    private static StaffResponse staffResponse(User u, Staff s) {
+        return new StaffResponse(u.getId(), u.getFullName(), u.getEmail(), u.getRole(),
+                s == null ? List.of() : s.getPermissions().stream().sorted().toList());
+    }
     private static UserResponse userResponse(User u) { return new UserResponse(u.getId(), u.getFullName(), u.getEmail(), u.getRole()); }
     private static void checkPage(int page, int size) { if (page < 0 || size < 1 || size > 100) throw bad("Invalid pagination"); }
     private static ResponseStatusException bad(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, message); }

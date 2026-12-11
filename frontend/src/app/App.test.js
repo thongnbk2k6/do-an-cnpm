@@ -42,7 +42,10 @@ const PUBLIC_ROUTES = [
   ["/register", /Tạo tài khoản/],
   ["/forgot-password", /Gửi liên kết đặt lại/],
   ["/cart", /Đăng nhập để xem giỏ hàng/],
-  ["/guides", /Trang đang được xây dựng/],
+  ["/guides", /Ba cách chọn cấu hình/],
+  ["/shipping-policy", /tự hoàn tất sau 7 ngày/],
+  ["/deals", /chưa có chương trình flash sale|Giá sale áp dụng/],
+  ["/trang-khong-ton-tai", /Trang đang được xây dựng/],
 ];
 
 test.each(PUBLIC_ROUTES)("render %s", async (path, text) => {
@@ -65,7 +68,7 @@ async function openCheckoutPaymentStep() {
   expect(await screen.findByText("Đã thêm vào giỏ hàng", {}, { timeout: 5000 })).toBeInTheDocument();
 
   fireEvent.click(screen.getByText("Xem giỏ"));
-  fireEvent.click(await screen.findByRole("button", { name: /Tiến hành thanh toán/ }, { timeout: 5000 }));
+  fireEvent.click(await screen.findByRole("button", { name: /Thanh toán \(\d+ sản phẩm\)/ }, { timeout: 5000 }));
 
   // chờ hồ sơ (họ tên, SĐT) được điền sẵn từ /me
   await screen.findByDisplayValue("0901234567", {}, { timeout: 5000 });
@@ -89,6 +92,34 @@ test("khách: đăng nhập → thêm vào giỏ → checkout → đặt hàng C
   expect(await screen.findByText("Đặt hàng thành công!", {}, { timeout: 8000 })).toBeInTheDocument();
   fireEvent.click(screen.getByText("Xem đơn hàng"));
   expect(await screen.findByText(/Theo dõi giao hàng/, {}, { timeout: 5000 })).toBeInTheDocument();
+});
+
+test("khách: chỉ thanh toán sản phẩm được chọn, phần còn lại ở lại giỏ", async () => {
+  await loginAs("customer@smartpc.vn", "Customer@123");
+  expect(await screen.findByText(/Demo Customer/, {}, { timeout: 5000 })).toBeInTheDocument();
+  const addButtons = await screen.findAllByLabelText("Thêm vào giỏ hàng", {}, { timeout: 5000 });
+  fireEvent.click(addButtons[0]);
+  await screen.findAllByText("Đã thêm vào giỏ hàng", {}, { timeout: 5000 });
+  fireEvent.click(addButtons[1]);
+  await waitFor(() => expect(screen.getAllByText("Đã thêm vào giỏ hàng").length).toBeGreaterThan(0));
+
+  fireEvent.click(screen.getAllByText("Xem giỏ")[0]);
+  expect(await screen.findByRole("button", { name: /Thanh toán \(2 sản phẩm\)/ }, { timeout: 5000 })).toBeInTheDocument();
+  const [first] = await screen.findAllByLabelText(/^Chọn .* để thanh toán$/);
+  fireEvent.click(first);
+  const pay = await screen.findByRole("button", { name: /Thanh toán \(1 sản phẩm\)/ });
+
+  const place = jest.spyOn(orderApi, "place");
+  fireEvent.click(pay);
+  await screen.findByDisplayValue("0901234567", {}, { timeout: 5000 });
+  fireEvent.click(screen.getByRole("button", { name: /Tiếp tục: Giao hàng/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Tiếp tục: Thanh toán/ }));
+  await openOrderReview();
+  fireEvent.click(screen.getByRole("button", { name: /Đặt hàng ·/ }));
+  expect(await screen.findByText("Đặt hàng thành công!", {}, { timeout: 8000 })).toBeInTheDocument();
+  expect(place.mock.calls[0][0].productIds).toHaveLength(1);
+  const cart = await orderApi.preview();
+  expect(cart.items).toHaveLength(1);   // sản phẩm không chọn vẫn còn trong giỏ
 });
 
 test("khách: gửi lại đơn SePay với cùng khóa nếu mất phản hồi", async () => {
